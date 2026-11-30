@@ -184,6 +184,9 @@ const CloudSync = (() => {
       if (data && data.session && data.session.user) {
         applySupabaseUser(data.session.user);
         await pullAll();
+      } else if (currentUser && currentUser.loggedIn && !String(currentUser.email || '').endsWith('@example.com')) {
+        // Stale pre-Supabase local session: reset to guest so user signs in to real cloud session
+        applySupabaseUser(null);
       }
       sb.auth.onAuthStateChange(async (event, session) => {
         if (event === 'SIGNED_IN' && session && session.user) {

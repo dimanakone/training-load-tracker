@@ -108,6 +108,12 @@ function updateHeaderAuthUI() {
 function renderCabinetPanel() {
   document.getElementById('cab-name').textContent = currentUser.name || 'Пользователь';
   document.getElementById('cab-email').textContent = currentUser.email || '';
+  const cloudStEl = document.getElementById('cab-cloud-status');
+  if (cloudStEl) {
+    const cloudOk = Boolean(window.CloudSync && window.CloudSync.isLoggedIn());
+    cloudStEl.textContent = cloudOk ? '● Облако Supabase подключено' : '○ Локальный режим (войдите для синхронизации)';
+    cloudStEl.className = `text-[10px] font-semibold mt-0.5 ${cloudOk ? 'text-emerald-600' : 'text-amber-600'}`;
+  }
   document.getElementById('cab-avatar').textContent = (currentUser.name || 'U')[0].toUpperCase();
   const ltCab = getLevelThresholds();
   document.getElementById('cab-role-label').textContent = `${currentUser.role === 'coach' ? 'Тренер' : 'Спортсмен'} · ${ltCab.label}`;
