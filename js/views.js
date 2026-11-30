@@ -659,17 +659,19 @@ function renderHome() {
   const dstBanner = document.getElementById('home-readiness-banner');
   if (srcBanner && dstBanner) {
     dstBanner.className = srcBanner.className;
-    const hLink = document.getElementById('home-health-link');
-    if (hLink) {
-      const base = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition whitespace-nowrap shrink-0';
+    document.querySelectorAll('.home-health-link-sync').forEach(hLink => {
+      const isMob = hLink.hasAttribute('data-mobile-nav-btn');
+      const layout = isMob
+        ? 'sm:hidden w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition whitespace-nowrap'
+        : 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition whitespace-nowrap shrink-0';
       if (srcBanner.className.includes('bg-rose-')) {
-        hLink.className = `home-health-link-sync home-link-rose ${base} text-rose-700 hover:text-rose-800 bg-rose-500/10 hover:bg-rose-500/20 border-rose-600/25`;
+        hLink.className = `home-health-link-sync home-link-rose ${layout} text-rose-700 hover:text-rose-800 bg-rose-500/10 hover:bg-rose-500/20 border-rose-600/25`;
       } else if (srcBanner.className.includes('bg-amber-')) {
-        hLink.className = `home-health-link-sync home-link-amber ${base} text-amber-800 hover:text-amber-900 bg-amber-500/15 hover:bg-amber-500/25 border-amber-600/25`;
+        hLink.className = `home-health-link-sync home-link-amber ${layout} text-amber-800 hover:text-amber-900 bg-amber-500/15 hover:bg-amber-500/25 border-amber-600/25`;
       } else {
-        hLink.className = `home-health-link-sync home-link-emerald ${base} text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-600/20`;
+        hLink.className = `home-health-link-sync home-link-emerald ${layout} text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-600/20`;
       }
-    }
+    });
   }
   [
     ['readiness-score-pill', 'home-readiness-score-pill'],
@@ -720,8 +722,12 @@ function renderHome() {
   if (rpeCard && rpeBadge && rpeList) {
     if (pending.length === 0) {
       rpeCard.className = 'bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3.5 transition';
-      const rpeLink = document.getElementById('home-rpe-link');
-      if (rpeLink) rpeLink.className = 'home-rpe-link-sync home-link-emerald inline-flex items-center gap-1 px-2 py-1 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-600/20 transition whitespace-nowrap shrink-0';
+      document.querySelectorAll('.home-rpe-link-sync').forEach(rpeLink => {
+        const isMob = rpeLink.hasAttribute('data-mobile-nav-btn');
+        rpeLink.className = isMob
+          ? 'home-rpe-link-sync home-link-emerald sm:hidden w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-600/20 transition whitespace-nowrap'
+          : 'home-rpe-link-sync home-link-emerald hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-600/20 transition whitespace-nowrap shrink-0';
+      });
       if (rpeIcon) rpeIcon.className = 'w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0';
       rpeBadge.textContent = '';
       rpeBadge.className = 'hidden';
@@ -729,8 +735,12 @@ function renderHome() {
       rpeList.innerHTML = `<div class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 flex items-center gap-2"><span class="text-emerald-600 font-bold">✓</span><span>Неоценённых тренировок нет</span></div>`;
     } else {
       rpeCard.className = 'bg-rose-50/60 rounded-2xl border-2 border-rose-300 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3.5 transition';
-      const rpeLink = document.getElementById('home-rpe-link');
-      if (rpeLink) rpeLink.className = 'home-rpe-link-sync home-link-rose inline-flex items-center gap-1 px-2 py-1 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold text-rose-700 hover:text-rose-800 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-600/25 transition whitespace-nowrap shrink-0';
+      document.querySelectorAll('.home-rpe-link-sync').forEach(rpeLink => {
+        const isMob = rpeLink.hasAttribute('data-mobile-nav-btn');
+        rpeLink.className = isMob
+          ? 'home-rpe-link-sync home-link-rose sm:hidden w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-700 hover:text-rose-800 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-600/25 transition whitespace-nowrap'
+          : 'home-rpe-link-sync home-link-rose hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-700 hover:text-rose-800 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-600/25 transition whitespace-nowrap shrink-0';
+      });
       if (rpeIcon) rpeIcon.className = 'w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0';
       rpeBadge.textContent = pending.length > 99 ? '99+' : String(pending.length);
       rpeBadge.className = 'ml-0.5 -mt-1.5 self-start inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] leading-none font-bold rounded-full bg-rose-600 text-white whitespace-nowrap shrink-0';
