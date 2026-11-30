@@ -721,8 +721,8 @@ function renderHome() {
     if (pending.length === 0) {
       rpeCard.className = 'bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3.5 transition';
       const rpeLink = document.getElementById('home-rpe-link');
-      if (rpeLink) rpeLink.className = 'home-rpe-link-sync home-link-emerald inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-600/20 transition whitespace-nowrap shrink-0';
-      if (rpeIcon) rpeIcon.className = 'w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0';
+      if (rpeLink) rpeLink.className = 'home-rpe-link-sync home-link-emerald inline-flex items-center gap-1 px-2 py-1 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-600/20 transition whitespace-nowrap shrink-0';
+      if (rpeIcon) rpeIcon.className = 'w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0';
       rpeBadge.textContent = '';
       rpeBadge.className = 'hidden';
       if (rpeSub) rpeSub.textContent = 'Все тренировки оценены — показатели нагрузки актуальны.';
@@ -730,10 +730,10 @@ function renderHome() {
     } else {
       rpeCard.className = 'bg-rose-50/60 rounded-2xl border-2 border-rose-300 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3.5 transition';
       const rpeLink = document.getElementById('home-rpe-link');
-      if (rpeLink) rpeLink.className = 'home-rpe-link-sync home-link-rose inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-700 hover:text-rose-800 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-600/25 transition whitespace-nowrap shrink-0';
-      if (rpeIcon) rpeIcon.className = 'w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0';
+      if (rpeLink) rpeLink.className = 'home-rpe-link-sync home-link-rose inline-flex items-center gap-1 px-2 py-1 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold text-rose-700 hover:text-rose-800 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-600/25 transition whitespace-nowrap shrink-0';
+      if (rpeIcon) rpeIcon.className = 'w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0';
       rpeBadge.textContent = pending.length > 99 ? '99+' : String(pending.length);
-      rpeBadge.className = 'ml-1 -mt-1 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] leading-none font-bold rounded-full bg-rose-600 text-white whitespace-nowrap shrink-0';
+      rpeBadge.className = 'ml-0.5 -mt-1.5 self-start inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] leading-none font-bold rounded-full bg-rose-600 text-white whitespace-nowrap shrink-0';
       if (rpeSub) rpeSub.textContent = 'Проставьте субъективную тяжесть тренировки в баллах RPE от 1 до 10 после занятия для точного расчёта вашей тренировочной нагрузки.';
       const homeRest = pending.length - 1;
       const homeRestWord = (homeRest % 10 === 1 && homeRest % 100 !== 11)
