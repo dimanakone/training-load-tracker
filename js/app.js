@@ -960,10 +960,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     try {
       if (authMode === 'register') {
-        const regAge = parseInt(document.getElementById('auth-age').value, 10);
+        const regDob = document.getElementById('auth-birthdate')?.value || '';
+        const regAge = getAgeFromBirthDate(regDob);
         profile.sex = regSex;
         profile.level = regLevel;
-        if (!isNaN(regAge) && regAge >= 12 && regAge <= 99) {
+        if (regDob && regAge !== null) {
+          profile.birthDate = regDob;
           profile.age = regAge;
           profile.hrMax = Math.round(208 - 0.7 * regAge);
           const m = profile.hrMax;
@@ -1038,14 +1040,25 @@ document.addEventListener('DOMContentLoaded', () => {
     showToast(`Код ${code} скопирован`, 'success');
   });
   document.getElementById('btn-calc-hrmax-age').addEventListener('click', () => {
-    const ageVal = parseInt(document.getElementById('cab-age').value, 10);
-    if (isNaN(ageVal) || ageVal < 12 || ageVal > 99) {
-      showToast('Укажите корректный возраст (12–99)', 'error');
+    const dobVal = document.getElementById('cab-birthdate')?.value || '';
+    const ageVal = getAgeFromBirthDate(dobVal) ?? getProfileAge(profile);
+    if (ageVal === null) {
+      showToast('Укажите корректную дату рождения', 'error');
       return;
     }
     const estMax = Math.round(208 - 0.7 * ageVal);
     document.getElementById('cab-hr-max').value = estMax;
-    showToast(`Расчётный ЧСС макс. по Танака: ${estMax} уд/мин (нажмите «Сохранить профиль»)`, 'info');
+    showToast(`Расчётный ЧСС макс. по Танака (${formatAgeLabel(ageVal)}): ${estMax} уд/мин (нажмите «Сохранить профиль»)`, 'info');
+  });
+  document.getElementById('cab-birthdate')?.addEventListener('change', (e) => {
+    const lbl = document.getElementById('cab-age-calc');
+    const a = getAgeFromBirthDate(e.target.value);
+    if (lbl) lbl.textContent = a !== null ? formatAgeLabel(a) : '';
+  });
+  document.getElementById('auth-birthdate')?.addEventListener('change', (e) => {
+    const lbl = document.getElementById('auth-age-calc');
+    const a = getAgeFromBirthDate(e.target.value);
+    if (lbl) lbl.textContent = a !== null ? formatAgeLabel(a) : '';
   });
   document.getElementById('btn-calc-pct-zones').addEventListener('click', () => {
     const hrMaxVal = parseInt(document.getElementById('cab-hr-max').value, 10) || profile.hrMax || 188;
@@ -1135,8 +1148,10 @@ document.addEventListener('DOMContentLoaded', () => {
     profile.hrMax = hrMaxVal;
     profile.sex = document.getElementById('cab-sex').value;
     profile.level = document.getElementById('cab-level').value || 'amateur';
-    const ageVal = parseInt(document.getElementById('cab-age').value, 10);
-    profile.age = (!isNaN(ageVal) && ageVal >= 12 && ageVal <= 99) ? ageVal : null;
+    const dobVal = document.getElementById('cab-birthdate')?.value || '';
+    const ageVal = getAgeFromBirthDate(dobVal);
+    profile.birthDate = dobVal || null;
+    profile.age = ageVal;
     const lthrRaw = parseInt(document.getElementById('cab-lthr').value, 10); profile.lthr = (!isNaN(lthrRaw) && lthrRaw >= 100 && lthrRaw <= 210) ? lthrRaw : null;
     const gTog = document.getElementById('toggle-weekly-goals');
     profile.weeklyGoalsEnabled = gTog ? !!gTog.checked : true;
@@ -1472,6 +1487,21 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (err) {
       showToast('Ошибка чтения JSON-файла', 'error');
     }
+  });
+
+
+  document.getElementById('onb-btn-add-workout')?.addEventListener('click', () => openAddWorkoutModal('import'));
+  document.getElementById('onb-btn-checkin')?.addEventListener('click', () => document.getElementById('btn-open-checkin')?.click());
+  document.getElementById('btn-load-sample-data')?.addEventListener('click', () => {
+    openConfirmModal(
+      'Загрузить демо-пример?',
+      'Будут добавлены тестовые 30 дней тренировок, HRV, Хупера и веса для ознакомления с графиками.',
+      'Загрузить',
+      () => {
+        loadSampleDemoData();
+        showToast('Демо-данные за 30 дней загружены', 'success');
+      }
+    );
   });
 
   document.getElementById('load-sport-filter').addEventListener('change', (e) => {

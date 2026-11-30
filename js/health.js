@@ -616,7 +616,7 @@ function renderHrvPanel(precomputedMetrics) {
     if (c2Lbl) c2Lbl.textContent = 'База (7 дн. ср.)';
     if (c2Unit) c2Unit.textContent = 'мс';
     latestEl.textContent = latest.rmssd.toFixed(1);
-    const ageRef = getAgeRmssdRef(profile.age);
+    const ageRef = getAgeRmssdRef(getProfileAge(profile));
     scoreEl.textContent = `${latest.hrRest ? `Утр. ЧСС: ${latest.hrRest} уд/м` : 'Утр. ЧСС: —'}${ageRef ? ` · Норма: ${ageRef}` : ''}`;
     baseEl.textContent = isHrvCalibrating ? 'Калибр.' : baseline.toFixed(1);
     deltaEl.textContent = isHrvCalibrating

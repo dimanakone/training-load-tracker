@@ -41,6 +41,31 @@ function setTimeMaskInput(inputId, timeStr) {
   if (el) el.value = normalizeTimeInput(timeStr, '08:00');
 }
 
+function getAgeFromBirthDate(birthDateStr) {
+  if (!birthDateStr || typeof birthDateStr !== 'string') return null;
+  const m = birthDateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  const by = parseInt(m[1], 10), bm = parseInt(m[2], 10) - 1, bd = parseInt(m[3], 10);
+  const now = new Date();
+  let age = now.getFullYear() - by;
+  if (now.getMonth() < bm || (now.getMonth() === bm && now.getDate() < bd)) age--;
+  return (age >= 12 && age <= 99) ? age : null;
+}
+
+function getProfileAge(p = profile) {
+  const fromDob = getAgeFromBirthDate(p && p.birthDate);
+  if (fromDob !== null) return fromDob;
+  const a = p && Number(p.age);
+  return (!isNaN(a) && a >= 12 && a <= 99) ? Math.round(a) : null;
+}
+
+function formatAgeLabel(age) {
+  if (age === null || age === undefined) return '';
+  const m10 = age % 10, m100 = age % 100;
+  const word = (m10 === 1 && m100 !== 11) ? 'год' : ([2, 3, 4].includes(m10) && ![12, 13, 14].includes(m100) ? 'года' : 'лет');
+  return `${age} ${word}`;
+}
+
 function formatDateDMY(iso) {
   if (!iso || typeof iso !== 'string') return '';
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);

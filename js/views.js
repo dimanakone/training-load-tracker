@@ -120,7 +120,11 @@ function renderCabinetPanel() {
   document.getElementById('cab-hr-max').value = profile.hrMax;
   document.getElementById('cab-sex').value = profile.sex;
   document.getElementById('cab-level').value = profile.level || 'amateur';
-  document.getElementById('cab-age').value = profile.age || '';
+  const cabDobEl = document.getElementById('cab-birthdate');
+  const cabAgeLbl = document.getElementById('cab-age-calc');
+  if (cabDobEl) cabDobEl.value = profile.birthDate || '';
+  const curAge = getProfileAge(profile);
+  if (cabAgeLbl) cabAgeLbl.textContent = curAge !== null ? formatAgeLabel(curAge) : '';
   document.getElementById('cab-lthr').value = profile.lthr ? profile.lthr : '';
   const gEn = profile.weeklyGoalsEnabled !== false;
   const gTog = document.getElementById('toggle-weekly-goals');
@@ -533,6 +537,11 @@ function renderAll() {
 }
 
 function renderHome() {
+  const onbCard = document.getElementById('home-onboarding-card');
+  if (onbCard) {
+    const isEmptyAccount = workouts.length === 0 && hrvLogs.length === 0 && hooperLogs.length === 0 && weightLogs.length === 0;
+    onbCard.classList.toggle('hidden', !isEmptyAccount);
+  }
   // 1. Mirror Readiness Banner from Recovery
   const srcBanner = document.getElementById('readiness-banner');
   const dstBanner = document.getElementById('home-readiness-banner');

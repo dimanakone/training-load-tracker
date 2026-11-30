@@ -155,7 +155,9 @@ const CloudSync = (() => {
       options: { data: meta }
     });
     if (!error && data && data.user && data.session) {
+      clearDemoRecordsKeepReal();
       applySupabaseUser(data.user);
+      renderAll();
       await pushAll();
     }
     return { data, error };

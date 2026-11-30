@@ -236,3 +236,41 @@ function saveState() {
   DataStore.set(STORAGE_KEY_RHR, morningRhrMap);
   DataStore.set(STORAGE_KEY_SKIP_HRV, skippedHrvDates);
 }
+
+function clearDemoRecordsKeepReal() {
+  const demoWIds = new Set(getInitialSampleWorkouts().map(x => x.id));
+  const demoHIds = new Set(getInitialSampleHrv().map(x => x.id));
+  const demoHpIds = new Set(getInitialSampleHooper().map(x => x.id));
+  const demoWtIds = new Set(getInitialSampleWeight().map(x => x.id));
+  workouts = workouts.filter(w => !demoWIds.has(w.id));
+  hrvLogs = hrvLogs.filter(h => !demoHIds.has(h.id));
+  hooperLogs = hooperLogs.filter(h => !demoHpIds.has(h.id));
+  weightLogs = weightLogs.filter(wt => !demoWtIds.has(wt.id));
+  const realHrvDates = new Set(hrvLogs.map(h => h.date));
+  const realHpDates = new Set(hooperLogs.map(h => h.date));
+  Object.keys(dayTagsMap).forEach(d => {
+    if (!realHrvDates.has(d) && !realHpDates.has(d)) delete dayTagsMap[d];
+  });
+  Object.keys(morningRhrMap).forEach(d => {
+    if (!realHrvDates.has(d)) delete morningRhrMap[d];
+  });
+  saveState();
+}
+
+function loadSampleDemoData() {
+  workouts = getInitialSampleWorkouts();
+  sortWorkoutsChrono(workouts);
+  hrvLogs = getInitialSampleHrv();
+  hooperLogs = getInitialSampleHooper();
+  weightLogs = getInitialSampleWeight();
+  dayTagsMap = {
+    [isoDaysAgo(23)]: ['Тяжёлые ноги'],
+    [isoDaysAgo(19)]: ['Недосып'],
+    [isoDaysAgo(12)]: ['Стресс'],
+    [isoDaysAgo(6)]: ['Тяжёлые ноги']
+  };
+  morningRhrMap = {};
+  skippedHrvDates = [];
+  saveState();
+  renderAll();
+}
