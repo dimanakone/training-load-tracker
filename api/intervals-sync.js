@@ -98,11 +98,42 @@ module.exports = async (req, res) => {
     const activities = actResp.ok ? await actResp.json() : [];
     const wellnessRaw = wellResp.ok ? await wellResp.json() : [];
 
+    const mergeAutoLaps = (segs) => {
+      if (!Array.isArray(segs) || segs.length <= 1) return segs || [];
+      const isAutoKm = (s) => s.type === 'steady' && s.distanceKm >= 0.95 && s.distanceKm <= 1.05;
+      const out = [];
+      for (const seg of segs) {
+        const prev = out[out.length - 1];
+        if (
+          prev &&
+          isAutoKm(prev) &&
+          isAutoKm(seg) &&
+          (!prev.hrAvg || !seg.hrAvg || Math.abs(prev.hrAvg - seg.hrAvg) <= 8)
+        ) {
+          const totalSec = (prev.durationSec || 0) + (seg.durationSec || 0);
+          const w1 = prev.durationSec || 1;
+          const w2 = seg.durationSec || 1;
+          prev.durationSec = totalSec;
+          prev.durationMin = Math.max(1, Math.round(totalSec / 60));
+          prev.distanceKm = Math.round(((prev.distanceKm || 0) + (seg.distanceKm || 0)) * 100) / 100;
+          if (prev.hrAvg && seg.hrAvg) {
+            prev.hrAvg = Math.round((prev.hrAvg * w1 + seg.hrAvg * w2) / (w1 + w2));
+          }
+          prev.name = 'Основная часть';
+        } else {
+          out.push({ ...seg });
+        }
+      }
+      return out.length > 1 ? out : [];
+    };
+
+    const validActs = Array.isArray(activities) ? activities.filter(a => a && a.id) : [];
     const mappedWorkouts = [];
-    if (Array.isArray(activities)) {
-      for (let i = 0; i < activities.length; i++) {
-        const a = activities[i];
-        if (!a || !a.id) continue;
+    const batchSize = 6;
+    for (let start = 0; start < validActs.length; start += batchSize) {
+      const slice = validActs.slice(start, start + batchSize);
+      const batchResults = await Promise.all(slice.map(async (a, offset) => {
+        const idxGlobal = start + offset;
         const dtLocal = String(a.start_date_local || '').slice(0, 10);
         const timeLocal = String(a.start_date_local || '').slice(11, 16);
         const durSec = Math.round(Number(a.moving_time || a.elapsed_time || 0));
@@ -110,7 +141,7 @@ module.exports = async (req, res) => {
         const distKm = a.distance ? Math.round((Number(a.distance) / 1000) * 100) / 100 : 0;
 
         let segments = [];
-        if (i < 5 && a.id) {
+        if (idxGlobal < 30 && a.id) {
           try {
             const ivResp = await fetch(`https://intervals.icu/api/v1/activity/${a.id}/intervals`, {
               headers: { Authorization: icuAuth }
@@ -119,7 +150,7 @@ module.exports = async (req, res) => {
               const ivData = await ivResp.json();
               const ivList = Array.isArray(ivData) ? ivData : (ivData && Array.isArray(ivData.icu_intervals) ? ivData.icu_intervals : []);
               if (ivList.length > 1) {
-                segments = ivList.map((iv, idx) => {
+                const rawSegs = ivList.map((iv, idx) => {
                   const sSec = Math.round(Number(iv.moving_time || iv.elapsed_time || 0));
                   return {
                     id: `icu_seg_${a.id}_${idx + 1}`,
@@ -132,12 +163,13 @@ module.exports = async (req, res) => {
                     rpe: null
                   };
                 });
+                segments = mergeAutoLaps(rawSegs);
               }
             }
           } catch (e) {}
         }
 
-        mappedWorkouts.push({
+        return {
           id: `icu_${a.id}`,
           date: dtLocal,
           startTime: timeLocal || '08:00',
@@ -151,8 +183,9 @@ module.exports = async (req, res) => {
           note: a.name || '',
           source: 'Intervals.icu',
           segments
-        });
-      }
+        };
+      }));
+      mappedWorkouts.push(...batchResults);
     }
 
     const mappedWellness = Array.isArray(wellnessRaw)
