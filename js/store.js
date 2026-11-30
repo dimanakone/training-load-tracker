@@ -198,6 +198,17 @@ function saveState() {
   DataStore.set(STORAGE_KEY_SKIP_HRV, skippedHrvDates);
 }
 
+function hasDemoRecords() {
+  const demoWIds = new Set(getInitialSampleWorkouts().map(x => x.id));
+  const demoHIds = new Set(getInitialSampleHrv().map(x => x.id));
+  const demoHpIds = new Set(getInitialSampleHooper().map(x => x.id));
+  const demoWtIds = new Set(getInitialSampleWeight().map(x => x.id));
+  return workouts.some(w => demoWIds.has(w.id))
+    || hrvLogs.some(h => demoHIds.has(h.id))
+    || hooperLogs.some(hp => demoHpIds.has(hp.id))
+    || weightLogs.some(wt => demoWtIds.has(wt.id));
+}
+
 function clearDemoRecordsKeepReal() {
   const demoWIds = new Set(getInitialSampleWorkouts().map(x => x.id));
   const demoHIds = new Set(getInitialSampleHrv().map(x => x.id));

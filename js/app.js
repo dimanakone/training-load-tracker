@@ -1490,6 +1490,23 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
 
+  document.getElementById('guest-btn-auth')?.addEventListener('click', () => {
+    setAuthMode('register');
+    modalAuth.classList.remove('hidden');
+  });
+  document.getElementById('guest-btn-demo')?.addEventListener('click', () => {
+    loadSampleDemoData();
+    showToast('Демо-данные за 30 дней загружены для ознакомления', 'success');
+  });
+  document.getElementById('demo-banner-btn-auth')?.addEventListener('click', () => {
+    setAuthMode('register');
+    modalAuth.classList.remove('hidden');
+  });
+  document.getElementById('demo-banner-btn-clear')?.addEventListener('click', () => {
+    clearDemoRecordsKeepReal();
+    renderAll();
+    showToast('Демо-данные очищены', 'success');
+  });
   document.getElementById('onb-btn-add-workout')?.addEventListener('click', () => openAddWorkoutModal('import'));
   document.getElementById('onb-btn-checkin')?.addEventListener('click', () => document.getElementById('btn-open-checkin')?.click());
   document.getElementById('onb-btn-load-demo')?.addEventListener('click', () => {

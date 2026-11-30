@@ -197,7 +197,7 @@ async function handleHrvFile(file) {
   if (!file) return;
   const text = await file.text();
   const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  // Case 1: Elite HRV raw R-R .txt export (one R-R ms per line)
+  // Case 1: Raw R-R .txt export (one R-R ms per line)
   const numericLines = lines.map(l => parseFloat(l.replace(',', '.'))).filter(v => !isNaN(v) && v >= 250 && v <= 2200);
   if (numericLines.length >= 15 && numericLines.length >= lines.length * 0.6) {
     const res = computeRmssdFromRr(numericLines, true);
@@ -562,7 +562,7 @@ function renderHrvPanel(precomputedMetrics) {
     badgeEl.className = 'px-2 py-0.5 text-xs font-bold rounded-full bg-slate-200 text-slate-800';
     const rPill = document.getElementById('readiness-score-pill');
     if (rPill) rPill.textContent = '—%';
-    adviceEl.textContent = 'Добавьте утренний замер с датчика ЧСС или импортируйте данные из Elite HRV.';
+    adviceEl.textContent = 'Добавьте утренний замер с датчика ЧСС или загрузите файл с R-R / HRV данными.';
     if (chartHrv) { chartHrv.destroy(); chartHrv = null; }
     return;
   }

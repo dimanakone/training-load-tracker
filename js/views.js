@@ -537,10 +537,27 @@ function renderAll() {
 }
 
 function renderHome() {
+  const isEmptyState = workouts.length === 0 && hrvLogs.length === 0 && hooperLogs.length === 0 && weightLogs.length === 0;
+  const isLogged = Boolean(currentUser && currentUser.loggedIn);
+  const demoActive = hasDemoRecords();
+
+  const guestCard = document.getElementById('home-guest-card');
+  if (guestCard) guestCard.classList.toggle('hidden', isLogged || !isEmptyState);
+
   const onbCard = document.getElementById('home-onboarding-card');
-  if (onbCard) {
-    const isEmptyAccount = workouts.length === 0 && hrvLogs.length === 0 && hooperLogs.length === 0 && weightLogs.length === 0;
-    onbCard.classList.toggle('hidden', !isEmptyAccount);
+  if (onbCard) onbCard.classList.toggle('hidden', !isLogged || !isEmptyState);
+
+  const demoBanner = document.getElementById('home-demo-banner');
+  if (demoBanner) {
+    demoBanner.classList.toggle('hidden', !demoActive);
+    const demoAuthBtn = document.getElementById('demo-banner-btn-auth');
+    const demoHint = document.getElementById('home-demo-banner-hint');
+    if (demoAuthBtn) demoAuthBtn.classList.toggle('hidden', isLogged);
+    if (demoHint) {
+      demoHint.textContent = isLogged
+        ? 'Нажмите «Очистить демо», когда закончите знакомство с графиками.'
+        : 'Создайте аккаунт, чтобы начать свой чистый дневник.';
+    }
   }
   // 1. Mirror Readiness Banner from Recovery
   const srcBanner = document.getElementById('readiness-banner');

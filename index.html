@@ -102,6 +102,37 @@
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-24 sm:py-6 md:pb-6">
     <!-- TAB: HOME (Главная) -->
     <div data-tab-panel="home" class="space-y-4 sm:space-y-6">
+      <!-- Guest Welcome Card (shown when not logged in and no data loaded) -->
+      <section id="home-guest-card" class="hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="space-y-1 max-w-2xl">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Персональный дневник</div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Добро пожаловать в «Трекер нагрузки»</h2>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Войдите или создайте аккаунт, чтобы ваши тренировки, HRV, Индекс Хупера и вес сохранялись и синхронизировались между телефоном и компьютером — или посмотрите интерфейс на тестовых данных за 30 дней.</p>
+        </div>
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+          <button id="guest-btn-auth" type="button" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-sm transition whitespace-nowrap">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            Войти / Создать аккаунт
+          </button>
+          <button id="guest-btn-demo" type="button" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl transition whitespace-nowrap">
+            <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
+            Посмотреть демо
+          </button>
+        </div>
+      </section>
+
+      <!-- Active Demo Banner (shown whenever demo records are loaded) -->
+      <section id="home-demo-banner" class="hidden bg-amber-50/80 border border-amber-200 rounded-2xl px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2 text-xs text-amber-900">
+          <i data-lucide="sparkles" class="w-4 h-4 text-amber-600 shrink-0"></i>
+          <span><strong>Демо-режим:</strong> показаны тестовые данные за 30 дней. <span id="home-demo-banner-hint">Создайте аккаунт, чтобы начать свой чистый дневник.</span></span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="demo-banner-btn-auth" type="button" class="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition whitespace-nowrap">Создать аккаунт</button>
+          <button id="demo-banner-btn-clear" type="button" class="px-3 py-1.5 text-xs font-medium text-amber-900 bg-white hover:bg-amber-100 border border-amber-300 rounded-lg transition whitespace-nowrap">Очистить демо</button>
+        </div>
+      </section>
+
       <!-- Empty Account Onboarding Checklist -->
       <section id="home-onboarding-card" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
         <div class="flex flex-wrap items-start justify-between gap-3">
