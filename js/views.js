@@ -49,7 +49,7 @@ const STORAGE_KEY_USER = 'trimp_user_v1';
 const STORAGE_KEY_SYNC = 'trimp_sync_v1';
 let syncIntegrations = { strava: false, health: false, icu: false };
 let currentUser = { name: 'Гость', email: '', role: 'athlete', inviteCode: 'ATH-4829', loggedIn: false };
-let coachesWithAccess = [{ email: 'coach.ivanov@example.com', name: 'Тренер Иванов' }];
+let coachesWithAccess = [];
 let coachAthletes = [
   { id: 'self', name: 'Вы (Личный профиль)', sport: 'Бег · Смешанные', isSelf: true },
   { id: 'ath_1', name: 'Алексей К.', sport: 'Марафон', weeklyLoad: 1420, acwr: 1.18, rmssd: 71.4, hrvDelta: 4.2, hooper: 9, history: [1180, 1250, 1310, 1420], hrTrimpHist: [980, 1050, 1120, 1190] },
@@ -83,7 +83,7 @@ function updateHeaderAuthUI() {
     if (lbl) lbl.textContent = 'Личный кабинет';
     if (icon) icon.setAttribute('data-lucide', 'user');
     if (hoverName) hoverName.textContent = currentUser.name;
-    if (hoverRole) hoverRole.textContent = currentUser.role === 'coach' ? 'Тренер' : 'Спортсмен';
+    if (hoverRole) hoverRole.textContent = currentUser.role === 'coach' ? 'Режим тренера активен' : (currentUser.email || 'Личный дневник');
   } else {
     if (lbl) lbl.textContent = 'Вход';
     if (icon) icon.setAttribute('data-lucide', 'log-in');
@@ -116,7 +116,7 @@ function renderCabinetPanel() {
   }
   document.getElementById('cab-avatar').textContent = (currentUser.name || 'U')[0].toUpperCase();
   const ltCab = getLevelThresholds();
-  document.getElementById('cab-role-label').textContent = `${currentUser.role === 'coach' ? 'Тренер' : 'Спортсмен'} · ${ltCab.label}`;
+  document.getElementById('cab-role-label').textContent = currentUser.role === 'coach' ? `${ltCab.label} · Тренер` : ltCab.label;
   document.getElementById('cab-invite-code').textContent = currentUser.inviteCode || 'ATH-4829';
 
   const parts = (currentUser.name || '').trim().split(/\s+/);
@@ -132,7 +132,7 @@ function renderCabinetPanel() {
   const curAge = getProfileAge(profile);
   if (cabAgeLbl) cabAgeLbl.textContent = curAge !== null ? formatAgeLabel(curAge) : '';
   document.getElementById('cab-lthr').value = profile.lthr ? profile.lthr : '';
-  const gEn = profile.weeklyGoalsEnabled !== false;
+  const gEn = profile.weeklyGoalsEnabled === true;
   const gTog = document.getElementById('toggle-weekly-goals');
   const gLbl = document.getElementById('cab-goals-switch-lbl');
   const gWrap = document.getElementById('cab-goals-inputs-wrap');
@@ -145,6 +145,14 @@ function renderCabinetPanel() {
   if (noHrvLbl) {
     noHrvLbl.textContent = profile.hrvPaused ? 'Вкл' : 'Выкл';
     noHrvLbl.className = `text-[11px] font-semibold ${profile.hrvPaused ? 'text-emerald-700' : 'text-slate-400'}`;
+  }
+  const coachOn = currentUser.role === 'coach';
+  const coachTog = document.getElementById('toggle-coach-mode');
+  const coachLbl = document.getElementById('cab-coach-switch-lbl');
+  if (coachTog) coachTog.checked = coachOn;
+  if (coachLbl) {
+    coachLbl.textContent = coachOn ? 'Вкл' : 'Выкл';
+    coachLbl.className = `text-[11px] font-semibold ${coachOn ? 'text-emerald-700' : 'text-slate-400'}`;
   }
   if (gWrap) gWrap.classList.toggle('opacity-45', !gEn);
   const ghEl = document.getElementById('cab-goal-hours');
@@ -170,8 +178,18 @@ function renderCabinetPanel() {
       list.appendChild(row);
     });
     list.querySelectorAll('[data-revoke-coach]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        coachesWithAccess.splice(parseInt(btn.getAttribute('data-revoke-coach'), 10), 1);
+      btn.addEventListener('click', async () => {
+        const idx = parseInt(btn.getAttribute('data-revoke-coach'), 10);
+        const target = coachesWithAccess[idx];
+        if (target && window.CloudSync && window.CloudSync.isLoggedIn()) {
+          const { error } = await window.CloudSync.revokeCoachAccess(target.email);
+          if (error) {
+            showToast(`Не удалось отозвать доступ: ${error.message || error}`, 'error');
+            return;
+          }
+        } else {
+          coachesWithAccess.splice(idx, 1);
+        }
         renderCabinetPanel();
         showToast('Доступ тренера отозван');
       });
@@ -179,27 +197,72 @@ function renderCabinetPanel() {
   }
 }
 
-function getSelfAthleteSnapshot() {
-  const m = computeMetrics();
-  const sortedHrv = hrvLogs.filter(h => h.rmssd !== null && h.rmssd !== undefined).sort((a, b) => a.date.localeCompare(b.date));
+function buildAthleteSnapshot(id, name, sportLabel, wList, hList, hpList, pObj) {
+  const safeW = Array.isArray(wList) ? wList : [];
+  const safeH = Array.isArray(hList) ? hList : [];
+  const safeHp = Array.isArray(hpList) ? hpList : [];
+  const prof = pObj || profile;
+
+  const weekSum = (startDaysAgo, endDaysAgo, metricFn) => {
+    const startDt = isoDaysAgo(startDaysAgo);
+    const endDt = isoDaysAgo(endDaysAgo);
+    return Math.round(safeW.filter(w => w.date >= startDt && w.date <= endDt).reduce((s, w) => s + (metricFn(w) || 0), 0));
+  };
+  const srpeFn = (w) => calcSessionRpe(w);
+  const trimpFn = (w) => {
+    if (!w.hrAvg || !w.durationMin) return 0;
+    const hrRest = Number(prof.hrRest) || 58;
+    const hrMax = Number(prof.hrMax) || 188;
+    const denom = hrMax - hrRest;
+    if (denom <= 0) return 0;
+    const hrr = Math.max(0, Math.min(1, (Number(w.hrAvg) - hrRest) / denom));
+    const b = prof.sex === 'female' ? 1.67 : 1.92;
+    return Math.round(Number(w.durationMin) * hrr * 0.64 * Math.exp(b * hrr));
+  };
+
+  const w0 = weekSum(6, 0, srpeFn);
+  const w1 = weekSum(13, 7, srpeFn);
+  const w2 = weekSum(20, 14, srpeFn);
+  const w3 = weekSum(27, 21, srpeFn);
+  const avg28 = (w0 + w1 + w2 + w3) / 4;
+  const acwr = avg28 > 0 ? w0 / avg28 : (w0 > 0 ? 1.0 : 0);
+
+  const t0 = weekSum(6, 0, trimpFn);
+  const t1 = weekSum(13, 7, trimpFn);
+  const t2 = weekSum(20, 14, trimpFn);
+  const t3 = weekSum(27, 21, trimpFn);
+
+  const sortedHrv = safeH.filter(h => h.rmssd !== null && h.rmssd !== undefined).sort((a, b) => a.date.localeCompare(b.date));
   const latestHrv = sortedHrv[sortedHrv.length - 1];
   const prev7 = sortedHrv.slice(-8, -1);
   const basePool = prev7.length >= 2 ? prev7 : sortedHrv;
   const base = basePool.length ? basePool.reduce((a, b) => a + b.rmssd, 0) / basePool.length : 0;
   const delta = base > 0 && latestHrv ? ((latestHrv.rmssd - base) / base) * 100 : 0;
-  const latestHp = hooperLogs.length ? [...hooperLogs].sort((a, b) => a.date.localeCompare(b.date)).pop() : null;
+  const latestHp = safeHp.length ? [...safeHp].sort((a, b) => a.date.localeCompare(b.date)).pop() : null;
+
+  let topSport = sportLabel || 'Нет тренировок';
+  if (!sportLabel && safeW.length) {
+    const counts = {};
+    safeW.forEach(w => { counts[w.sport] = (counts[w.sport] || 0) + 1; });
+    topSport = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+  }
+
   return {
-    id: 'self',
-    name: `${currentUser.name} (Вы)`,
-    sport: 'Личный профиль',
-    weeklyLoad: m.weeklyLoad,
-    acwr: m.acwr || 1.0,
+    id,
+    name,
+    sport: topSport,
+    weeklyLoad: w0,
+    acwr,
     rmssd: latestHrv ? latestHrv.rmssd : 0,
     hrvDelta: delta,
-    hooper: latestHp ? latestHp.total : 10,
-    history: [Math.round(m.weeklyLoad * 0.75), Math.round(m.weeklyLoad * 0.85), Math.round(m.weeklyLoad * 0.95), m.weeklyLoad],
-    hrTrimpHist: [Math.round(m.weeklyLoad * 0.65), Math.round(m.weeklyLoad * 0.72), Math.round(m.weeklyLoad * 0.8), Math.round(m.weeklyLoad * 0.84)]
+    hooper: latestHp ? latestHp.total : null,
+    history: [w3, w2, w1, w0],
+    hrTrimpHist: [t3, t2, t1, t0]
   };
+}
+
+function getSelfAthleteSnapshot() {
+  return buildAthleteSnapshot('self', `${currentUser.name} (Вы)`, 'Личный профиль', workouts, hrvLogs, hooperLogs, profile);
 }
 
 function renderCoachPanel() {
@@ -208,11 +271,12 @@ function renderCoachPanel() {
   const resolved = coachAthletes.map(a => a.isSelf ? getSelfAthleteSnapshot() : a);
 
   for (const ath of resolved) {
-    const isHighFatigue = ath.hrvDelta <= -10 || ath.hooper >= 18 || ath.acwr > 1.45;
-    const isMod = !isHighFatigue && (ath.acwr > 1.3 || ath.hooper >= 14);
+    const hpVal = ath.hooper !== null && ath.hooper !== undefined ? ath.hooper : 10;
+    const isHighFatigue = ath.hrvDelta <= -10 || hpVal >= 18 || ath.acwr > 1.45;
+    const isMod = !isHighFatigue && (ath.acwr > 1.3 || hpVal >= 14);
     const statusLabel = isHighFatigue ? 'Высокое утомление' : (isMod ? 'Внимание' : 'Готов');
     const statusCls = isHighFatigue ? 'bg-rose-100 text-rose-800' : (isMod ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800');
-    const athScore = calcReadinessScore(ath.hrvDelta, ath.acwr, ath.hooper, 0, 0, isHighFatigue, isMod);
+    const athScore = calcReadinessScore(ath.hrvDelta, ath.acwr, hpVal, 0, 0, isHighFatigue, isMod);
     const tr = document.createElement('tr');
     tr.className = `hover:bg-slate-50 cursor-pointer ${ath.id === selectedCoachAthleteId ? 'bg-emerald-50/40' : ''}`;
     tr.innerHTML = `
@@ -220,7 +284,7 @@ function renderCoachPanel() {
       <td class="py-3 px-4 font-bold text-slate-800">${ath.weeklyLoad}</td>
       <td class="py-3 px-4 font-semibold">${ath.acwr.toFixed(2)}</td>
       <td class="py-3 px-4">${ath.rmssd.toFixed(1)} мс <span class="text-xs ${ath.hrvDelta < -5 ? 'text-rose-600' : 'text-emerald-600'}">(${ath.hrvDelta >= 0 ? '+' : ''}${ath.hrvDelta.toFixed(1)}%)</span></td>
-      <td class="py-3 px-4 font-medium">${ath.hooper} / 28</td>
+      <td class="py-3 px-4 font-medium">${ath.hooper !== null && ath.hooper !== undefined ? `${ath.hooper} / 28` : '—'}</td>
       <td class="py-3 px-4"><span class="px-2 py-0.5 text-xs font-bold rounded-full ${statusCls}">${athScore}% · ${statusLabel}</span></td>
       <td class="py-3 px-4 text-right"><button type="button" data-inspect-ath="${ath.id}" class="px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg">Анализировать</button></td>
     `;
@@ -237,8 +301,9 @@ function renderCoachPanel() {
   const active = resolved.find(a => a.id === selectedCoachAthleteId) || resolved[0];
   if (!active) return;
   document.getElementById('coach-detail-title').textContent = `${active.name} — динамика за 4 недели`;
-  document.getElementById('coach-detail-sub').textContent = `${active.sport} · ACWR ${active.acwr.toFixed(2)} · HRV ${active.rmssd.toFixed(1)} мс · Хупер ${active.hooper}/28`;
-  const isRisk = active.hrvDelta <= -10 || active.hooper >= 18 || active.acwr > 1.45;
+  document.getElementById('coach-detail-sub').textContent = `${active.sport} · ACWR ${active.acwr.toFixed(2)} · HRV ${active.rmssd.toFixed(1)} мс · Хупер ${active.hooper !== null && active.hooper !== undefined ? `${active.hooper}/28` : '—'}`;
+  const actHp = active.hooper !== null && active.hooper !== undefined ? active.hooper : 10;
+  const isRisk = active.hrvDelta <= -10 || actHp >= 18 || active.acwr > 1.45;
   const badge = document.getElementById('coach-detail-badge');
   badge.textContent = isRisk ? 'Снизить нагрузку' : 'Оптимальный баланс';
   badge.className = isRisk ? 'px-2.5 py-1 text-xs font-bold rounded-full bg-rose-100 text-rose-800' : 'px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800';
@@ -780,7 +845,7 @@ function renderHome() {
   updatePrevBar([['load-thiswk-trimp-bar-wrap', 'load-thiswk-trimp-bar', 'load-thiswk-trimp-prev']], wkTrimp, prevTrimp);
 
   // Weekly Goals progress — if goals disabled or 0, compare against previous week just like sRPE & TRIMP
-  const goalsOnHome = profile.weeklyGoalsEnabled !== false;
+  const goalsOnHome = profile.weeklyGoalsEnabled === true;
   const gTimeMin = Math.round(Number(profile.weeklyGoalHours || 0) * 60);
   const gDistKm = Number(profile.weeklyGoalDist || 0);
 

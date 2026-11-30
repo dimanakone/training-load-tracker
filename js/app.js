@@ -1007,21 +1007,14 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
   });
-  document.getElementById('btn-demo-athlete').addEventListener('click', () => {
+  document.getElementById('btn-demo-athlete')?.addEventListener('click', () => {
     currentUser = { name: 'Атлет (Демо)', email: 'athlete@example.com', role: 'athlete', inviteCode: 'ATH-4829', loggedIn: true };
+    loadDemoData();
     saveUserAuth();
     updateHeaderAuthUI();
     modalAuth.classList.add('hidden');
-    switchTab('load');
-    showToast('Вход выполнен: Спортсмен', 'success');
-  });
-  document.getElementById('btn-demo-coach').addEventListener('click', () => {
-    currentUser = { name: 'Тренер (Демо)', email: 'coach@example.com', role: 'coach', inviteCode: 'COACH-101', loggedIn: true };
-    saveUserAuth();
-    updateHeaderAuthUI();
-    modalAuth.classList.add('hidden');
-    switchTab('coach');
-    showToast('Вход выполнен: Тренер', 'success');
+    switchTab('home');
+    showToast('Демо-режим активирован (режим тренера можно включить в Кабинете)', 'success');
   });
 
   // Profile Cabinet listeners
@@ -1154,7 +1147,7 @@ document.addEventListener('DOMContentLoaded', () => {
     profile.age = ageVal;
     const lthrRaw = parseInt(document.getElementById('cab-lthr').value, 10); profile.lthr = (!isNaN(lthrRaw) && lthrRaw >= 100 && lthrRaw <= 210) ? lthrRaw : null;
     const gTog = document.getElementById('toggle-weekly-goals');
-    profile.weeklyGoalsEnabled = gTog ? !!gTog.checked : true;
+    profile.weeklyGoalsEnabled = gTog ? !!gTog.checked : false;
     const ghVal = parseFloat(document.getElementById('cab-goal-hours')?.value);
     const gdVal = parseFloat(document.getElementById('cab-goal-dist')?.value);
     profile.weeklyGoalHours = (!isNaN(ghVal) && ghVal >= 0) ? ghVal : 0;
@@ -1166,7 +1159,8 @@ document.addEventListener('DOMContentLoaded', () => {
       window.CloudSync.updateUserMetadata({
         first_name: fn,
         last_name: ln,
-        full_name: currentUser.name
+        full_name: currentUser.name,
+        role: currentUser.role
       });
       window.CloudSync.flushPendingPushes();
     }
@@ -1175,15 +1169,18 @@ document.addEventListener('DOMContentLoaded', () => {
     renderCabinetPanel();
     showToast('Личный кабинет обновлён', 'success');
   });
-  document.getElementById('cab-grant-coach-form').addEventListener('submit', (e) => {
+  document.getElementById('cab-grant-coach-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = document.getElementById('cab-coach-email').value.trim();
-    if (email) {
-      coachesWithAccess.push({ email, name: email.split('@')[0] });
-      document.getElementById('cab-coach-email').value = '';
-      renderCabinetPanel();
-      showToast('Доступ тренеру открыт', 'success');
+    if (!email) return;
+    const { error } = await window.CloudSync.grantCoachAccess(email);
+    if (error) {
+      showToast(`Ошибка выдачи доступа: ${error.message || error}`, 'error');
+      return;
     }
+    document.getElementById('cab-coach-email').value = '';
+    renderCabinetPanel();
+    showToast('Доступ тренеру открыт', 'success');
   });
   document.getElementById('btn-cab-logout').addEventListener('click', async () => {
     await window.CloudSync.signOut();
@@ -2001,6 +1998,40 @@ document.addEventListener('DOMContentLoaded', () => {
     saveState();
     renderAll();
     showToast(profile.hrvPaused ? 'Режим без датчика HRV включён: готовность считается по Хуперу, ЧСС покоя и нагрузке' : 'Мониторинг HRV снова активен', 'info');
+  });
+
+  document.getElementById('toggle-coach-mode')?.addEventListener('change', async (e) => {
+    const on = !!e.target.checked;
+    currentUser.role = on ? 'coach' : 'athlete';
+    const coachLbl = document.getElementById('cab-coach-switch-lbl');
+    if (coachLbl) {
+      coachLbl.textContent = on ? 'Вкл' : 'Выкл';
+      coachLbl.className = `text-[11px] font-semibold ${on ? 'text-emerald-700' : 'text-slate-400'}`;
+    }
+    saveUserAuth();
+    updateHeaderAuthUI();
+    renderCabinetPanel();
+    if (window.CloudSync && window.CloudSync.isLoggedIn()) {
+      window.CloudSync.updateUserMetadata({ role: currentUser.role });
+      if (on) await window.CloudSync.fetchCoachAthletes();
+    }
+    showToast(
+      on
+        ? 'Режим тренера включён: в меню открыта вкладка «Тренер»'
+        : 'Режим тренера выключен',
+      on ? 'success' : 'info'
+    );
+  });
+
+  document.getElementById('btn-coach-refresh')?.addEventListener('click', async () => {
+    if (window.CloudSync && window.CloudSync.isLoggedIn()) {
+      await window.CloudSync.fetchCoachAthletes();
+      renderCoachPanel();
+      showToast('Данные подопечных обновлены', 'success');
+    } else {
+      renderCoachPanel();
+      showToast('Обновлено (локальный режим)', 'info');
+    }
   });
 
   document.getElementById('btn-close-day-detail').addEventListener('click', () => {

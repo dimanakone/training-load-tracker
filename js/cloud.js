@@ -47,9 +47,11 @@ const CloudSync = (() => {
     profile = {
       hrRest: 56, hrMax: 188, sex: 'male', level: 'amateur',
       age: null, birthDate: null, lthr: null,
-      weeklyGoalsEnabled: true, weeklyGoalHours: 5, weeklyGoalDist: 35,
+      weeklyGoalsEnabled: false, weeklyGoalHours: 5, weeklyGoalDist: 35,
       hrvPaused: false, zoneThresholds: [94, 113, 132, 150, 169]
     };
+    coachesWithAccess = [];
+    coachAthletes = [{ id: 'self', name: 'Вы (Личный профиль)', sport: 'Бег · Смешанные', isSelf: true }];
     loadState();
     renderAll();
     renderCabinetPanel();
@@ -73,7 +75,7 @@ const CloudSync = (() => {
         loggedIn: true
       };
     } else {
-      currentUser = { ...currentUser, id: null, name: 'Гость', loggedIn: false };
+      currentUser = { ...currentUser, id: null, name: 'Гость', role: 'athlete', loggedIn: false };
     }
     saveUserAuth();
     updateHeaderAuthUI();
@@ -98,12 +100,16 @@ const CloudSync = (() => {
             }
           });
           loadState();
+          await fetchMyCoachLinks();
+          if (currentUser.role === 'coach') await fetchCoachAthletes();
           renderAll();
           renderCabinetPanel();
           return true;
         } else {
           // First cloud login: strip guest demo data, keep any real entries, then upload
           clearDemoRecordsKeepReal();
+          await fetchMyCoachLinks();
+          if (currentUser.role === 'coach') await fetchCoachAthletes();
           renderAll();
           renderCabinetPanel();
           await pushAll();
@@ -249,6 +255,119 @@ const CloudSync = (() => {
     } catch (e) {}
   }
 
-  return { init, signIn, signUp, signOut, pullAll, pushAll, flushPendingPushes, schedulePush, updateUserMetadata, isLoggedIn: () => Boolean(activeUser) };
+  async function fetchMyCoachLinks() {
+    const sb = getClient();
+    if (!sb || !activeUser) return null;
+    try {
+      const { data, error } = await sb
+        .from('coach_links')
+        .select('id, coach_email, status, created_at')
+        .eq('athlete_id', activeUser.id)
+        .order('created_at', { ascending: false });
+      if (error) return null;
+      coachesWithAccess = (data || []).map(r => ({
+        id: r.id,
+        email: r.coach_email,
+        name: r.coach_email.split('@')[0],
+        status: r.status
+      }));
+      renderCabinetPanel();
+      return coachesWithAccess;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function grantCoachAccess(coachEmail) {
+    const sb = getClient();
+    const cleanEmail = String(coachEmail || '').trim().toLowerCase();
+    if (!cleanEmail) return { error: { message: 'Укажите email тренера' } };
+    if (!sb || !activeUser) {
+      if (!coachesWithAccess.some(c => String(c.email || '').toLowerCase() === cleanEmail)) {
+        coachesWithAccess.push({ email: cleanEmail, name: cleanEmail.split('@')[0], status: 'local' });
+      }
+      return { data: null, error: null };
+    }
+    const { data, error } = await sb
+      .from('coach_links')
+      .upsert({
+        athlete_id: activeUser.id,
+        athlete_name: currentUser.name || cleanEmail,
+        athlete_email: (currentUser.email || '').toLowerCase(),
+        invite_code: currentUser.inviteCode || ('ATH-' + activeUser.id.slice(0, 4).toUpperCase()),
+        coach_email: cleanEmail,
+        status: 'active'
+      }, { onConflict: 'athlete_id,coach_email' })
+      .select();
+    if (!error) await fetchMyCoachLinks();
+    return { data, error };
+  }
+
+  async function revokeCoachAccess(coachEmail) {
+    const sb = getClient();
+    const cleanEmail = String(coachEmail || '').trim().toLowerCase();
+    if (!sb || !activeUser) {
+      coachesWithAccess = coachesWithAccess.filter(c => String(c.email || '').toLowerCase() !== cleanEmail);
+      return { error: null };
+    }
+    const { error } = await sb
+      .from('coach_links')
+      .delete()
+      .eq('athlete_id', activeUser.id)
+      .eq('coach_email', cleanEmail);
+    if (!error) await fetchMyCoachLinks();
+    return { error };
+  }
+
+  async function fetchCoachAthletes() {
+    const sb = getClient();
+    if (!sb || !activeUser || !activeUser.email) return null;
+    try {
+      const { data: links, error: lErr } = await sb
+        .from('coach_links')
+        .select('athlete_id, athlete_name, athlete_email, status')
+        .ilike('coach_email', activeUser.email.trim())
+        .eq('status', 'active');
+      if (lErr) {
+        console.warn('coach_links fetch error:', lErr.message);
+        return null;
+      }
+      const selfItem = { id: 'self', name: 'Вы (Личный профиль)', sport: 'Личный профиль', isSelf: true };
+      const athleteIds = (links || []).map(l => l.athlete_id).filter(Boolean);
+      if (!athleteIds.length) {
+        coachAthletes = [selfItem];
+        if (typeof renderCoachPanel === 'function' && activeTab === 'coach') renderCoachPanel();
+        return coachAthletes;
+      }
+      const { data: rows, error: dErr } = await sb
+        .from('user_data')
+        .select('user_id, data_key, data_value')
+        .in('user_id', athleteIds);
+      if (dErr) {
+        console.warn('athlete user_data fetch error:', dErr.message);
+        return null;
+      }
+      const byUser = {};
+      (rows || []).forEach(r => {
+        if (!byUser[r.user_id]) byUser[r.user_id] = {};
+        byUser[r.user_id][r.data_key] = r.data_value;
+      });
+      const built = (links || []).map(l => {
+        const d = byUser[l.athlete_id] || {};
+        const wList = Array.isArray(d[STORAGE_KEYS.workouts]) ? d[STORAGE_KEYS.workouts] : [];
+        const hList = Array.isArray(d[STORAGE_KEYS.hrv]) ? d[STORAGE_KEYS.hrv] : [];
+        const hpList = Array.isArray(d[STORAGE_KEYS.hooper]) ? d[STORAGE_KEYS.hooper] : [];
+        const pObj = d[STORAGE_KEYS.profile] || null;
+        return buildAthleteSnapshot(l.athlete_id, l.athlete_name || l.athlete_email || 'Спортсмен', null, wList, hList, hpList, pObj);
+      });
+      coachAthletes = [selfItem, ...built];
+      if (typeof renderCoachPanel === 'function' && activeTab === 'coach') renderCoachPanel();
+      return coachAthletes;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  return { init, signIn, signUp, signOut, pullAll, pushAll, flushPendingPushes, schedulePush, updateUserMetadata, fetchMyCoachLinks, grantCoachAccess, revokeCoachAccess, fetchCoachAthletes, isLoggedIn: () => Boolean(activeUser) };
 })();
 window.CloudSync = CloudSync;

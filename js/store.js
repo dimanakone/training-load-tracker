@@ -129,7 +129,7 @@ const RPE_SCALE = [
   { val: 10, label: '10', short: 'Максимум', text: 'Максимум — абсолютный предел возможностей', color: 'bg-red-600 border-red-700 text-white' }
 ];
 
-let profile = { hrRest: 58, hrMax: 188, sex: 'male', level: 'amateur', age: 30, hrvPaused: false, lthr: null, zoneThresholds: [94, 113, 132, 150, 169], weeklyGoalsEnabled: true, weeklyGoalHours: 5, weeklyGoalDist: 35 };
+let profile = { hrRest: 58, hrMax: 188, sex: 'male', level: 'amateur', age: 30, hrvPaused: false, lthr: null, zoneThresholds: [94, 113, 132, 150, 169], weeklyGoalsEnabled: false, weeklyGoalHours: 5, weeklyGoalDist: 35 };
 let workouts = [];
 let workoutsSportFilter = 'all';
 let loadSportFilter = 'all';

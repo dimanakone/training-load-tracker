@@ -1175,10 +1175,16 @@
       <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-base font-semibold text-slate-900 inline-flex items-center gap-1.5">Кабинет тренера · Мониторинг команды <button type="button" data-tip="Сводка по всем подключённым спортсменам: недельная нагрузка, темп её роста, утреннее восстановление (HRV) и самочувствие по Хуперу. Новых спортсменов можно добавить по коду приглашения или email." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></h2>
-          <form id="coach-add-form" class="flex items-center gap-2">
-            <input id="coach-invite-input" type="text" placeholder="Код или email (напр. ATH-7312)" class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg w-52 focus:outline-none focus:ring-1 focus:ring-emerald-500" />
-            <button type="submit" class="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition">+ Добавить</button>
-          </form>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-coach-refresh" type="button" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition inline-flex items-center gap-1.5">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              Обновить
+            </button>
+            <form id="coach-add-form" class="flex items-center gap-2">
+              <input id="coach-invite-input" type="text" placeholder="Код или email (напр. ATH-7312)" class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg w-52 focus:outline-none focus:ring-1 focus:ring-emerald-500" />
+              <button type="submit" class="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition">+ Добавить</button>
+            </form>
+          </div>
         </div>
 
         <div class="overflow-x-auto">
@@ -1234,8 +1240,8 @@
           </div>
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
             <div class="flex justify-between">
-              <span class="text-slate-500">Роль в системе:</span>
-              <span id="cab-role-label" class="font-semibold text-slate-800">Спортсмен</span>
+              <span class="text-slate-500">Профиль:</span>
+              <span id="cab-role-label" class="font-semibold text-slate-800">Любитель</span>
             </div>
             <div class="flex justify-between items-center">
               <span class="text-slate-500">Код для тренера:</span>
@@ -1371,14 +1377,14 @@
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold text-slate-800 inline-flex items-center gap-1.5">Недельный ориентир (цель) <button type="button" data-tip="Включите, чтобы видеть прогресс-бар и процент выполнения недельной цели по времени и километражу на Главной и во вкладке «Нагрузка». При отключении вместо шкалы цели показывается сводка по числу и среднему объёму тренировок." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-3.5 h-3.5 text-[9px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></span>
                 <label class="inline-flex items-center gap-2 cursor-pointer select-none px-2 py-1 rounded-lg bg-white border border-slate-200 hover:border-emerald-400 transition">
-                  <span id="cab-goals-switch-lbl" class="text-[11px] font-semibold text-emerald-700">Вкл</span>
+                  <span id="cab-goals-switch-lbl" class="text-[11px] font-semibold text-slate-400">Выкл</span>
                   <span class="relative inline-flex items-center">
-                    <input id="toggle-weekly-goals" type="checkbox" checked class="sr-only peer" />
+                    <input id="toggle-weekly-goals" type="checkbox" class="sr-only peer" />
                     <span class="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:bg-emerald-600 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"></span>
                   </span>
                 </label>
               </div>
-              <div id="cab-goals-inputs-wrap" class="grid grid-cols-2 gap-2 transition-opacity">
+              <div id="cab-goals-inputs-wrap" class="grid grid-cols-2 gap-2 transition-opacity opacity-45">
                 <div>
                   <label for="cab-goal-hours" class="block text-[11px] text-slate-500 mb-0.5">Часы / нед.</label>
                   <input id="cab-goal-hours" type="number" step="0.5" min="0" max="40" value="5" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg" />
@@ -1398,6 +1404,19 @@
                 <span id="cab-nohrv-switch-lbl" class="text-[11px] font-semibold text-slate-400">Выкл</span>
                 <span class="relative inline-flex items-center">
                   <input id="toggle-hrv-paused" type="checkbox" class="sr-only peer" />
+                  <span class="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:bg-emerald-600 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"></span>
+                </span>
+              </label>
+            </div>
+            <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-xs inline-flex items-center gap-1.5 font-semibold text-slate-800">
+                <span>Режим тренера</span>
+                <button type="button" data-tip="Открывает вкладку «Тренер» для мониторинга нагрузки, HRV и самочувствия подопечных. Все ваши личные вкладки и тренировки при этом сохраняются на этом же аккаунте." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-3.5 h-3.5 text-[9px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button>
+              </div>
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none px-2 py-1 rounded-lg bg-white border border-slate-200 hover:border-emerald-400 transition">
+                <span id="cab-coach-switch-lbl" class="text-[11px] font-semibold text-slate-400">Выкл</span>
+                <span class="relative inline-flex items-center">
+                  <input id="toggle-coach-mode" type="checkbox" class="sr-only peer" />
                   <span class="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:bg-emerald-600 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"></span>
                 </span>
               </label>
@@ -2184,11 +2203,8 @@
       </form>
 
       <div class="pt-2 border-t border-slate-100 space-y-2">
-        <p class="text-[11px] text-slate-500 text-center">Быстрый демо-вход (без сервера Supabase):</p>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="btn-demo-athlete" type="button" class="px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg">Демо: Спортсмен</button>
-          <button id="btn-demo-coach" type="button" class="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg">Демо: Тренер</button>
-        </div>
+        <p class="text-[11px] text-slate-500 text-center">Быстрый просмотр без регистрации:</p>
+        <button id="btn-demo-athlete" type="button" class="w-full px-3 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition">Посмотреть демо</button>
       </div>
     </div>
   </div>
