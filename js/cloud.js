@@ -665,8 +665,18 @@ const CloudSync = (() => {
           renderAll();
         }
       }
-      if (addedW > 0 && typeof showToast === 'function') {
-        showToast(`Intervals.icu: загружено тренировок — ${addedW}`, 'success');
+      if (addedW > 0 && typeof showToast === 'function' && document.visibilityState !== 'hidden') {
+        const m10 = addedW % 10;
+        const m100 = addedW % 100;
+        let msg = '';
+        if (m10 === 1 && m100 !== 11) {
+          msg = `Синхронизация с Intervals.icu прошла — добавлена ${addedW} новая тренировка`;
+        } else if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) {
+          msg = `Синхронизация с Intervals.icu прошла — добавлены ${addedW} новые тренировки`;
+        } else {
+          msg = `Синхронизация с Intervals.icu прошла — добавлено ${addedW} новых тренировок`;
+        }
+        showToast(msg, 'success');
       }
       return { connected: true, added: addedW };
     } catch (e) {

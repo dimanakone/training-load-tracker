@@ -592,13 +592,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // HRV & BLE HR Sensor listeners
-  document.getElementById('hrv-file-input').addEventListener('change', (e) => {
-    if (e.target.files[0]) {
-      handleHrvFile(e.target.files[0]);
-      document.getElementById('modal-hrv')?.classList.add('hidden');
-    }
-    e.target.value = '';
-  });
   document.getElementById('btn-ci-ble-scale')?.addEventListener('click', () => connectScaleBle('checkin'));
   document.getElementById('btn-modal-ble-scale')?.addEventListener('click', () => connectScaleBle('modal'));
 
@@ -1939,6 +1932,7 @@ document.addEventListener('DOMContentLoaded', () => {
     saveState();
     renderKpis();
     renderHome();
+    showToast(on ? 'Недельный план (цель) включён' : 'Недельный план (цель) выключен', on ? 'success' : 'info');
   });
   ['cab-goal-hours', 'cab-goal-dist'].forEach(id => {
     document.getElementById(id)?.addEventListener('change', () => {
@@ -1949,7 +1943,7 @@ document.addEventListener('DOMContentLoaded', () => {
       saveState();
       renderKpis();
       renderHome();
-      showToast('Недельный ориентир обновлён', 'success');
+      showToast('Недельный план (цель) обновлён', 'success');
     });
   });
 

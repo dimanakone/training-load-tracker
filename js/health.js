@@ -193,83 +193,6 @@ function computeRmssdFromRr(rrList, trimInitialWarmup = false) {
   return { rmssd, score: rmssdToScore(rmssd), hrRest };
 }
 
-async function handleHrvFile(file) {
-  if (!file) return;
-  const text = await file.text();
-  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  // Case 1: Raw R-R .txt export (one R-R ms per line)
-  const numericLines = lines.map(l => parseFloat(l.replace(',', '.'))).filter(v => !isNaN(v) && v >= 250 && v <= 2200);
-  if (numericLines.length >= 15 && numericLines.length >= lines.length * 0.6) {
-    const res = computeRmssdFromRr(numericLines, true);
-    if (res) {
-      upsertHrvLog({ id: 'hrv_' + Date.now(), date: isoDaysAgo(0), rmssd: res.rmssd, score: res.score, hrRest: res.hrRest, source: file.name });
-      showToast(`Импортировано из ${file.name}: HRV ${res.rmssd} мс`, 'success');
-      return;
-    }
-  }
-  // Case 2: CSV export with RMSSD / HRV columns
-  const sep = lines[0]?.includes(';') ? ';' : ',';
-  const headers = (lines[0] || '').split(sep).map(h => h.trim().toLowerCase().replace(/"/g, ''));
-  const idxDate = headers.findIndex(h => h.includes('date') || h.includes('time') || h.includes('дата'));
-  const idxRmssd = headers.findIndex(h => h.includes('rmssd'));
-  const idxScore = headers.findIndex(h => h.includes('hrv') || h.includes('score'));
-  const idxHr = headers.findIndex(h => h.includes('hr') || h.includes('bpm') || h.includes('resting'));
-  // Keep only the first (earliest morning) reading per date and ignore same-day duplicates
-  const parsedByDate = new Map();
-  let skippedDuplicates = 0;
-  for (let i = 1; i < lines.length; i++) {
-    const cols = lines[i].split(sep).map(c => c.trim().replace(/"/g, ''));
-    const rmssd = idxRmssd >= 0 ? parseFloat(cols[idxRmssd]) : NaN;
-    const score = idxScore >= 0 ? parseFloat(cols[idxScore]) : NaN;
-    if (isNaN(rmssd) && isNaN(score)) continue;
-    const rawDateCell = idxDate >= 0 ? (cols[idxDate] || '') : '';
-    const dateMatch = rawDateCell.match(/\d{4}-\d{2}-\d{2}/);
-    const dateStr = dateMatch ? dateMatch[0] : isoDaysAgo(0);
-    const timeMatch = rawDateCell.match(/\d{2}:\d{2}(:\d{2})?/);
-    const timeStr = timeMatch ? timeMatch[0] : '99:99:99';
-    const hrVal = idxHr >= 0 ? parseInt(cols[idxHr], 10) : NaN;
-    const finalRmssd = !isNaN(rmssd) ? Math.round(rmssd * 10) / 10 : Math.round(Math.exp((score / 100) * 6.5) * 10) / 10;
-    const candidate = {
-      id: 'hrvcsv_' + Date.now() + '_' + i,
-      date: dateStr,
-      _time: timeStr,
-      rmssd: finalRmssd,
-      score: !isNaN(score) ? Math.round(score) : rmssdToScore(finalRmssd),
-      hrRest: !isNaN(hrVal) ? hrVal : null,
-      source: file.name
-    };
-    if (!parsedByDate.has(dateStr)) {
-      parsedByDate.set(dateStr, candidate);
-    } else {
-      skippedDuplicates++;
-      const existing = parsedByDate.get(dateStr);
-      if (candidate._time !== '99:99:99' && candidate._time < existing._time) {
-        parsedByDate.set(dateStr, candidate);
-      }
-    }
-  }
-  let count = 0;
-  for (const [dateStr, item] of parsedByDate.entries()) {
-    if (hrvLogs.some(h => h.date === dateStr)) {
-      skippedDuplicates++;
-      continue;
-    }
-    delete item._time;
-    hrvLogs.push(item);
-    count++;
-  }
-  if (count > 0) {
-    hrvLogs.sort((a, b) => a.date.localeCompare(b.date));
-    saveState();
-    renderAll();
-    showToast(`Импортировано утренних HRV: ${count}${skippedDuplicates ? ` (пропущено повторных: ${skippedDuplicates})` : ''}`, 'success');
-  } else if (skippedDuplicates > 0) {
-    showToast(`Новых дат нет: пропущено повторных замеров за день — ${skippedDuplicates}`, 'info');
-  } else {
-    showToast('Не удалось распознать R-R интервалы или HRV в файле', 'error');
-  }
-}
-
 function upsertHrvLog(entry) {
   hrvLogs = hrvLogs.filter(h => h.date !== entry.date);
   hrvLogs.push(entry);
@@ -560,7 +483,7 @@ function renderHrvPanel(precomputedMetrics) {
     badgeEl.className = 'px-2 py-0.5 text-xs font-bold rounded-full bg-slate-200 text-slate-800';
     const rPill = document.getElementById('readiness-score-pill');
     if (rPill) rPill.textContent = '—%';
-    adviceEl.textContent = 'Добавьте утренний замер с датчика ЧСС или загрузите файл с R-R / HRV данными.';
+    adviceEl.textContent = 'Добавьте утренний замер с датчика ЧСС (BLE) или внесите данные вручную.';
     if (chartHrv) { chartHrv.destroy(); chartHrv = null; }
     return;
   }
@@ -844,7 +767,7 @@ function updateBleTimerUI() {
 
 async function connectHrSensorBle() {
   if (!navigator.bluetooth) {
-    showToast('Web Bluetooth не поддерживается этим браузером. Используйте импорт .txt/.csv или ручной ввод.', 'error');
+    showToast('Web Bluetooth не поддерживается этим браузером. Используйте ручной ввод.', 'error');
     return;
   }
   try {

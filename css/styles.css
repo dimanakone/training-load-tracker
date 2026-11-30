@@ -82,3 +82,7 @@ html.dark [id^="modal-"] > div { background-color: #1e293b !important; border: 1
   body > *:not(#print-report-sheet) { display: none !important; }
   #print-report-sheet { display: block !important; position: static !important; box-shadow: none !important; padding: 0 !important; }
 }
+
+select {
+  padding-right: 2rem !important;
+}

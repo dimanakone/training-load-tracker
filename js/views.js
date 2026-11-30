@@ -650,20 +650,20 @@ function renderHome() {
         : 'Создайте аккаунт, чтобы начать свой чистый дневник.';
     }
   }
-  // 1. Mirror Readiness Banner from Recovery
+  // 1. Mirror Readiness Banner from Recovery & sync Health link in Morning Check-in
   const srcBanner = document.getElementById('readiness-banner');
   const dstBanner = document.getElementById('home-readiness-banner');
   if (srcBanner && dstBanner) {
     dstBanner.className = srcBanner.className;
-    const rLink = document.getElementById('home-readiness-link');
-    if (rLink) {
-      const base = 'order-2 sm:order-3 ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition whitespace-nowrap';
+    const hLink = document.getElementById('home-health-link');
+    if (hLink) {
+      const base = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition whitespace-nowrap shrink-0';
       if (srcBanner.className.includes('bg-rose-')) {
-        rLink.className = `home-link-rose ${base} text-rose-700 hover:text-rose-800 bg-rose-500/10 hover:bg-rose-500/20 border-rose-600/25`;
+        hLink.className = `home-health-link-sync home-link-rose ${base} text-rose-700 hover:text-rose-800 bg-rose-500/10 hover:bg-rose-500/20 border-rose-600/25`;
       } else if (srcBanner.className.includes('bg-amber-')) {
-        rLink.className = `home-link-amber ${base} text-amber-800 hover:text-amber-900 bg-amber-500/15 hover:bg-amber-500/25 border-amber-600/25`;
+        hLink.className = `home-health-link-sync home-link-amber ${base} text-amber-800 hover:text-amber-900 bg-amber-500/15 hover:bg-amber-500/25 border-amber-600/25`;
       } else {
-        rLink.className = `home-link-emerald ${base} text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-600/20`;
+        hLink.className = `home-health-link-sync home-link-emerald ${base} text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-600/20`;
       }
     }
   }
@@ -717,20 +717,16 @@ function renderHome() {
     if (pending.length === 0) {
       rpeCard.className = 'bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-3.5 transition';
       const rpeLink = document.getElementById('home-rpe-link');
-      const rpeLinkMob = document.getElementById('home-rpe-link-mob');
-      if (rpeLink) rpeLink.className = 'home-rpe-link-sync home-link-emerald hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-600/20 transition whitespace-nowrap shrink-0';
-      if (rpeLinkMob) rpeLinkMob.className = 'home-rpe-link-sync home-link-emerald sm:hidden w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-600/20 transition';
+      if (rpeLink) rpeLink.className = 'home-rpe-link-sync home-link-emerald inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-600/20 transition whitespace-nowrap shrink-0';
       if (rpeIcon) rpeIcon.className = 'w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0';
       rpeBadge.textContent = 'Готово';
       rpeBadge.className = 'px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap shrink-0';
       if (rpeSub) rpeSub.textContent = 'Все тренировки оценены — показатели нагрузки актуальны.';
-      rpeList.innerHTML = `<div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-800 font-medium">✓ Неоценённых тренировок нет</div>`;
+      rpeList.innerHTML = `<div class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 flex items-center gap-2"><span class="text-emerald-600 font-bold">✓</span><span>Неоценённых тренировок нет</span></div>`;
     } else {
       rpeCard.className = 'bg-rose-50/60 rounded-2xl border-2 border-rose-300 p-5 shadow-sm flex flex-col justify-between gap-3.5 transition';
       const rpeLink = document.getElementById('home-rpe-link');
-      const rpeLinkMob = document.getElementById('home-rpe-link-mob');
-      if (rpeLink) rpeLink.className = 'home-rpe-link-sync home-link-rose hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-700 hover:text-rose-800 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-600/25 transition whitespace-nowrap shrink-0';
-      if (rpeLinkMob) rpeLinkMob.className = 'home-rpe-link-sync home-link-rose sm:hidden w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold text-rose-700 hover:text-rose-800 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-600/25 transition';
+      if (rpeLink) rpeLink.className = 'home-rpe-link-sync home-link-rose inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-700 hover:text-rose-800 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-600/25 transition whitespace-nowrap shrink-0';
       if (rpeIcon) rpeIcon.className = 'w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0';
       rpeBadge.textContent = `Осталось: ${pending.length}`;
       rpeBadge.className = 'px-2.5 py-0.5 text-xs font-bold rounded-full bg-rose-600 text-white whitespace-nowrap shrink-0';
