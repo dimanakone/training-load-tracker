@@ -868,6 +868,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Tab & Mobile Menu listeners
+  document.getElementById('btn-header-logo')?.addEventListener('click', () => {
+    switchTab('home');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
   document.querySelectorAll('.nav-tab-btn').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab-btn')));
   });
@@ -1300,6 +1304,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const hasAny = !!(hrvEntry || hpEntry || wEntry || morningRhrMap[dt] || skippedHrvDates.includes(dt));
     if (delCiBtn) delCiBtn.classList.toggle('hidden', !hasAny);
   };
+  document.getElementById('btn-recovery-tab-checkin')?.addEventListener('click', () => {
+    document.getElementById('btn-open-checkin')?.click();
+  });
   document.getElementById('btn-open-checkin').addEventListener('click', () => {
     const dt = isoDaysAgo(0);
     document.getElementById('ci-date').value = dt;
@@ -1931,7 +1938,7 @@ document.addEventListener('DOMContentLoaded', () => {
       lbl.textContent = on ? 'Вкл' : 'Выкл';
       lbl.className = `text-[11px] font-semibold ${on ? 'text-emerald-700' : 'text-slate-400'}`;
     }
-    if (wrap) wrap.classList.toggle('opacity-45', !on);
+    if (wrap) wrap.classList.toggle('hidden', !on);
     saveState();
     renderKpis();
     renderHome();

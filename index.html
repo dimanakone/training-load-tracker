@@ -29,7 +29,7 @@
   <!-- Header -->
   <header class="bg-white border-b border-slate-200 fixed top-0 inset-x-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2 min-w-0">
+      <button id="btn-header-logo" type="button" class="flex items-center gap-2 min-w-0 text-left cursor-pointer hover:opacity-85 transition focus:outline-none" aria-label="На главную">
         <div class="w-9 h-9 rounded-xl shrink-0 overflow-hidden" aria-hidden="true">
           <svg viewBox="0 0 36 36" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
             <rect width="36" height="36" rx="10" fill="#059669" />
@@ -38,7 +38,7 @@
           </svg>
         </div>
         <h1 class="text-sm sm:text-lg font-bold text-slate-900 truncate">Трекер нагрузки</h1>
-      </div>
+      </button>
 
       <!-- Desktop Tabs -->
       <nav class="hidden md:flex items-center bg-slate-100 p-1 rounded-xl gap-1" aria-label="Разделы">
@@ -827,7 +827,24 @@
 
     <!-- TAB: RECOVERY -->
     <div data-tab-panel="recovery" class="hidden space-y-4 sm:space-y-6">
-      <!-- Top Standalone Readiness Card -->
+      <!-- Missing Today Check-in Alert Banner (shown only when today's entries are incomplete) -->
+      <section id="recovery-tab-alert" class="hidden p-4 rounded-2xl border-2 border-rose-300 bg-rose-50/70 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-start sm:items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+            <i data-lucide="alert-circle" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-sm font-semibold text-rose-900">Не заполнены утренние данные за сегодня</div>
+            <div id="recovery-tab-alert-text" class="text-xs text-rose-700 mt-0.5"></div>
+          </div>
+        </div>
+        <button id="btn-recovery-tab-checkin" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition whitespace-nowrap shrink-0">
+          <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+          Пройти чек-ин
+        </button>
+      </section>
+      <!-- Hidden Readiness Source Mirror for Home Tab -->
+      <div class="hidden" aria-hidden="true">
       <section id="readiness-banner" class="p-5 rounded-2xl border bg-slate-50 border-slate-200 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-base font-semibold text-slate-900 inline-flex items-center gap-1.5">
@@ -845,6 +862,7 @@
           <span id="readiness-pending-text"></span>
         </div>
       </section>
+      </div>
       <!-- HRV & Readiness Section -->
     <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -1387,7 +1405,7 @@
                   </span>
                 </label>
               </div>
-              <div id="cab-goals-inputs-wrap" class="grid grid-cols-2 gap-2 transition-opacity opacity-45">
+              <div id="cab-goals-inputs-wrap" class="hidden grid grid-cols-2 gap-2">
                 <div>
                   <label for="cab-goal-hours" class="block text-[11px] text-slate-500 mb-0.5">Часы / нед.</label>
                   <input id="cab-goal-hours" type="number" step="0.5" min="0" max="40" value="5" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg" />

@@ -151,7 +151,7 @@ function renderCabinetPanel() {
     coachLbl.textContent = coachOn ? 'Вкл' : 'Выкл';
     coachLbl.className = `text-[11px] font-semibold ${coachOn ? 'text-emerald-700' : 'text-slate-400'}`;
   }
-  if (gWrap) gWrap.classList.toggle('opacity-45', !gEn);
+  if (gWrap) gWrap.classList.toggle('hidden', !gEn);
   const ghEl = document.getElementById('cab-goal-hours');
   const gdEl = document.getElementById('cab-goal-dist');
   if (ghEl) ghEl.value = (profile.weeklyGoalHours ?? 5);
@@ -378,6 +378,29 @@ function updateCheckinReminderDot() {
   const addHpLbl = document.getElementById('btn-add-hooper-lbl');
   if (addHrvLbl) addHrvLbl.textContent = hrvPaused ? (rhrTodayVal ? 'Изменить утренний ЧСС' : 'Внести утренний ЧСС') : (hrvToday ? 'Изменить утренний HRV' : 'Внести утренний HRV');
   if (addHpLbl) addHpLbl.textContent = hooperToday ? 'Изменить Индекс Хупера' : 'Внести Индекс Хупера';
+  const btnAddHrv = document.getElementById('btn-add-hrv');
+  const btnAddHp = document.getElementById('btn-add-hooper');
+  if (btnAddHrv) {
+    btnAddHrv.className = physDoneToday
+      ? 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition'
+      : 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition';
+  }
+  if (btnAddHp) {
+    btnAddHp.className = hooperToday
+      ? 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition'
+      : 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition';
+  }
+  const recTabAlert = document.getElementById('recovery-tab-alert');
+  const recTabAlertText = document.getElementById('recovery-tab-alert-text');
+  if (recTabAlert) {
+    recTabAlert.classList.toggle('hidden', missingCount === 0);
+    if (missingCount > 0 && recTabAlertText) {
+      const missingParts = [];
+      if (!physDoneToday) missingParts.push(hrvPaused ? 'утренний пульс покоя' : 'утренний HRV');
+      if (!hooperToday) missingParts.push('Индекс Хупера');
+      recTabAlertText.textContent = `Осталось внести: ${missingParts.join(' и ')}.`;
+    }
+  }
   if (!badge || !list) return;
 
   const pendingCard = document.getElementById('recovery-pending-card');
