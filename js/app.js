@@ -1304,9 +1304,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const hasAny = !!(hrvEntry || hpEntry || wEntry || morningRhrMap[dt] || skippedHrvDates.includes(dt));
     if (delCiBtn) delCiBtn.classList.toggle('hidden', !hasAny);
   };
-  document.getElementById('btn-recovery-tab-checkin')?.addEventListener('click', () => {
-    document.getElementById('btn-open-checkin')?.click();
-  });
   document.getElementById('btn-open-checkin').addEventListener('click', () => {
     const dt = isoDaysAgo(0);
     document.getElementById('ci-date').value = dt;

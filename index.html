@@ -827,21 +827,15 @@
 
     <!-- TAB: RECOVERY -->
     <div data-tab-panel="recovery" class="hidden space-y-4 sm:space-y-6">
-      <!-- Missing Today Check-in Alert Banner (shown only when today's entries are incomplete) -->
-      <section id="recovery-tab-alert" class="hidden p-4 rounded-2xl border-2 border-rose-300 bg-rose-50/70 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div class="flex items-start sm:items-center gap-3 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
-            <i data-lucide="alert-circle" class="w-5 h-5"></i>
-          </div>
-          <div class="min-w-0">
-            <div class="text-sm font-semibold text-rose-900">Не заполнены утренние данные за сегодня</div>
-            <div id="recovery-tab-alert-text" class="text-xs text-rose-700 mt-0.5"></div>
-          </div>
+      <!-- Missing Today Check-in Notice Banner (calm style, no duplicate button) -->
+      <section id="recovery-tab-alert" class="hidden px-4 py-3 rounded-2xl border border-amber-200 bg-amber-50/60 shadow-2xs flex items-center gap-3">
+        <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+          <i data-lucide="sun" class="w-4 h-4"></i>
         </div>
-        <button id="btn-recovery-tab-checkin" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition whitespace-nowrap shrink-0">
-          <i data-lucide="sun" class="w-3.5 h-3.5"></i>
-          Пройти чек-ин
-        </button>
+        <div class="min-w-0">
+          <div class="text-xs sm:text-sm font-semibold text-slate-900">Сегодня ещё не внесены утренние показатели</div>
+          <div id="recovery-tab-alert-text" class="text-xs text-slate-600 mt-0.5"></div>
+        </div>
       </section>
       <!-- Hidden Readiness Source Mirror for Home Tab -->
       <div class="hidden" aria-hidden="true">

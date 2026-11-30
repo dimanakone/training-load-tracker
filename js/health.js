@@ -659,8 +659,12 @@ function renderHrvPanel(precomputedMetrics) {
   // Autonomic Nervous System (Sympathetic vs Parasympathetic) status badge next to HRV title
   const ansBadge = document.getElementById('hrv-ans-badge');
   if (ansBadge) {
-    if (profile.hrvPaused || !latest || !baseline) {
+    if (profile.hrvPaused) {
       ansBadge.classList.add('hidden');
+    } else if (!latest || !baseline) {
+      ansBadge.textContent = 'Нет данных';
+      ansBadge.setAttribute('data-tip', 'Внесите утренний замер HRV, чтобы отслеживать восстановление и вегетативный баланс.');
+      ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
     } else if (isHrvCalibrating) {
       ansBadge.textContent = 'Калибровка базы';
       ansBadge.setAttribute('data-tip', 'Нужно минимум 3 утренних замера HRV, чтобы определить ваш индивидуальный вегетативный баланс.');
@@ -931,7 +935,9 @@ function computeWeightTrendStatus(sortedAsc) {
   const c14 = isoDaysAgo(13);
   const withW = sortedAsc.filter(x => x.weight !== null && x.weight !== undefined && !isNaN(x.weight));
 
-  let weightStatus = { label: 'Мало данных', cls: 'bg-slate-100 text-slate-600', tip: 'Нужно минимум 2 замера веса за последние 14 дней' };
+  let weightStatus = withW.length === 0
+    ? { label: 'Нет данных', cls: 'bg-slate-100 text-slate-600', tip: 'Внесите утренний вес, чтобы отслеживать динамику и состав тела.' }
+    : { label: 'Мало данных', cls: 'bg-slate-100 text-slate-600', tip: 'Нужно минимум 2 замера веса за последние 14 дней, чтобы определить тренд.' };
   if (withW.length >= 2) {
     const last7 = withW.filter(x => x.date >= c7);
     const prev7 = withW.filter(x => x.date >= c14 && x.date < c7);
@@ -994,16 +1000,18 @@ function updateWeightStatusBadges(sortedAsc) {
     const el = document.getElementById(id);
     if (!el) return;
     el.textContent = st.weight.label;
-    el.title = st.weight.tip;
-    el.className = `text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${st.weight.cls}`;
+    el.removeAttribute('title');
+    el.setAttribute('data-tip', st.weight.tip);
+    el.className = `tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${st.weight.cls}`;
   });
   ['weight-fat-status-badge', 'weight-load-fat-badge'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     if (st.fat) {
       el.textContent = st.fat.label;
-      el.title = st.fat.tip;
-      el.className = `text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${st.fat.cls}`;
+      el.removeAttribute('title');
+      el.setAttribute('data-tip', st.fat.tip);
+      el.className = `tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${st.fat.cls}`;
     } else {
       el.classList.add('hidden');
     }
