@@ -8,8 +8,14 @@ const DataStore = {
       return raw ? JSON.parse(raw) : fallback;
     } catch (e) { return fallback; }
   },
-  set(key, val) {
+  setLocalOnly(key, val) {
     try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  },
+  set(key, val) {
+    this.setLocalOnly(key, val);
+    if (window.CloudSync && typeof window.CloudSync.schedulePush === 'function') {
+      window.CloudSync.schedulePush(key, val);
+    }
   }
 };
 

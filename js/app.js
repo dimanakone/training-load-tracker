@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadState();
   updateHeaderAuthUI();
   renderAll();
+  if (window.CloudSync) window.CloudSync.init();
 
 
 
@@ -933,7 +934,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-close-auth').addEventListener('click', () => modalAuth.classList.add('hidden'));
   document.getElementById('auth-tab-login').addEventListener('click', () => setAuthMode('login'));
   document.getElementById('auth-tab-register').addEventListener('click', () => setAuthMode('register'));
-  document.getElementById('auth-form').addEventListener('submit', (e) => {
+  document.getElementById('auth-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const email = document.getElementById('auth-email').value.trim();
     const password = document.getElementById('auth-password').value;
@@ -949,36 +950,60 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast('Укажите имя и пол для регистрации', 'error');
       return;
     }
-    if (authMode === 'register') {
-      const regAge = parseInt(document.getElementById('auth-age').value, 10);
-      profile.sex = regSex;
-      profile.level = regLevel;
-      if (!isNaN(regAge) && regAge >= 12 && regAge <= 99) {
-        profile.age = regAge;
-        profile.hrMax = Math.round(208 - 0.7 * regAge);
-        const m = profile.hrMax;
-        profile.zoneThresholds = [Math.round(m * 0.5), Math.round(m * 0.6), Math.round(m * 0.7), Math.round(m * 0.8), Math.round(m * 0.9)];
-      }
-      saveState();
+
+    const submitBtn = document.getElementById('auth-submit-btn');
+    const prevBtnTxt = submitBtn ? submitBtn.textContent : '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = authMode === 'register' ? 'Создание...' : 'Вход...';
     }
-    const name = authMode === 'register'
-      ? [firstName, lastName].filter(Boolean).join(' ')
-      : (currentUser.loggedIn ? currentUser.name : email.split('@')[0]);
-    const role = authMode === 'register' ? 'athlete' : currentUser.role;
-    currentUser = {
-      name,
-      firstName: firstName || name.split(' ')[0],
-      lastName: lastName || name.split(' ').slice(1).join(' '),
-      email,
-      role,
-      inviteCode: 'ATH-' + Math.floor(1000 + Math.random() * 9000),
-      loggedIn: true
-    };
-    saveUserAuth();
-    updateHeaderAuthUI();
-    modalAuth.classList.add('hidden');
-    if (role === 'coach') switchTab('coach'); else switchTab('profile');
-    showToast(`Добро пожаловать, ${name}!`, 'success');
+
+    try {
+      if (authMode === 'register') {
+        const regAge = parseInt(document.getElementById('auth-age').value, 10);
+        profile.sex = regSex;
+        profile.level = regLevel;
+        if (!isNaN(regAge) && regAge >= 12 && regAge <= 99) {
+          profile.age = regAge;
+          profile.hrMax = Math.round(208 - 0.7 * regAge);
+          const m = profile.hrMax;
+          profile.zoneThresholds = [Math.round(m * 0.5), Math.round(m * 0.6), Math.round(m * 0.7), Math.round(m * 0.8), Math.round(m * 0.9)];
+        }
+        saveState();
+        const fullName = [firstName, lastName].filter(Boolean).join(' ');
+        const { data, error } = await window.CloudSync.signUp(email, password, {
+          full_name: fullName,
+          first_name: firstName,
+          last_name: lastName,
+          role: 'athlete'
+        });
+        if (error) {
+          showToast(error.message || 'Не удалось создать аккаунт', 'error');
+          return;
+        }
+        modalAuth.classList.add('hidden');
+        if (data && !data.session) {
+          showToast('Аккаунт создан! Подтвердите E-mail по ссылке из письма, затем войдите.', 'info');
+        } else {
+          switchTab('profile');
+          showToast(`Добро пожаловать, ${fullName}! Данные синхронизируются с облаком.`, 'success');
+        }
+      } else {
+        const { error } = await window.CloudSync.signIn(email, password);
+        if (error) {
+          showToast('Неверный E-mail или пароль (либо E-mail ещё не подтверждён)', 'error');
+          return;
+        }
+        modalAuth.classList.add('hidden');
+        if (currentUser.role === 'coach') switchTab('coach'); else switchTab('profile');
+        showToast(`С возвращением, ${currentUser.name}!`, 'success');
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = prevBtnTxt;
+      }
+    }
   });
   document.getElementById('btn-demo-athlete').addEventListener('click', () => {
     currentUser = { name: 'Атлет (Демо)', email: 'athlete@example.com', role: 'athlete', inviteCode: 'ATH-4829', loggedIn: true };
@@ -1137,10 +1162,8 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast('Доступ тренеру открыт', 'success');
     }
   });
-  document.getElementById('btn-cab-logout').addEventListener('click', () => {
-    currentUser = { ...currentUser, name: 'Гость', loggedIn: false };
-    saveUserAuth();
-    updateHeaderAuthUI();
+  document.getElementById('btn-cab-logout').addEventListener('click', async () => {
+    await window.CloudSync.signOut();
     showToast('Вы вышли из аккаунта');
   });
 
