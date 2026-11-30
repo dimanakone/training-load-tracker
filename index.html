@@ -1275,22 +1275,22 @@
                 <input id="cab-input-last-name" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
               </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div>
-                <div class="flex items-center justify-between mb-1">
-                  <label for="cab-birthdate" class="block text-xs font-medium text-slate-700">Дата рождения</label>
-                  <span id="cab-age-calc" class="text-[10px] font-medium text-slate-400"></span>
+            <div class="grid grid-cols-1 sm:grid-cols-[1.55fr_0.75fr_0.95fr] gap-2.5 items-end">
+              <div class="min-w-0">
+                <div class="flex items-center justify-between gap-1 mb-1">
+                  <label for="cab-birthdate" class="text-xs font-medium text-slate-700 whitespace-nowrap">Дата рожд.</label>
+                  <span id="cab-age-calc" class="text-[10px] font-medium text-slate-400 whitespace-nowrap shrink-0"></span>
                 </div>
-                <input id="cab-birthdate" type="date" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg" />
+                <input id="cab-birthdate" type="date" class="w-full px-2 py-2 text-sm border border-slate-300 rounded-lg" />
               </div>
-              <div>
-                <label class="block text-xs font-medium text-slate-700 mb-1">ЧСС покоя</label>
+              <div class="min-w-0">
+                <label class="block text-xs font-medium text-slate-700 mb-1 whitespace-nowrap">ЧСС покоя</label>
                 <input id="cab-hr-rest" type="number" min="30" max="110" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg" />
               </div>
-              <div>
-                <div class="flex items-center justify-between mb-1">
-                  <label class="block text-xs font-medium text-slate-700">ЧСС макс.</label>
-                  <button id="btn-calc-hrmax-age" type="button" title="Рассчитать по формуле Танака: 208 − 0.7 × Возраст" class="text-[10px] font-semibold text-emerald-700 hover:underline">По возр.</button>
+              <div class="min-w-0">
+                <div class="flex items-center justify-between gap-1 mb-1">
+                  <label class="text-xs font-medium text-slate-700 whitespace-nowrap">ЧСС макс.</label>
+                  <button id="btn-calc-hrmax-age" type="button" title="Рассчитать по формуле Танака: 208 − 0.7 × Возраст" class="text-[10px] font-semibold text-emerald-700 hover:underline whitespace-nowrap shrink-0">По возр.</button>
                 </div>
                 <input id="cab-hr-max" type="number" min="120" max="230" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg" />
               </div>
@@ -2146,7 +2146,7 @@
             <input id="auth-last-name" type="text" placeholder="Петров" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
           </div>
         </div>
-        <div id="auth-extra-wrap" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div id="auth-extra-wrap" class="hidden grid grid-cols-1 sm:grid-cols-[0.95fr_0.95fr_1.35fr] gap-2.5 items-end">
           <div>
             <div class="flex items-center gap-1 mb-1"><label class="block text-xs font-medium text-slate-700">Пол <span class="text-rose-600">*</span></label><button type="button" data-tip="Используется при расчёте пульсовой нагрузки (HR TRIMP): физиологические коэффициенты отклика сердца на интенсивность у мужчин и женщин немного отличаются." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help focus:outline-none">?</button></div>
             <select id="auth-sex" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
@@ -2165,8 +2165,8 @@
           </div>
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label for="auth-birthdate" class="block text-xs font-medium text-slate-700">Дата рождения</label>
-              <span id="auth-age-calc" class="text-[10px] font-medium text-slate-400"></span>
+              <label for="auth-birthdate" class="block text-xs font-medium text-slate-700 whitespace-nowrap">Дата рожд.</label>
+              <span id="auth-age-calc" class="text-[10px] font-medium text-slate-400 whitespace-nowrap shrink-0"></span>
             </div>
             <input id="auth-birthdate" type="date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
           </div>
