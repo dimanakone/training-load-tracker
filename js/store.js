@@ -23,9 +23,10 @@ const DataStore = {
 const SyncAdapter = {
   mergeWorkouts(incomingList) {
     if (!Array.isArray(incomingList) || !incomingList.length) return { added: 0, skipped: 0 };
-    let added = 0, skipped = 0;
+    let added = 0, skipped = 0, updatedSegs = 0;
     for (const item of incomingList) {
-      const isDup = workouts.some(ex => {
+      const existing = workouts.find(ex => {
+        if (item.id && ex.id && item.id === ex.id) return true;
         if (item.externalId && ex.externalId && item.externalId === ex.externalId) return true;
         if (item.startedAt && ex.startedAt) {
           const t1 = Date.parse(item.startedAt), t2 = Date.parse(ex.startedAt);
@@ -33,7 +34,15 @@ const SyncAdapter = {
         }
         return false;
       });
-      if (isDup) { skipped++; continue; }
+      if (existing) {
+        const hasAnyRpe = existing.rpe !== null || (Array.isArray(existing.segments) && existing.segments.some(s => s.rpe !== null));
+        if (!hasAnyRpe && existing.source === 'Intervals.icu' && Array.isArray(item.segments)) {
+          existing.segments = item.segments;
+          updatedSegs++;
+        }
+        skipped++;
+        continue;
+      }
       workouts.unshift({
         ...item,
         sport: normalizeSportType(item.sport),
@@ -42,7 +51,7 @@ const SyncAdapter = {
       });
       added++;
     }
-    if (added > 0) {
+    if (added > 0 || updatedSegs > 0) {
       sortWorkoutsChrono(workouts);
       saveState();
       renderAll();
