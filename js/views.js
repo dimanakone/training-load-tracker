@@ -949,7 +949,10 @@ function renderHome() {
     if (s && d) {
       d.textContent = s.textContent;
       if (copyClass) {
-        d.className = `${s.className} self-start sm:self-auto whitespace-nowrap`;
+        const compactCls = s.className
+          .replace(/\btext-xs\b/g, 'text-[10px] sm:text-xs')
+          .replace(/\bpx-2\b/g, 'px-1.5 sm:px-2');
+        d.className = `${compactCls} whitespace-nowrap shrink-0`;
         const tip = s.getAttribute('data-tip');
         if (tip) d.setAttribute('data-tip', tip);
       }
