@@ -1,6 +1,7 @@
 # PROJECT CONTEXT — «Трекер нагрузки»
 
 ## 1. Обзор и деплой
+- **Версия:** `v0.33`.
 - **Название:** «Трекер нагрузки — контроль тренировок и восстановления» (закрыт от индексации: `robots.txt` + `noindex, nofollow`).
 - **Продакшн-домен:** `https://trload.vercel.app` (Vercel, репозиторий `dimanakone/training-load-tracker`).
 - **Стек:** модульный zero-build PWA (HTML + Tailwind CDN + Chart.js + Lucide + 9 JS-модулей + Service Worker) + серверные функции Vercel (`/api/*`) + Supabase (Auth + PostgreSQL JSONB + RLS).

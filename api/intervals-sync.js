@@ -152,6 +152,14 @@ function extractFitSegmentsFromBuffer(rawBuf, actId, zoneThresholds = [94, 113, 
   }
 
   const sess = sessions[0] || {};
+  const rawFitRpe = sess[193];
+  let fitRpe = null;
+  if (rawFitRpe !== undefined && rawFitRpe !== null && !isNaN(Number(rawFitRpe))) {
+    const numRpe = Number(rawFitRpe);
+    const scaled = numRpe > 10 ? numRpe / 10 : numRpe;
+    const rounded = Math.round(scaled);
+    if (rounded >= 1 && rounded <= 10) fitRpe = rounded;
+  }
   const allHrs = records.map(r => r[3]).filter(v => v !== undefined && v > 30 && v < 230);
   const fitHrAvg = (sess[16] && sess[16] > 30 && sess[16] < 230)
     ? Math.round(sess[16])
@@ -184,7 +192,8 @@ function extractFitSegmentsFromBuffer(rawBuf, actId, zoneThresholds = [94, 113, 
       fitDistanceKm: sessDist,
       fitHrAvg,
       fitHrMax,
-      fitHrZones: calcZones(sMin)
+      fitHrZones: calcZones(sMin),
+      fitRpe
     };
   }
 
@@ -206,7 +215,7 @@ function extractFitSegmentsFromBuffer(rawBuf, actId, zoneThresholds = [94, 113, 
   const fitDurationSec = Math.round(extractedLaps.reduce((s, l) => s + l.tSec, 0));
   const fitDistanceKm = Math.round((extractedLaps.reduce((s, l) => s + l.dMeters, 0) / 1000) * 100) / 100;
   const fitHrZones = calcZones(Math.max(1, Math.round(fitDurationSec / 60)));
-  if (extractedLaps.length <= 1) return { segments: [], fitDurationSec, fitDistanceKm, fitHrAvg, fitHrMax, fitHrZones };
+  if (extractedLaps.length <= 1) return { segments: [], fitDurationSec, fitDistanceKm, fitHrAvg, fitHrMax, fitHrZones, fitRpe };
 
   const hasTriggerMeta = extractedLaps.some(l => l.trigger !== undefined && l.trigger !== null);
   const isApproxFixedAutoDist = (dM) => (dM >= 980 && dM <= 1020) || (dM >= 1590 && dM <= 1630);
@@ -245,7 +254,7 @@ function extractFitSegmentsFromBuffer(rawBuf, actId, zoneThresholds = [94, 113, 
     if (!isAutoLap(l) || idx === extractedLaps.length - 1) flushBucket();
   });
 
-  if (mergedLaps.length <= 1) return { segments: [], fitDurationSec, fitDistanceKm, fitHrAvg, fitHrMax, fitHrZones };
+  if (mergedLaps.length <= 1) return { segments: [], fitDurationSec, fitDistanceKm, fitHrAvg, fitHrMax, fitHrZones, fitRpe };
 
   const fitIntensityMap = {
     0: { type: 'interval', label: 'Интервал' },
@@ -298,7 +307,7 @@ function extractFitSegmentsFromBuffer(rawBuf, actId, zoneThresholds = [94, 113, 
       rpe: null
     };
   });
-  return { segments, fitDurationSec, fitDistanceKm, fitHrAvg, fitHrMax, fitHrZones };
+  return { segments, fitDurationSec, fitDistanceKm, fitHrAvg, fitHrMax, fitHrZones, fitRpe };
 }
 
 module.exports = async (req, res) => {
@@ -426,6 +435,14 @@ module.exports = async (req, res) => {
         const finalDurSec = (fitParsed && fitParsed.fitDurationSec > 0) ? fitParsed.fitDurationSec : durSec;
         const finalDurMin = Math.max(1, Math.round(finalDurSec / 60));
         const finalDistKm = (fitParsed && fitParsed.fitDistanceKm > 0) ? fitParsed.fitDistanceKm : distKm;
+        let resolvedRpe = null;
+        if (a.icu_rpe !== undefined && a.icu_rpe !== null && !isNaN(Number(a.icu_rpe))) {
+          const rVal = Math.round(Number(a.icu_rpe));
+          if (rVal >= 1 && rVal <= 10) resolvedRpe = rVal;
+        }
+        if (resolvedRpe === null && fitParsed && fitParsed.fitRpe !== null && fitParsed.fitRpe !== undefined) {
+          resolvedRpe = fitParsed.fitRpe;
+        }
         return {
           id: `icu_${a.id}`,
           date: dtLocal,
@@ -437,7 +454,8 @@ module.exports = async (req, res) => {
           hrAvg: (fitParsed && fitParsed.fitHrAvg) ? fitParsed.fitHrAvg : (a.average_heartrate ? Math.round(a.average_heartrate) : null),
           hrMax: (fitParsed && fitParsed.fitHrMax) ? fitParsed.fitHrMax : (a.max_heartrate ? Math.round(a.max_heartrate) : null),
           hrZones: (fitParsed && Array.isArray(fitParsed.fitHrZones)) ? fitParsed.fitHrZones : undefined,
-          rpe: null,
+          rpe: resolvedRpe,
+          rpeMode: resolvedRpe !== null ? 'overall' : undefined,
           note: a.name || '',
           source: 'Intervals.icu',
           segments

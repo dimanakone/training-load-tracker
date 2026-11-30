@@ -205,6 +205,14 @@ function parseFIT(arrayBuffer, fileName) {
     .filter(v => v !== undefined && v > 30 && v < 230);
 
   const sess = sessions[0] || {};
+  const rawFitRpe = sess[193];
+  let fitRpe = null;
+  if (rawFitRpe !== undefined && rawFitRpe !== null && !isNaN(Number(rawFitRpe))) {
+    const numRpe = Number(rawFitRpe);
+    const scaled = numRpe > 10 ? numRpe / 10 : numRpe;
+    const rounded = Math.round(scaled);
+    if (rounded >= 1 && rounded <= 10) fitRpe = rounded;
+  }
   const startTs = sess[2] || (laps[0] && laps[0][2]) || (records[0] && records[0][253]) || null;
   const startDate = fitTsToDate(startTs);
   const startedAt = (startDate && !isNaN(startDate.getTime())) ? startDate.toISOString() : null;
@@ -393,7 +401,8 @@ function parseFIT(arrayBuffer, fileName) {
     distanceKm: Math.round((totalDistM / 1000) * 100) / 100,
     hrAvg,
     hrMax,
-    rpe: null,
+    rpe: fitRpe,
+    rpeMode: fitRpe !== null ? 'overall' : undefined,
     note: '',
     source: fileName,
     hrZones,
