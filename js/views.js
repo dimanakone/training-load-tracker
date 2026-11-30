@@ -1280,23 +1280,10 @@ function renderWorkoutsJournal() {
     const tr = document.createElement('tr');
     tr.className = 'hover:bg-slate-50/80 transition';
 
-    const buildInlineRpeOptions = (selectedVal, emptyLabel) => {
-      const hasVal = selectedVal !== null && selectedVal !== undefined && selectedVal !== '';
-      const firstOpt = hasVal
-        ? `<option value="">Сбросить</option>`
-        : `<option value="" selected>${emptyLabel}</option>`;
-      const opts = RPE_SCALE.map(r => {
-        const isSel = hasVal && Number(selectedVal) === r.val;
-        return `<option value="${r.val}" ${isSel ? 'selected' : ''}>${r.val} — ${r.short}</option>`;
-      }).join('');
-      return firstOpt + opts;
-    };
-
-    const rpeBadge = !hasSegs
-      ? `<select data-inline-workout-rpe="${w.id}" aria-label="Оценка RPE" class="${isPend ? 'px-2 py-1 text-xs font-semibold text-rose-800 bg-rose-100 hover:bg-rose-200 border border-rose-200 rounded-md cursor-pointer focus:outline-none focus:ring-1 focus:ring-rose-400' : 'px-2 py-0.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded-md cursor-pointer focus:outline-none focus:ring-1 focus:ring-emerald-500'} max-w-[132px]">${buildInlineRpeOptions(isPend ? null : w.rpe, 'Оценить RPE')}</select>`
-      : ((!isPend && effRpe !== null)
-        ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-800">${effRpe} / 10${w.rpeMode === 'overall' ? ' (общий)' : ' (взвеш.)'}</span>`
-        : `<button type="button" data-action="rate" data-id="${w.id}" class="px-2.5 py-1 text-xs font-semibold text-rose-800 bg-rose-100 hover:bg-rose-200 rounded-md transition">${ratedSegs > 0 ? `Дооценить (${ratedSegs}/${w.segments.length})` : 'Оценить RPE'}</button>`);
+    const rpeBtnLabel = (!isPend && effRpe !== null)
+      ? `${effRpe} / 10${hasSegs ? (w.rpeMode === 'overall' ? ' (общий)' : ' (взвеш.)') : ''}`
+      : (hasSegs && ratedSegs > 0 ? `Дооценить (${ratedSegs}/${w.segments.length})` : 'Оценить RPE');
+    const rpeBadge = `<button type="button" data-rpe-pick-workout="${w.id}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer whitespace-nowrap ${(!isPend && effRpe !== null) ? 'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200/80' : 'text-rose-800 bg-rose-100 hover:bg-rose-200 border border-rose-200'}"><span>${rpeBtnLabel}</span><i data-lucide="chevron-down" class="w-3 h-3 opacity-65"></i></button>`;
 
     const isExpanded = hasSegs && expandedWorkoutSegId === w.id;
     if (isExpanded) tr.className = 'bg-slate-50/80 transition';
@@ -1316,7 +1303,7 @@ function renderWorkoutsJournal() {
           <td class="py-1.5 px-2 text-xs text-slate-600 whitespace-nowrap">${formatSegDuration(s)}</td>
           ${showSegDist ? `<td class="py-1.5 px-2 text-xs text-slate-600 whitespace-nowrap">${segDist}</td><td class="py-1.5 px-2 text-xs text-slate-600 whitespace-nowrap">${segPace}</td>` : ''}
           <td class="py-1.5 px-2 text-xs text-slate-600 whitespace-nowrap">${s.hrAvg ? `${s.hrAvg}` : '—'}</td>
-          <td class="py-1.5 px-2.5 text-right whitespace-nowrap"><select data-inline-seg-rpe="${w.id}" data-seg-idx="${idx}" aria-label="RPE отсечки" class="${s.rpe ? 'px-1.5 py-0.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded-md cursor-pointer' : 'px-1.5 py-0.5 text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-md cursor-pointer'} max-w-[80px] focus:outline-none focus:ring-1 focus:ring-emerald-500">${buildInlineRpeOptions(s.rpe, 'нет')}</select></td>
+          <td class="py-1.5 px-2.5 text-right whitespace-nowrap"><button type="button" data-rpe-pick-seg="${w.id}" data-seg-idx="${idx}" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md transition cursor-pointer ${s.rpe ? 'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200' : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200'}"><span>${s.rpe ? s.rpe : 'нет'}</span><i data-lucide="chevron-down" class="w-3 h-3 opacity-60"></i></button></td>
         </tr>
       `;
     }).join('') : '';
@@ -1338,7 +1325,7 @@ function renderWorkoutsJournal() {
           ${segDist ? `<span>${segDist}</span>` : ''}
           ${segPace ? `<span>${segPace}</span>` : ''}
           ${s.hrAvg ? `<span>${s.hrAvg} уд/м</span>` : ''}
-          <select data-inline-seg-rpe="${w.id}" data-seg-idx="${idx}" aria-label="RPE отсечки" class="${s.rpe ? 'px-1.5 py-0.5 text-[11px] font-semibold bg-white text-slate-800 border border-slate-200 rounded-md' : 'px-1.5 py-0.5 text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 rounded-md'} max-w-[74px]">${buildInlineRpeOptions(s.rpe, 'RPE')}</select>
+          <button type="button" data-rpe-pick-seg="${w.id}" data-seg-idx="${idx}" class="inline-flex items-center gap-0.5 px-2 py-0.5 text-[11px] font-semibold rounded-md border ${s.rpe ? 'bg-white text-slate-800 border-slate-200' : 'bg-rose-50 text-rose-700 border-rose-200'}"><span>${s.rpe ? `RPE ${s.rpe}` : 'RPE —'}</span><i data-lucide="chevron-down" class="w-2.5 h-2.5 opacity-60"></i></button>
         </div>
       </div>`;
     }).join('') : '';
@@ -1437,12 +1424,10 @@ function renderWorkoutsJournal() {
             <div class="text-[10px] font-medium text-emerald-700">sRPE</div>
             <div class="text-sm font-bold ${srpe !== null ? 'text-emerald-700' : 'text-slate-400'} mt-0.5">${srpe !== null ? srpe : '—'}</div>
           </div>
-          <div class="rounded-xl bg-slate-50/80 border border-slate-200/80 px-2.5 py-1.5">
-            <div class="text-[10px] font-medium text-slate-400">RPE</div>
-            ${!hasSegs
-              ? `<select data-inline-workout-rpe="${w.id}" aria-label="Оценка RPE" class="w-full mt-0.5 px-1 py-0.5 text-xs font-bold ${isPend ? 'text-rose-700 bg-rose-50 border-rose-200' : 'text-slate-800 bg-white border-slate-200'} border rounded-md">${buildInlineRpeOptions(isPend ? null : w.rpe, 'Выбрать')}</select>`
-              : `<div class="text-sm font-bold text-slate-800 mt-0.5">${(!isPend && effRpe !== null) ? `${effRpe} / 10` : '—'}</div>`}
-          </div>
+          <button type="button" data-rpe-pick-workout="${w.id}" class="text-left rounded-xl ${isPend ? 'bg-rose-50/70 border-rose-200' : 'bg-slate-50/80 border-slate-200/80'} border px-3 py-2 transition hover:border-emerald-300">
+            <div class="text-[10px] font-medium ${isPend ? 'text-rose-600' : 'text-slate-400'} flex items-center justify-between"><span>RPE</span><i data-lucide="chevron-down" class="w-3 h-3 opacity-60"></i></div>
+            <div class="text-sm font-bold ${isPend ? 'text-rose-700' : 'text-slate-800'} mt-0.5">${(!isPend && effRpe !== null) ? `${effRpe} / 10` : 'Оценить'}</div>
+          </button>
           <div class="rounded-xl bg-sky-50/70 border border-sky-200/70 px-3 py-2">
             <div class="text-[10px] font-medium text-sky-700">HR TRIMP</div>
             <div class="text-sm font-bold ${hrTrimp !== null ? 'text-sky-700' : 'text-slate-400'} mt-0.5">${hrTrimp !== null ? hrTrimp : '—'}</div>
@@ -1477,35 +1462,107 @@ function renderWorkoutsJournal() {
       });
     });
   };
-  const bindInlineRpeSelects = (root) => {
-    if (!root) return;
-    root.querySelectorAll('[data-inline-workout-rpe]').forEach(sel => {
-      sel.addEventListener('change', () => {
-        const id = sel.getAttribute('data-inline-workout-rpe');
-        const w = workouts.find(x => x.id === id);
-        if (!w) return;
-        const val = sel.value ? parseInt(sel.value, 10) : null;
-        w.rpe = val;
-        saveState();
-        renderAll();
-        showToast(val ? `RPE ${val} сохранён` : 'Оценка RPE сброшена', val ? 'success' : 'info');
+  const openInlineRpePopover = (triggerEl, currentVal, onSelect) => {
+    const pop = document.getElementById('inline-rpe-popover');
+    if (!pop) return;
+    const hasVal = currentVal !== null && currentVal !== undefined && currentVal !== '';
+    pop.innerHTML = `
+      <div class="text-[11px] font-semibold text-slate-500 px-1.5 pb-1 border-b border-slate-100 flex items-center justify-between">
+        <span>Выберите RPE (1–10)</span>
+        ${hasVal ? '<button type="button" data-pop-rpe="" class="text-[11px] font-semibold text-rose-600 hover:underline">Сбросить</button>' : ''}
+      </div>
+      <div class="grid grid-cols-1 gap-1 max-h-64 overflow-y-auto pt-1">
+        ${RPE_SCALE.map(r => {
+          const isSel = hasVal && Math.round(Number(currentVal)) === r.val;
+          return `<button type="button" data-pop-rpe="${r.val}" class="w-full text-left px-2 py-1.5 rounded-lg text-xs flex items-center gap-2 border transition ${isSel ? 'ring-2 ring-emerald-500 font-bold ' + r.color : 'border-transparent hover:bg-slate-50 text-slate-700'}">
+            <span class="w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-bold shrink-0 border ${r.color}">${r.val}</span>
+            <span class="truncate">${r.short}</span>
+          </button>`;
+        }).join('')}
+      </div>
+    `;
+    pop.classList.remove('hidden');
+    const rect = triggerEl.getBoundingClientRect();
+    const popW = 256;
+    const popH = Math.min(310, pop.offsetHeight || 290);
+    let left = Math.min(window.innerWidth - popW - 12, Math.max(12, rect.left));
+    let top = rect.bottom + 6;
+    if (top + popH > window.innerHeight - 12) {
+      top = Math.max(12, rect.top - popH - 6);
+    }
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
+
+    const closePop = () => {
+      pop.classList.add('hidden');
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onEsc);
+    };
+    const onDocClick = (ev) => {
+      if (!pop.contains(ev.target) && !triggerEl.contains(ev.target)) closePop();
+    };
+    const onEsc = (ev) => { if (ev.key === 'Escape') closePop(); };
+    setTimeout(() => {
+      document.addEventListener('mousedown', onDocClick);
+      document.addEventListener('keydown', onEsc);
+    }, 0);
+
+    pop.querySelectorAll('[data-pop-rpe]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const raw = btn.getAttribute('data-pop-rpe');
+        const val = raw ? parseInt(raw, 10) : null;
+        closePop();
+        onSelect(val);
       });
     });
-    root.querySelectorAll('[data-inline-seg-rpe]').forEach(sel => {
-      sel.addEventListener('change', () => {
-        const id = sel.getAttribute('data-inline-seg-rpe');
-        const segIdx = parseInt(sel.getAttribute('data-seg-idx'), 10);
+  };
+
+  const bindInlineRpeSelects = (root) => {
+    if (!root) return;
+    root.querySelectorAll('[data-rpe-pick-workout]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-rpe-pick-workout');
+        const w = workouts.find(x => x.id === id);
+        if (!w) return;
+        const hasSegs = Array.isArray(w.segments) && w.segments.length > 0;
+        const curEff = calcEffectiveRpe(w);
+        openInlineRpePopover(btn, isWorkoutPending(w) ? null : curEff, (val) => {
+          if (hasSegs) {
+            if (val !== null) {
+              w.rpeMode = 'overall';
+              w.rpe = val;
+            } else {
+              w.rpeMode = 'segments';
+              w.rpe = null;
+              w.segments.forEach(s => { s.rpe = null; });
+            }
+          } else {
+            w.rpe = val;
+          }
+          saveState();
+          renderAll();
+          showToast(val ? `Общий RPE ${val} сохранён` : 'Оценка RPE сброшена', val ? 'success' : 'info');
+        });
+      });
+    });
+    root.querySelectorAll('[data-rpe-pick-seg]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.getAttribute('data-rpe-pick-seg');
+        const segIdx = parseInt(btn.getAttribute('data-seg-idx'), 10);
         const w = workouts.find(x => x.id === id);
         if (!w || !Array.isArray(w.segments) || !w.segments[segIdx]) return;
-        const val = sel.value ? parseInt(sel.value, 10) : null;
-        w.segments[segIdx].rpe = val;
-        w.rpeMode = 'segments';
-        const allRated = w.segments.every(s => s.rpe !== null && s.rpe !== undefined && s.rpe !== '');
-        w.rpe = allRated ? calcEffectiveRpe(w) : null;
-        expandedWorkoutSegId = w.id;
-        saveState();
-        renderAll();
-        if (allRated) showToast('Все отсечки оценены — sRPE пересчитан', 'success');
+        openInlineRpePopover(btn, w.segments[segIdx].rpe, (val) => {
+          w.segments[segIdx].rpe = val;
+          w.rpeMode = 'segments';
+          const allRated = w.segments.every(s => s.rpe !== null && s.rpe !== undefined && s.rpe !== '');
+          w.rpe = allRated ? calcEffectiveRpe(w) : null;
+          expandedWorkoutSegId = w.id;
+          saveState();
+          renderAll();
+          if (allRated) showToast('Все отсечки оценены — sRPE пересчитан', 'success');
+        });
       });
     });
   };
