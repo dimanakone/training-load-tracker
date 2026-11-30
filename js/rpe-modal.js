@@ -1,0 +1,488 @@
+// === rpe-modal.js: Модальное окно редактирования тренировки, отсечек, темпа и шкалы RPE ===
+
+function updateRpeHeaderPace() {
+  const paceEl = document.getElementById('rpe-w-pace');
+  if (!paceEl) return;
+  const sp = document.getElementById('rpe-w-sport')?.value || 'Бег';
+  const dSec = parseDurationSec(document.getElementById('rpe-w-dur')?.value, 0);
+  const dKm = parseDistFromInput(document.getElementById('rpe-w-dist')?.value, sp);
+  const paceTxt = formatSegmentPace(dSec, dKm, sp);
+  paceEl.textContent = paceTxt;
+  paceEl.classList.toggle('hidden', !paceTxt);
+}
+
+function syncRpeSportDistanceUI(sport) {
+  const showDist = isDistanceSport(sport);
+  const isSwim = isSwimSport(sport);
+  const wrap = document.getElementById('rpe-w-dist-wrap');
+  const lbl = document.getElementById('rpe-w-dist-label');
+  const inp = document.getElementById('rpe-w-dist');
+  const row = document.getElementById('rpe-metrics-row');
+  if (wrap) wrap.classList.toggle('hidden', !showDist);
+  if (row) row.className = showDist ? 'grid grid-cols-2 sm:grid-cols-4 gap-2' : 'grid grid-cols-3 gap-2';
+  if (lbl) lbl.textContent = isSwim ? 'Дист. (м)' : 'Дист. (км)';
+  if (inp) {
+    inp.step = isSwim ? '25' : '0.01';
+    inp.placeholder = isSwim ? '1500' : '—';
+  }
+  updateRpeHeaderPace();
+}
+
+function openRpeModal(workoutId, options = {}) {
+  const w = workouts.find(x => x.id === workoutId);
+  if (!w) return;
+  activeRpeWorkoutId = workoutId;
+  isNewRpeWorkout = Boolean(options && options.isNew);
+  const rpeTitleEl = document.getElementById('rpe-modal-title');
+  const rpeCancelBtn = document.getElementById('btn-cancel-rpe');
+  if (rpeTitleEl) rpeTitleEl.textContent = isNewRpeWorkout ? 'Тренировка добавлена — оцените RPE' : 'Редактирование тренировки и RPE';
+  if (rpeCancelBtn) rpeCancelBtn.textContent = isNewRpeWorkout ? 'Оценить позже' : 'Отмена';
+  selectedRpeValue = (w.rpe !== null && w.rpe !== undefined && !isNaN(w.rpe)) ? Math.round(w.rpe) : null;
+
+  // Clone segments into draft (never lost when switching RPE mode)
+  draftSegments = Array.isArray(w.segments) ? w.segments.map(s => ({ ...s })) : [];
+  if (w.rpeMode === 'overall') {
+    rpeModalMode = 'overall';
+  } else {
+    rpeModalMode = draftSegments.length > 0 ? 'segments' : 'overall';
+  }
+
+  const wStartTime = extractStartTime(w);
+  document.getElementById('rpe-workout-meta').textContent =
+    `${formatDateDMY(w.date)} · ${wStartTime}${w.source ? ` · Источник: ${w.source}` : ''}`;
+  document.getElementById('rpe-note').value = w.note || '';
+  document.getElementById('rpe-w-date').value = w.date || isoDaysAgo(0);
+  setTimeMaskInput('rpe-w-time', wStartTime);
+  const normSp = normalizeSportType(w.sport);
+  document.getElementById('rpe-w-sport').value = normSp;
+  document.getElementById('rpe-w-dur').value = formatSecMSS(getWorkoutSec(w) || 1800);
+  const rpeDistInp = document.getElementById('rpe-w-dist');
+  if (rpeDistInp) rpeDistInp.value = formatDistForInput(w.distanceKm, normSp);
+  syncRpeSportDistanceUI(normSp);
+  document.getElementById('rpe-hr-avg').value = w.hrAvg ?? '';
+  document.getElementById('rpe-hr-max').value = w.hrMax ?? '';
+
+  renderWorkoutZonesBar(w);
+  updateRpeModalUI(w);
+  const rpeModal = document.getElementById('modal-rpe');
+  rpeModal.classList.remove('hidden');
+  requestAnimationFrame(() => {
+    rpeModal.querySelectorAll('.overflow-y-auto').forEach(el => { el.scrollTop = 0; });
+  });
+}
+
+function updateRpeModalUI(w) {
+  const tabSeg = document.getElementById('tab-rpe-segments');
+  const tabOver = document.getElementById('tab-rpe-overall');
+  const panelSeg = document.getElementById('panel-rpe-segments');
+  const panelOver = document.getElementById('panel-rpe-overall');
+  const sheet = document.getElementById('rpe-tab-sheet');
+
+  const activeCardCls = 'text-left p-2.5 sm:p-3 rounded-t-xl border border-b-0 border-slate-200 bg-white relative z-10 -mb-px transition flex items-start gap-2 sm:gap-2.5';
+  const idleCardCls = 'text-left p-2.5 sm:p-3 rounded-t-xl border border-transparent bg-slate-100/75 hover:bg-slate-100 transition flex items-start gap-2 sm:gap-2.5 opacity-75 hover:opacity-100';
+  const setCardIcon = (btn, isAct) => {
+    const iconWrap = btn && btn.querySelector('div');
+    if (iconWrap) {
+      iconWrap.className = isAct
+        ? 'w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5'
+        : 'w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-200/80 text-slate-500 flex items-center justify-center shrink-0 mt-0.5';
+    }
+  };
+
+  if (rpeModalMode === 'segments') {
+    tabSeg.className = activeCardCls;
+    tabOver.className = idleCardCls;
+    if (sheet) sheet.className = 'relative z-0 border border-slate-200 bg-white rounded-b-xl p-3.5 sm:p-4 space-y-3.5';
+    setCardIcon(tabSeg, true);
+    setCardIcon(tabOver, false);
+    panelSeg.classList.remove('hidden');
+    panelOver.classList.add('hidden');
+    renderSegmentsEditor(w);
+  } else {
+    tabOver.className = activeCardCls;
+    tabSeg.className = idleCardCls;
+    if (sheet) sheet.className = 'relative z-0 border border-slate-200 bg-white rounded-b-xl p-3.5 sm:p-4 space-y-3.5';
+    setCardIcon(tabOver, true);
+    setCardIcon(tabSeg, false);
+    panelOver.classList.remove('hidden');
+    panelSeg.classList.add('hidden');
+    renderRpeScaleGrid(w.durationMin);
+  }
+  updateRpePreviewSummary(w);
+  refreshIcons();
+}
+
+function renderSegmentsEditor(w) {
+  const list = document.getElementById('segments-editor-list');
+  list.innerHTML = '';
+
+  if (draftSegments.length === 0) {
+    list.innerHTML = `
+      <div class="text-center py-5 px-4 border border-dashed border-slate-300 rounded-xl bg-slate-50 text-xs text-slate-500">
+        У этой тренировки пока нет отсечек. Нажмите <strong>«+ Добавить отсечку»</strong> ниже, чтобы разбить её на разминку, интервалы и заминку.
+      </div>
+    `;
+    return;
+  }
+
+  const canReorder = !w || !w.source || w.source === 'Ручной ввод';
+  const reorderHint = document.getElementById('rpe-reorder-hint');
+  if (reorderHint) {
+    reorderHint.textContent = canReorder
+      ? 'Перетаскивайте отсечки за ⋮⋮ или стрелками ↑↓'
+      : 'Порядок кругов из файла зафиксирован';
+  }
+
+  let dragSrcIdx = null;
+  draftSegments.forEach((seg, idx) => {
+    const card = document.createElement('div');
+    card.className = 'p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2 transition';
+    card.dataset.segRowIdx = idx;
+
+    if (canReorder) {
+      card.setAttribute('draggable', 'true');
+      card.addEventListener('dragstart', (e) => {
+        if (e.target && ['INPUT', 'SELECT', 'BUTTON'].includes(e.target.tagName)) {
+          e.preventDefault();
+          return;
+        }
+        dragSrcIdx = idx;
+        card.classList.add('opacity-50');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      card.addEventListener('dragend', () => {
+        card.classList.remove('opacity-50');
+        list.querySelectorAll('[data-seg-row-idx]').forEach(el => el.classList.remove('ring-2', 'ring-emerald-500'));
+        dragSrcIdx = null;
+      });
+      card.addEventListener('dragover', (e) => {
+        if (dragSrcIdx === null || dragSrcIdx === idx) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        card.classList.add('ring-2', 'ring-emerald-500');
+      });
+      card.addEventListener('dragleave', () => {
+        card.classList.remove('ring-2', 'ring-emerald-500');
+      });
+      card.addEventListener('drop', (e) => {
+        e.preventDefault();
+        card.classList.remove('ring-2', 'ring-emerald-500');
+        if (dragSrcIdx === null || dragSrcIdx === idx) return;
+        const [moved] = draftSegments.splice(dragSrcIdx, 1);
+        draftSegments.splice(idx, 0, moved);
+        dragSrcIdx = null;
+        renderSegmentsEditor(w);
+        updateRpePreviewSummary(w);
+        refreshIcons();
+      });
+    }
+
+    const rpeButtonsHtml = RPE_SCALE.map(item => {
+      const active = Number(seg.rpe) === item.val;
+      return `<button type="button" data-seg-idx="${idx}" data-seg-rpe="${item.val}" data-tip="RPE ${item.val} — ${item.text}" class="tip-hover w-7 h-7 rounded-lg text-xs font-bold border transition ${active ? `${item.color} rpe-btn-active opacity-100` : 'bg-white border-slate-200 text-slate-600 hover:border-slate-400 hover:text-slate-900'}">${item.label}</button>`;
+    }).join('');
+    const segRpeObj = RPE_SCALE.find(x => x.val === Number(seg.rpe));
+
+    const curModalSport = document.getElementById('rpe-w-sport')?.value || (w ? w.sport : 'Бег');
+    const showSegDist = isDistanceSport(curModalSport);
+    const isSegSwim = isSwimSport(curModalSport);
+    const segPaceStr = formatSegmentPace(getSegSec(seg), seg.distanceKm, curModalSport);
+    const segLoad = seg.rpe ? Math.round(getSegMinutes(seg) * Number(seg.rpe)) : 0;
+
+    card.innerHTML = `
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
+          ${canReorder ? `<span class="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-700 p-0.5 shrink-0 inline-flex items-center" title="Перетащить отсечку"><i data-lucide="grip-vertical" class="w-4 h-4"></i></span>` : ''}
+          <select data-seg-type="${idx}" class="px-2 py-1 text-xs font-medium text-slate-800 bg-white border border-slate-300 rounded-md shrink-0 focus:outline-none focus:ring-1 focus:ring-emerald-500">
+            ${Object.entries(SEGMENT_TYPES).map(([k, v]) => `<option value="${k}" ${seg.type === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+          </select>
+          <input type="text" data-seg-name="${idx}" value="${escapeHtml(seg.name)}" placeholder="Описание отсечки" class="px-2 py-1 text-xs font-semibold text-slate-900 bg-white border border-slate-300 rounded-md flex-1 min-w-[110px] max-w-[190px] focus:outline-none focus:ring-1 focus:ring-emerald-500" />
+        </div>
+        <div class="inline-flex items-center gap-0.5 shrink-0 pt-0.5">
+          ${canReorder ? `
+            <button type="button" data-seg-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Выше" class="inline-flex items-center justify-center p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 rounded">
+              <i data-lucide="chevron-up" class="w-4 h-4"></i>
+            </button>
+            <button type="button" data-seg-down="${idx}" ${idx === draftSegments.length - 1 ? 'disabled' : ''} title="Ниже" class="inline-flex items-center justify-center p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 rounded">
+              <i data-lucide="chevron-down" class="w-4 h-4"></i>
+            </button>
+          ` : ''}
+          <button type="button" data-seg-del="${idx}" title="Удалить отсечку" class="inline-flex items-center justify-center p-1 text-rose-500 hover:text-rose-700 rounded">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex items-center gap-1">
+            <label class="text-slate-500">Время:</label>
+            <input type="text" inputmode="numeric" placeholder="10:00" data-seg-dur="${idx}" value="${formatSecMSS(getSegSec(seg))}" class="w-16 px-1.5 py-1 text-xs bg-white border border-slate-300 rounded-md text-center font-medium tracking-wide" />
+          </div>
+          ${showSegDist ? `
+            <div class="inline-flex items-center gap-1">
+              <label class="text-slate-500">${isSegSwim ? 'М:' : 'Км:'}</label>
+              <input type="number" min="0" step="${isSegSwim ? '25' : '0.01'}" placeholder="—" data-seg-dist="${idx}" value="${formatDistForInput(seg.distanceKm, curModalSport)}" class="w-16 px-1.5 py-1 text-xs bg-white border border-slate-300 rounded-md text-center font-medium" />
+            </div>
+          ` : ''}
+          <div class="inline-flex items-center gap-1">
+            <label class="text-slate-500">ЧСС:</label>
+            <input type="number" min="30" max="230" placeholder="—" data-seg-hr="${idx}" value="${seg.hrAvg ?? ''}" class="w-14 px-1.5 py-1 text-xs bg-white border border-slate-300 rounded-md text-center font-medium" />
+          </div>
+          ${segPaceStr ? `<span data-seg-pace="${idx}" class="text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded whitespace-nowrap">${segPaceStr}</span>` : `<span data-seg-pace="${idx}" class="hidden text-[11px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded whitespace-nowrap"></span>`}
+        </div>
+        <span data-seg-load="${idx}" class="font-bold text-emerald-700 whitespace-nowrap">${seg.rpe ? `sRPE ${segLoad}` : 'sRPE —'}</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-1 pt-0.5">
+        <span class="text-[11px] font-medium text-slate-500 mr-1">RPE:</span>
+        ${rpeButtonsHtml}
+        ${segRpeObj ? `<span class="text-[11px] text-slate-500 ml-1.5">${segRpeObj.short}</span>` : ''}
+      </div>
+    `;
+    list.appendChild(card);
+  });
+
+  list.querySelectorAll('[data-seg-rpe]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = parseInt(btn.getAttribute('data-seg-idx'), 10);
+      const v = parseInt(btn.getAttribute('data-seg-rpe'), 10);
+      draftSegments[i].rpe = (Number(draftSegments[i].rpe) === v) ? null : v;
+      renderSegmentsEditor(w);
+      updateRpePreviewSummary(w);
+      refreshIcons();
+    });
+  });
+  list.querySelectorAll('[data-seg-name]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      draftSegments[parseInt(inp.getAttribute('data-seg-name'), 10)].name = inp.value;
+    });
+  });
+  list.querySelectorAll('[data-seg-type]').forEach(sel => {
+    sel.addEventListener('change', () => {
+      const i = parseInt(sel.getAttribute('data-seg-type'), 10);
+      const nextType = sel.value;
+      draftSegments[i].type = nextType;
+      const nextLabel = (SEGMENT_TYPES[nextType] && SEGMENT_TYPES[nextType].label) ? SEGMENT_TYPES[nextType].label : draftSegments[i].name;
+      draftSegments[i].name = nextLabel;
+      const nameInp = list.querySelector(`[data-seg-name="${i}"]`);
+      if (nameInp) nameInp.value = nextLabel;
+    });
+  });
+  const updateSegPaceBadge = (i) => {
+    const paceEl = list.querySelector(`[data-seg-pace="${i}"]`);
+    if (!paceEl) return;
+    const sp = document.getElementById('rpe-w-sport')?.value || (w ? w.sport : 'Бег');
+    const txt = formatSegmentPace(getSegSec(draftSegments[i]), draftSegments[i].distanceKm, sp);
+    paceEl.textContent = txt;
+    paceEl.classList.toggle('hidden', !txt);
+  };
+  list.querySelectorAll('[data-seg-dur]').forEach(inp => {
+    const applySegDur = (normalizeDisplay) => {
+      const i = parseInt(inp.getAttribute('data-seg-dur'), 10);
+      const curSec = parseDurationSec(inp.value, 0);
+      if (curSec <= 0) return;
+      draftSegments[i].durationSec = curSec;
+      draftSegments[i].durationMin = Math.round((curSec / 60) * 10) / 10;
+      if (normalizeDisplay) inp.value = formatSecMSS(curSec);
+      const loadBadge = list.querySelector(`[data-seg-load="${i}"]`);
+      if (loadBadge) {
+        const sRpe = draftSegments[i].rpe;
+        loadBadge.textContent = sRpe ? `sRPE ${Math.round((curSec / 60) * Number(sRpe))}` : 'sRPE —';
+      }
+      updateSegPaceBadge(i);
+      updateRpePreviewSummary(w);
+      renderWorkoutZonesBar({ ...w, segments: draftSegments, hrAvg: parseInt(document.getElementById('rpe-hr-avg').value, 10) || w.hrAvg });
+    };
+    inp.addEventListener('input', () => applySegDur(false));
+    inp.addEventListener('blur', () => applySegDur(true));
+  });
+  list.querySelectorAll('[data-seg-dist]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const i = parseInt(inp.getAttribute('data-seg-dist'), 10);
+      const sp = document.getElementById('rpe-w-sport')?.value || (w ? w.sport : 'Бег');
+      draftSegments[i].distanceKm = parseDistFromInput(inp.value, sp);
+      updateSegPaceBadge(i);
+      updateSegmentsDurationBalance(w);
+    });
+  });
+  list.querySelectorAll('[data-seg-hr]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const i = parseInt(inp.getAttribute('data-seg-hr'), 10);
+      const v = parseInt(inp.value, 10);
+      draftSegments[i].hrAvg = (!isNaN(v) && v >= 30 && v <= 230) ? v : null;
+      const ratedHrs = draftSegments.filter(x => x.hrAvg);
+      if (ratedHrs.length > 0) {
+        const totalD = ratedHrs.reduce((a, x) => a + (Number(x.durationMin) || 0), 0);
+        const sumH = ratedHrs.reduce((a, x) => a + (Number(x.durationMin) || 0) * x.hrAvg, 0);
+        if (totalD > 0) document.getElementById('rpe-hr-avg').value = Math.round(sumH / totalD);
+      }
+      renderWorkoutZonesBar({ ...w, segments: draftSegments, hrAvg: parseInt(document.getElementById('rpe-hr-avg').value, 10) || w.hrAvg });
+    });
+  });
+  list.querySelectorAll('[data-seg-up]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = parseInt(btn.getAttribute('data-seg-up'), 10);
+      if (i <= 0) return;
+      [draftSegments[i - 1], draftSegments[i]] = [draftSegments[i], draftSegments[i - 1]];
+      renderSegmentsEditor(w);
+      updateRpePreviewSummary(w);
+      refreshIcons();
+    });
+  });
+  list.querySelectorAll('[data-seg-down]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = parseInt(btn.getAttribute('data-seg-down'), 10);
+      if (i >= draftSegments.length - 1) return;
+      [draftSegments[i], draftSegments[i + 1]] = [draftSegments[i + 1], draftSegments[i]];
+      renderSegmentsEditor(w);
+      updateRpePreviewSummary(w);
+      refreshIcons();
+    });
+  });
+  list.querySelectorAll('[data-seg-del]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = parseInt(btn.getAttribute('data-seg-del'), 10);
+      draftSegments.splice(i, 1);
+      renderSegmentsEditor(w);
+      updateRpePreviewSummary(w);
+      refreshIcons();
+    });
+  });
+}
+
+function renderRpeScaleGrid(durationMin) {
+  const grid = document.getElementById('rpe-scale-grid');
+  const selLbl = document.getElementById('rpe-overall-selected-lbl');
+  grid.innerHTML = '';
+  const activeObj = RPE_SCALE.find(x => x.val === selectedRpeValue);
+  if (selLbl) selLbl.textContent = activeObj ? `${activeObj.val} / 10 · ${activeObj.short}` : '';
+
+  for (const item of RPE_SCALE) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const isActive = item.val === selectedRpeValue;
+    btn.className = `tip-hover py-2 px-1 rounded-xl border text-center transition flex flex-col items-center justify-center ${item.color} ${isActive ? 'rpe-btn-active opacity-100' : 'opacity-80 hover:opacity-100'}`;
+    btn.setAttribute('data-tip', `RPE ${item.val} — ${item.text}`);
+    btn.innerHTML = `<span class="text-sm font-bold leading-tight">${item.label}</span><span class="hidden sm:block text-[9px] font-medium leading-tight opacity-85 truncate max-w-full mt-0.5">${item.short}</span>`;
+    btn.addEventListener('click', () => {
+      selectedRpeValue = (selectedRpeValue === item.val) ? null : item.val;
+      renderRpeScaleGrid(durationMin);
+      updateRpePreviewSummary({ durationMin });
+    });
+    grid.appendChild(btn);
+  }
+}
+
+function updateSegmentsDurationBalance(w) {
+  const box = document.getElementById('seg-duration-balance');
+  const txt = document.getElementById('seg-duration-text');
+  const btnRem = document.getElementById('btn-seg-add-remainder');
+  const btnSync = document.getElementById('btn-seg-sync-total');
+  const btnDistSync = document.getElementById('btn-seg-sync-dist');
+  if (!box || !txt) return;
+  if (rpeModalMode !== 'segments' || draftSegments.length === 0) {
+    box.classList.add('hidden');
+    return;
+  }
+  box.classList.remove('hidden');
+  const targetSec = parseDurationSec(document.getElementById('rpe-w-dur')?.value, getWorkoutSec(w));
+  const segSumSec = draftSegments.reduce((acc, seg) => acc + getSegSec(seg), 0);
+  const diffSec = segSumSec - targetSec;
+
+  if (Math.abs(diffSec) <= 2) {
+    box.className = 'rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs';
+    txt.textContent = `Время сходится: отсечки ${formatSecMSS(segSumSec)} = общая ${formatSecMSS(targetSec)}`;
+    btnRem.classList.add('hidden');
+    btnSync.classList.add('hidden');
+  } else if (diffSec < 0) {
+    const remSec = Math.abs(diffSec);
+    box.className = 'rounded-xl border border-sky-200 bg-sky-50 text-sky-900 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs';
+    txt.textContent = `Отсечки: ${formatSecMSS(segSumSec)} из ${formatSecMSS(targetSec)} (не распределено ${formatSecMSS(remSec)})`;
+    btnRem.textContent = `+ Остаток (${formatSecMSS(remSec)})`;
+    btnRem.classList.remove('hidden');
+    btnSync.textContent = `Сделать общую ${formatSecMSS(segSumSec)}`;
+    btnSync.classList.remove('hidden');
+  } else {
+    box.className = 'rounded-xl border border-amber-300 bg-amber-50 text-amber-950 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs';
+    txt.textContent = `Отсечки (${formatSecMSS(segSumSec)}) превышают общую (${formatSecMSS(targetSec)}) на +${formatSecMSS(diffSec)}`;
+    btnRem.classList.add('hidden');
+    btnSync.textContent = `Обновить общую до ${formatSecMSS(segSumSec)}`;
+    btnSync.classList.remove('hidden');
+  }
+
+  if (btnDistSync) {
+    const curSp = document.getElementById('rpe-w-sport')?.value || (w ? w.sport : 'Бег');
+    const segDistKm = Math.round(draftSegments.reduce((acc, s) => acc + (Number(s.distanceKm) || 0), 0) * 100) / 100;
+    const headerDistKm = parseDistFromInput(document.getElementById('rpe-w-dist')?.value, curSp);
+    const showDistBtn = isDistanceSport(curSp) && segDistKm > 0 && Math.abs(segDistKm - headerDistKm) > 0.05;
+    btnDistSync.classList.toggle('hidden', !showDistBtn);
+    if (showDistBtn) {
+      btnDistSync.textContent = isSwimSport(curSp)
+        ? `Обновить дист. (${Math.round(segDistKm * 1000)} м)`
+        : `Обновить дист. (${segDistKm.toFixed(2)} км)`;
+    }
+  }
+}
+
+function updateRpePreviewSummary(w) {
+  const srpeEl = document.getElementById('rpe-preview-srpe');
+  const weightedEl = document.getElementById('rpe-preview-weighted');
+  updateSegmentsDurationBalance(w);
+
+  if (rpeModalMode === 'segments' && draftSegments.length > 0) {
+    let sum = 0;
+    let durRated = 0;
+    for (const s of draftSegments) {
+      if (s.rpe !== null && s.rpe !== undefined && !isNaN(s.rpe)) {
+        const d = getSegMinutes(s);
+        sum += d * Number(s.rpe);
+        durRated += d;
+      }
+    }
+    srpeEl.textContent = durRated > 0 ? `${Math.round(sum)}` : '—';
+    const eff = durRated > 0 ? (sum / durRated).toFixed(1) : '—';
+    weightedEl.textContent = `Взвешенный RPE: ${eff} / 10`;
+  } else {
+    if (selectedRpeValue === null || selectedRpeValue === undefined) {
+      srpeEl.textContent = '—';
+      weightedEl.textContent = 'Единый RPE: —';
+    } else {
+      const total = Math.round((getWorkoutSec(w) / 60) * selectedRpeValue);
+      srpeEl.textContent = `${total}`;
+      weightedEl.textContent = `Единый RPE: ${selectedRpeValue} / 10`;
+    }
+  }
+
+  const saveBtn = document.getElementById('btn-save-rpe');
+  if (saveBtn) {
+    if (!isNewRpeWorkout) {
+      saveBtn.textContent = 'Сохранить';
+    } else {
+      const hasAnyRpe = (rpeModalMode === 'segments' && draftSegments.length > 0)
+        ? draftSegments.some(s => s.rpe !== null && s.rpe !== undefined && !isNaN(s.rpe))
+        : (selectedRpeValue !== null && selectedRpeValue !== undefined);
+      saveBtn.textContent = hasAnyRpe ? 'Сохранить оценку' : 'Сохранить без RPE';
+    }
+  }
+}
+
+function closeRpeModal() {
+  const rpeModal = document.getElementById('modal-rpe');
+  if (rpeModal) {
+    rpeModal.querySelectorAll('.overflow-y-auto').forEach(el => { el.scrollTop = 0; });
+    rpeModal.classList.add('hidden');
+  }
+  activeRpeWorkoutId = null;
+  isNewRpeWorkout = false;
+  draftSegments = [];
+  selectedRpeValue = null;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// Event Listeners

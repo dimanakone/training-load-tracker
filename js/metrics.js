@@ -1,0 +1,195 @@
+// === metrics.js: Расчёты sRPE, Banister HR TRIMP, зон ЧСС и уведомлений ===
+
+function getSegMinutes(s) {
+  if (s && s.durationSec !== null && s.durationSec !== undefined && Number(s.durationSec) > 0) {
+    return Number(s.durationSec) / 60;
+  }
+  return Number(s && s.durationMin) || 0;
+}
+
+function formatSegDuration(s) {
+  const sec = (s && s.durationSec !== null && s.durationSec !== undefined && Number(s.durationSec) > 0)
+    ? Math.round(Number(s.durationSec))
+    : Math.round((Number(s && s.durationMin) || 0) * 60);
+  if (sec > 0 && sec % 60 !== 0 && sec < 600) {
+    const m = Math.floor(sec / 60);
+    const rem = sec % 60;
+    return `${m}:${String(rem).padStart(2, '0')}`;
+  }
+  return `${Math.max(1, Math.round(sec / 60))} мин`;
+}
+
+// Auto-collapse consecutive short EMOM/Tabata laps (>=4 laps, each <=90s, avg <=60s so work+rest pair <=2 min)
+function collapseShortIntervalRuns(rawSegs) {
+  if (!Array.isArray(rawSegs) || rawSegs.length < 4) return rawSegs;
+  const out = [];
+  let i = 0;
+  while (i < rawSegs.length) {
+    const segSec = rawSegs[i].durationSec || Math.round((Number(rawSegs[i].durationMin) || 0) * 60);
+    if (segSec > 0 && segSec <= 90) {
+      let j = i;
+      while (j < rawSegs.length) {
+        const sSec = rawSegs[j].durationSec || Math.round((Number(rawSegs[j].durationMin) || 0) * 60);
+        if (sSec > 0 && sSec <= 90) j++;
+        else break;
+      }
+      const run = rawSegs.slice(i, j);
+      const runTotalSec = run.reduce((a, s) => a + (s.durationSec || Math.round((Number(s.durationMin) || 0) * 60)), 0);
+      const avgSec = run.length > 0 ? (runTotalSec / run.length) : 999;
+      if (run.length >= 4 && avgSec <= 60) {
+        const totalDist = run.reduce((a, s) => a + (Number(s.distanceKm) || 0), 0);
+        let hrWeightedSum = 0, hrSecSum = 0;
+        run.forEach(s => {
+          const sSec = s.durationSec || Math.round((Number(s.durationMin) || 0) * 60);
+          if (s.hrAvg) { hrWeightedSum += Number(s.hrAvg) * sSec; hrSecSum += sSec; }
+        });
+        out.push({
+          id: `seg_blk_${Date.now()}_${i}`,
+          name: `Интервальный блок (${run.length} отс.)`,
+          type: 'interval_block',
+          durationSec: runTotalSec,
+          durationMin: Math.max(1, Math.round((runTotalSec / 60) * 10) / 10),
+          distanceKm: Math.round(totalDist * 100) / 100,
+          hrAvg: hrSecSum > 0 ? Math.round(hrWeightedSum / hrSecSum) : null,
+          rpe: null
+        });
+        i = j;
+        continue;
+      }
+    }
+    out.push(rawSegs[i]);
+    i++;
+  }
+  return out;
+}
+
+function hasRatedSegments(w) {
+  return Array.isArray(w.segments) && w.segments.length > 0 && w.segments.some(s => s.rpe !== null && s.rpe !== undefined && !isNaN(s.rpe));
+}
+
+function isWorkoutPending(w) {
+  if (w.rpeMode === 'overall') {
+    return w.rpe === null || w.rpe === undefined || isNaN(w.rpe);
+  }
+  return calcSessionRpe(w) === null || (Array.isArray(w.segments) && w.segments.length > 0 && !areAllSegmentsRated(w));
+}
+
+function areAllSegmentsRated(w) {
+  return Array.isArray(w.segments) && w.segments.length > 0 && w.segments.every(s => s.rpe !== null && s.rpe !== undefined && !isNaN(s.rpe));
+}
+
+function calcSessionRpe(w) {
+  if (w.rpeMode !== 'overall' && hasRatedSegments(w)) {
+    let sum = 0;
+    for (const s of w.segments) {
+      if (s.rpe !== null && s.rpe !== undefined && !isNaN(s.rpe)) {
+        sum += getSegMinutes(s) * Number(s.rpe);
+      }
+    }
+    return Math.round(sum);
+  }
+  if (w.rpe === null || w.rpe === undefined || isNaN(w.rpe)) return null;
+  return Math.round(w.durationMin * w.rpe);
+}
+
+function calcEffectiveRpe(w) {
+  if (w.rpeMode !== 'overall' && hasRatedSegments(w)) {
+    let load = 0;
+    let dur = 0;
+    for (const s of w.segments) {
+      if (s.rpe !== null && s.rpe !== undefined && !isNaN(s.rpe)) {
+        const d = getSegMinutes(s);
+        load += d * Number(s.rpe);
+        dur += d;
+      }
+    }
+    return dur > 0 ? Math.round((load / dur) * 10) / 10 : null;
+  }
+  return w.rpe !== null && w.rpe !== undefined ? Number(w.rpe) : null;
+}
+
+function banisterFormula(durationMin, hrAvg) {
+  if (!hrAvg || hrAvg <= profile.hrRest || profile.hrMax <= profile.hrRest) return 0;
+  const hrr = Math.min(1, Math.max(0, (hrAvg - profile.hrRest) / (profile.hrMax - profile.hrRest)));
+  const a = profile.sex === 'female' ? 0.86 : 0.64;
+  const b = profile.sex === 'female' ? 1.67 : 1.92;
+  return durationMin * hrr * a * Math.exp(b * hrr);
+}
+
+function getZoneThresholds() {
+  if (Array.isArray(profile.zoneThresholds) && profile.zoneThresholds.length === 5) {
+    return profile.zoneThresholds.map(Number);
+  }
+  const m = profile.hrMax || 188;
+  return [Math.round(m * 0.5), Math.round(m * 0.6), Math.round(m * 0.7), Math.round(m * 0.8), Math.round(m * 0.9)];
+}
+
+function getHrZoneNumber(hr) {
+  if (!hr) return 0;
+  const z = getZoneThresholds();
+  if (hr >= z[4]) return 5;
+  if (hr >= z[3]) return 4;
+  if (hr >= z[2]) return 3;
+  if (hr >= z[1]) return 2;
+  if (hr >= z[0]) return 1;
+  return 0;
+}
+
+function calcHrZonesFromSamples(hrSamples, totalDurationMin) {
+  if (!Array.isArray(hrSamples) || hrSamples.length === 0) return null;
+  const counts = [0, 0, 0, 0, 0];
+  for (const hr of hrSamples) {
+    const z = getHrZoneNumber(hr);
+    if (z >= 1 && z <= 5) counts[z - 1]++;
+  }
+  const totalSamples = hrSamples.length;
+  return counts.map(c => Math.round((c / totalSamples) * totalDurationMin * 10) / 10);
+}
+
+function getFilteredLoadWorkouts() {
+  if (loadSportFilter === 'all') return workouts;
+  return workouts.filter(w => (w.sport || '').toLowerCase().includes(loadSportFilter.toLowerCase()));
+}
+
+function populateSportFilterOptions() {
+  const sel = document.getElementById('load-sport-filter');
+  if (!sel) return;
+  const baseSports = ['Бег', 'Велосипед', 'Ходьба', 'Силовая', 'Плавание'];
+  const found = new Set(baseSports);
+  workouts.forEach(w => {
+    const sp = (w.sport || '').split(/[\s(·]/)[0].trim();
+    if (sp) found.add(sp);
+  });
+  const current = loadSportFilter;
+  sel.innerHTML = '<option value="all">Все виды спорта</option>' +
+    Array.from(found).map(sp => `<option value="${escapeHtml(sp)}" ${current === sp ? 'selected' : ''}>${escapeHtml(sp)}</option>`).join('');
+}
+
+function calcBanisterTrimp(w) {
+  if (Array.isArray(w.segments) && w.segments.length > 0 && w.segments.some(s => s.hrAvg)) {
+    let total = 0;
+    for (const s of w.segments) {
+      total += banisterFormula(getSegMinutes(s), s.hrAvg || w.hrAvg);
+    }
+    return total > 0 ? Math.round(total) : null;
+  }
+  const val = banisterFormula(w.durationMin, w.hrAvg);
+  return val > 0 ? Math.round(val) : null;
+}
+
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  const colors = type === 'success'
+    ? 'bg-emerald-700 text-white'
+    : type === 'error'
+      ? 'bg-rose-700 text-white'
+      : 'bg-slate-900 text-white';
+  el.className = `${colors} px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition-opacity duration-300`;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    setTimeout(() => el.remove(), 300);
+  }, 3200);
+}
