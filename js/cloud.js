@@ -470,11 +470,12 @@ const CloudSync = (() => {
         return { connected: !!syncIntegrations.icu, added: 0, skippedCooldown: true };
       }
       const icuWorkouts = workouts.filter(w => w.source === 'Intervals.icu' && w.date);
-      let url = `/api/intervals-sync?days=${days}`;
+      const zParam = typeof getZoneThresholds === 'function' ? `&zones=${encodeURIComponent(getZoneThresholds().join(','))}` : '';
+      let url = `/api/intervals-sync?days=${days}${zParam}`;
       if (!force && icuWorkouts.length > 0) {
         const latestDt = icuWorkouts.map(w => w.date).sort().pop();
         const oldestDate = new Date(new Date(latestDt + 'T00:00:00').getTime() - 86400000).toISOString().slice(0, 10);
-        url = `/api/intervals-sync?oldest=${oldestDate}`;
+        url = `/api/intervals-sync?oldest=${oldestDate}${zParam}`;
       }
       const resp = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
       if (!resp.ok) return { connected: !!syncIntegrations.icu, added: 0 };

@@ -38,6 +38,12 @@ const SyncAdapter = {
         const hasAnyRpe = existing.rpe !== null || (Array.isArray(existing.segments) && existing.segments.some(s => s.rpe !== null));
         if (!hasAnyRpe && existing.source === 'Intervals.icu' && Array.isArray(item.segments)) {
           existing.segments = item.segments;
+          if (item.durationSec) existing.durationSec = item.durationSec;
+          if (item.durationMin) existing.durationMin = item.durationMin;
+          if (item.distanceKm !== undefined) existing.distanceKm = item.distanceKm;
+          if (item.hrAvg !== undefined) existing.hrAvg = item.hrAvg;
+          if (item.hrMax !== undefined) existing.hrMax = item.hrMax;
+          if (Array.isArray(item.hrZones)) existing.hrZones = item.hrZones;
           updatedSegs++;
         }
         skipped++;

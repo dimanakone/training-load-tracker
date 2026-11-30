@@ -50,7 +50,7 @@ async function getSupabaseUser(accessToken, supabaseUrl, serviceKey) {
   return await resp.json();
 }
 
-function extractFitSegmentsFromBuffer(rawBuf, actId) {
+function extractFitSegmentsFromBuffer(rawBuf, actId, zoneThresholds = [94, 113, 132, 150, 169]) {
   if (!rawBuf || rawBuf.length < 14) return null;
   let buf = rawBuf;
   if (buf[0] === 0x1f && buf[1] === 0x8b) {
@@ -69,6 +69,7 @@ function extractFitSegmentsFromBuffer(rawBuf, actId) {
   let offset = headerSize;
 
   const defs = {};
+  const sessions = [];
   const laps = [];
   const records = [];
   let lastTimestamp = 0;
@@ -131,7 +132,7 @@ function extractFitSegmentsFromBuffer(rawBuf, actId) {
         lastTimestamp = (lastTimestamp & ~0x1F) + timeOffset + (timeOffset < low5 ? 32 : 0);
         row[253] = lastTimestamp;
       }
-      const needDecode = (def.globalMsgNum === 19 || def.globalMsgNum === 20);
+      const needDecode = (def.globalMsgNum === 18 || def.globalMsgNum === 19 || def.globalMsgNum === 20);
       for (const f of def.fields) {
         if (offset + f.size > dataEnd) { offset = dataEnd; break; }
         if (needDecode || f.num === 253) {
@@ -144,12 +145,48 @@ function extractFitSegmentsFromBuffer(rawBuf, actId) {
         offset += f.size;
       }
       offset += def.devBytes;
-      if (def.globalMsgNum === 19) laps.push(row);
+      if (def.globalMsgNum === 18) sessions.push(row);
+      else if (def.globalMsgNum === 19) laps.push(row);
       else if (def.globalMsgNum === 20) records.push(row);
     }
   }
 
-  if (!laps.length) return [];
+  const sess = sessions[0] || {};
+  const allHrs = records.map(r => r[3]).filter(v => v !== undefined && v > 30 && v < 230);
+  const fitHrAvg = (sess[16] && sess[16] > 30 && sess[16] < 230)
+    ? Math.round(sess[16])
+    : (allHrs.length ? Math.round(allHrs.reduce((a, b) => a + b, 0) / allHrs.length) : null);
+  const fitHrMax = (sess[17] && sess[17] > 30 && sess[17] < 230)
+    ? Math.round(sess[17])
+    : (allHrs.length ? Math.max(...allHrs) : null);
+
+  const calcZones = (durMinVal) => {
+    if (!allHrs.length || !durMinVal) return null;
+    const z = Array.isArray(zoneThresholds) && zoneThresholds.length === 5 ? zoneThresholds : [94, 113, 132, 150, 169];
+    const counts = [0, 0, 0, 0, 0];
+    for (const hr of allHrs) {
+      if (hr >= z[4]) counts[4]++;
+      else if (hr >= z[3]) counts[3]++;
+      else if (hr >= z[2]) counts[2]++;
+      else if (hr >= z[1]) counts[1]++;
+      else if (hr >= z[0]) counts[0]++;
+    }
+    return counts.map(c => Math.round((c / allHrs.length) * durMinVal * 10) / 10);
+  };
+
+  if (!laps.length) {
+    const sessSec = Math.round((sess[8] || sess[7] || 0) / 1000);
+    const sessDist = Math.round(((sess[9] || 0) / 100000) * 100) / 100;
+    const sMin = sessSec > 0 ? Math.max(1, Math.round(sessSec / 60)) : 0;
+    return {
+      segments: [],
+      fitDurationSec: sessSec,
+      fitDistanceKm: sessDist,
+      fitHrAvg,
+      fitHrMax,
+      fitHrZones: calcZones(sMin)
+    };
+  }
 
   const extractedLaps = [];
   laps.forEach((lap) => {
@@ -166,7 +203,10 @@ function extractFitSegmentsFromBuffer(rawBuf, actId) {
     extractedLaps.push({ tSec, dMeters, hrAvg: lapHr, intensity: lap[23], trigger: lap[24] });
   });
 
-  if (extractedLaps.length <= 1) return [];
+  const fitDurationSec = Math.round(extractedLaps.reduce((s, l) => s + l.tSec, 0));
+  const fitDistanceKm = Math.round((extractedLaps.reduce((s, l) => s + l.dMeters, 0) / 1000) * 100) / 100;
+  const fitHrZones = calcZones(Math.max(1, Math.round(fitDurationSec / 60)));
+  if (extractedLaps.length <= 1) return { segments: [], fitDurationSec, fitDistanceKm, fitHrAvg, fitHrMax, fitHrZones };
 
   const hasTriggerMeta = extractedLaps.some(l => l.trigger !== undefined && l.trigger !== null);
   const isApproxFixedAutoDist = (dM) => (dM >= 980 && dM <= 1020) || (dM >= 1590 && dM <= 1630);
@@ -205,7 +245,7 @@ function extractFitSegmentsFromBuffer(rawBuf, actId) {
     if (!isAutoLap(l) || idx === extractedLaps.length - 1) flushBucket();
   });
 
-  if (mergedLaps.length <= 1) return [];
+  if (mergedLaps.length <= 1) return { segments: [], fitDurationSec, fitDistanceKm, fitHrAvg, fitHrMax, fitHrZones };
 
   const fitIntensityMap = {
     0: { type: 'interval', label: 'Интервал' },
@@ -227,7 +267,7 @@ function extractFitSegmentsFromBuffer(rawBuf, actId) {
 
   let intervalCounter = 0;
   let recoveryCounter = 0;
-  return mergedLaps.map((lap, idx) => {
+  const segments = mergedLaps.map((lap, idx) => {
     const intInfo = fitIntensityMap[lap.intensity];
     let segType = 'steady';
     let segName = `Отсечка ${idx + 1}`;
@@ -258,6 +298,7 @@ function extractFitSegmentsFromBuffer(rawBuf, actId) {
       rpe: null
     };
   });
+  return { segments, fitDurationSec, fitDistanceKm, fitHrAvg, fitHrMax, fitHrZones };
 }
 
 module.exports = async (req, res) => {
@@ -283,6 +324,8 @@ module.exports = async (req, res) => {
     const icuAuth = buildAuthHeader(integration.access_token);
     const parsedDays = parseInt(req.query.days ?? '30', 10);
     const days = isNaN(parsedDays) ? 30 : Math.min(365, Math.max(0, parsedDays));
+    const zonesRaw = String(req.query.zones || '').split(',').map(v => parseInt(v, 10)).filter(n => !isNaN(n) && n > 30 && n < 230);
+    const zoneThresholds = zonesRaw.length === 5 ? zonesRaw : [94, 113, 132, 150, 169];
     const newest = new Date().toISOString().slice(0, 10);
     const oldest = req.query.oldest || new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
 
@@ -333,19 +376,19 @@ module.exports = async (req, res) => {
         const distKm = a.distance ? Math.round((Number(a.distance) / 1000) * 100) / 100 : 0;
 
         let segments = [];
+        let fitParsed = null;
         if (idxGlobal < 25 && a.id) {
           // 1) Prefer original FIT file so lap_trigger distinguishes manual laps vs auto-laps!
-          let fitParsed = null;
           try {
             const fileResp = await fetch(`https://intervals.icu/api/v1/activity/${a.id}/file`, { headers: { Authorization: icuAuth } });
             if (fileResp.ok) {
               const rawBuf = Buffer.from(await fileResp.arrayBuffer());
-              fitParsed = extractFitSegmentsFromBuffer(rawBuf, a.id);
+              fitParsed = extractFitSegmentsFromBuffer(rawBuf, a.id, zoneThresholds);
             }
           } catch (e) {}
 
-          if (Array.isArray(fitParsed)) {
-            segments = fitParsed;
+          if (fitParsed && Array.isArray(fitParsed.segments)) {
+            segments = fitParsed.segments;
           } else {
             // 2) Fallback to Intervals.icu /intervals endpoint
             try {
@@ -374,16 +417,20 @@ module.exports = async (req, res) => {
           }
         }
 
+        const finalDurSec = (fitParsed && fitParsed.fitDurationSec > 0) ? fitParsed.fitDurationSec : durSec;
+        const finalDurMin = Math.max(1, Math.round(finalDurSec / 60));
+        const finalDistKm = (fitParsed && fitParsed.fitDistanceKm > 0) ? fitParsed.fitDistanceKm : distKm;
         return {
           id: `icu_${a.id}`,
           date: dtLocal,
           startTime: timeLocal || '08:00',
           sport: mapIntervalsSport(a.type),
-          durationSec: durSec,
-          durationMin: durMin,
-          distanceKm: distKm,
-          hrAvg: a.average_heartrate ? Math.round(a.average_heartrate) : null,
-          hrMax: a.max_heartrate ? Math.round(a.max_heartrate) : null,
+          durationSec: finalDurSec,
+          durationMin: finalDurMin,
+          distanceKm: finalDistKm,
+          hrAvg: (fitParsed && fitParsed.fitHrAvg) ? fitParsed.fitHrAvg : (a.average_heartrate ? Math.round(a.average_heartrate) : null),
+          hrMax: (fitParsed && fitParsed.fitHrMax) ? fitParsed.fitHrMax : (a.max_heartrate ? Math.round(a.max_heartrate) : null),
+          hrZones: (fitParsed && Array.isArray(fitParsed.fitHrZones)) ? fitParsed.fitHrZones : undefined,
           rpe: null,
           note: a.name || '',
           source: 'Intervals.icu',
