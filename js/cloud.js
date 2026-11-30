@@ -71,7 +71,10 @@ const CloudSync = (() => {
         renderCabinetPanel();
         return true;
       } else {
-        // First cloud login: upload existing local data so nothing is lost
+        // First cloud login (e.g. after email confirmation): strip guest demo data, keep any real entries, then upload
+        clearDemoRecordsKeepReal();
+        renderAll();
+        renderCabinetPanel();
         await pushAll();
         return false;
       }
