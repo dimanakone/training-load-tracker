@@ -133,7 +133,6 @@ document.addEventListener('DOMContentLoaded', () => {
         'Удалить',
         () => {
           workouts = workouts.filter(x => x.id !== w.id);
-          try { localStorage.setItem('trimp_clean_started_v1', '1'); } catch (e) {}
           saveState();
           renderAll();
           closeRpeModal();
@@ -585,7 +584,6 @@ document.addEventListener('DOMContentLoaded', () => {
       'Очистить журнал',
       () => {
         workouts = [];
-        try { localStorage.setItem('trimp_clean_started_v1', '1'); } catch (e) {}
         saveState();
         renderAll();
         showToast('Журнал тренировок очищен');
@@ -632,7 +630,6 @@ document.addEventListener('DOMContentLoaded', () => {
       'Да, удалить',
       () => {
         weightLogs = weightLogs.filter(x => x.date !== dt);
-        try { localStorage.setItem('trimp_clean_started_v1', '1'); } catch (e) {}
         saveState();
         renderWeightPanel();
         modalWeight.classList.add('hidden');
@@ -696,7 +693,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-clear-weight')?.addEventListener('click', () => {
     openConfirmModal('Очистить историю веса?', 'Все сохранённые замеры веса и процента жира будут удалены.', 'Очистить', () => {
       weightLogs = [];
-      try { localStorage.setItem('trimp_clean_started_v1', '1'); } catch (e) {}
       saveState();
       renderWeightPanel();
       showToast('История замеров веса очищена');
@@ -751,7 +747,6 @@ document.addEventListener('DOMContentLoaded', () => {
           delete morningRhrMap[dt];
           hrvLogs = hrvLogs.filter(x => x.date !== dt);
           skippedHrvDates = skippedHrvDates.filter(d => d !== dt);
-          try { localStorage.setItem('trimp_clean_started_v1', '1'); } catch (e) {}
           saveState();
           renderAll();
           modalHrv.classList.add('hidden');
@@ -849,7 +844,6 @@ document.addEventListener('DOMContentLoaded', () => {
         () => {
           hooperLogs = hooperLogs.filter(x => x.date !== dt);
           delete dayTagsMap[dt];
-          try { localStorage.setItem('trimp_clean_started_v1', '1'); } catch (e) {}
           saveState();
           renderAll();
           modalHooper.classList.add('hidden');
@@ -1192,6 +1186,11 @@ document.addEventListener('DOMContentLoaded', () => {
     e.preventDefault();
     const code = document.getElementById('coach-invite-input').value.trim();
     if (!code) return;
+    if (window.CloudSync && window.CloudSync.isLoggedIn()) {
+      document.getElementById('coach-invite-input').value = '';
+      showToast('Чтобы добавить реального ученика, попросите его открыть доступ вашему email в разделе «Доступ для тренеров» и нажмите «Обновить»', 'info');
+      return;
+    }
     const newId = 'ath_' + Date.now();
     coachAthletes.push({
       id: newId,
@@ -1322,7 +1321,6 @@ document.addEventListener('DOMContentLoaded', () => {
       skippedHrvDates = skippedHrvDates.filter(d => d !== dt);
       hooperLogs = hooperLogs.filter(x => x.date !== dt);
       delete dayTagsMap[dt];
-      try { localStorage.setItem('trimp_clean_started_v1', '1'); } catch (e) {}
       saveState();
       renderAll();
       modalCheckin.classList.add('hidden');
@@ -1527,7 +1525,6 @@ document.addEventListener('DOMContentLoaded', () => {
         dayTagsMap = {};
         morningRhrMap = {};
         skippedHrvDates = [];
-        try { localStorage.setItem('trimp_clean_started_v1', '1'); } catch (e) {}
         saveState();
         renderAll();
         renderLoadHeatmap();
@@ -1614,7 +1611,6 @@ document.addEventListener('DOMContentLoaded', () => {
       () => {
         hrvLogs = [];
         morningRhrMap = {};
-        try { localStorage.setItem('trimp_clean_started_v1', '1'); } catch (e) {}
         saveState();
         renderAll();
         showToast(paused ? 'История утреннего ЧСС очищена' : 'История замеров HRV очищена');
@@ -1629,7 +1625,6 @@ document.addEventListener('DOMContentLoaded', () => {
       'Очистить',
       () => {
         hooperLogs = [];
-        try { localStorage.setItem('trimp_clean_started_v1', '1'); } catch (e) {}
         saveState();
         renderAll();
         showToast('История Индекса Хупера очищена');

@@ -51,7 +51,10 @@ const CloudSync = (() => {
       hrvPaused: false, zoneThresholds: [94, 113, 132, 150, 169]
     };
     coachesWithAccess = [];
-    coachAthletes = [{ id: 'self', name: 'Вы (Личный профиль)', sport: 'Бег · Смешанные', isSelf: true }];
+    coachAthletes = [{ id: 'self', name: 'Вы (Личный профиль)', sport: 'Личный профиль', isSelf: true }];
+    syncIntegrations = { icu: false };
+    saveUserAuth();
+    if (typeof updateSyncBadges === 'function') updateSyncBadges();
     loadState();
     renderAll();
     renderCabinetPanel();
@@ -211,9 +214,8 @@ const CloudSync = (() => {
           } else if (typeof showToast === 'function') {
             showToast('Не удалось подключить Intervals.icu — проверьте настройки доступа', 'error');
           }
-        } else if (syncIntegrations.icu) {
-          await syncIntervalsAuto({ force: false, days: 14 });
-          if (typeof updateSyncBadges === 'function') updateSyncBadges();
+        } else {
+          await checkIntervalsStatusAndSync();
         }
       } else if (currentUser && currentUser.loggedIn && !String(currentUser.email || '').endsWith('@example.com')) {
         // Stale pre-Supabase local session: reset to guest so user signs in to real cloud session
@@ -223,11 +225,26 @@ const CloudSync = (() => {
         if (event === 'SIGNED_IN' && session && session.user) {
           applySupabaseUser(session.user);
           await pullAll();
+          await checkIntervalsStatusAndSync();
         } else if (event === 'SIGNED_OUT') {
           applySupabaseUser(null);
           resetLocalSessionData();
         }
       });
+
+      let lastVisiblePullTs = 0;
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          flushPendingPushes();
+        } else if (document.visibilityState === 'visible' && activeUser) {
+          const now = Date.now();
+          if (now - lastVisiblePullTs > 5000) {
+            lastVisiblePullTs = now;
+            pullAll();
+          }
+        }
+      });
+      window.addEventListener('pagehide', () => { flushPendingPushes(); });
     } catch (err) {
       console.warn('Supabase init error:', err);
     }
@@ -240,6 +257,7 @@ const CloudSync = (() => {
     if (!error && data && data.user) {
       applySupabaseUser(data.user);
       await pullAll();
+      await checkIntervalsStatusAndSync();
     }
     return { data, error };
   }
@@ -379,10 +397,10 @@ const CloudSync = (() => {
       });
       const built = (links || []).map(l => {
         const d = byUser[l.athlete_id] || {};
-        const wList = Array.isArray(d[STORAGE_KEYS.workouts]) ? d[STORAGE_KEYS.workouts] : [];
-        const hList = Array.isArray(d[STORAGE_KEYS.hrv]) ? d[STORAGE_KEYS.hrv] : [];
-        const hpList = Array.isArray(d[STORAGE_KEYS.hooper]) ? d[STORAGE_KEYS.hooper] : [];
-        const pObj = d[STORAGE_KEYS.profile] || null;
+        const wList = Array.isArray(d[STORAGE_KEY_WORKOUTS]) ? d[STORAGE_KEY_WORKOUTS] : [];
+        const hList = Array.isArray(d[STORAGE_KEY_HRV]) ? d[STORAGE_KEY_HRV] : [];
+        const hpList = Array.isArray(d[STORAGE_KEY_HOOPER]) ? d[STORAGE_KEY_HOOPER] : [];
+        const pObj = d[STORAGE_KEY_PROFILE] || null;
         return buildAthleteSnapshot(l.athlete_id, l.athlete_name || l.athlete_email || 'Спортсмен', null, wList, hList, hpList, pObj);
       });
       coachAthletes = [selfItem, ...built];
@@ -459,6 +477,28 @@ const CloudSync = (() => {
     syncIntegrations.icu = false;
     saveUserAuth();
     try { localStorage.removeItem('trimp_icu_last_sync_v1'); } catch (e) {}
+  }
+
+  async function checkIntervalsStatusAndSync() {
+    const token = await getAccessToken();
+    if (!token) return false;
+    try {
+      const resp = await fetch('/api/intervals-sync?status=1', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!resp.ok) return false;
+      const data = await resp.json();
+      syncIntegrations.icu = Boolean(data && data.connected);
+      saveUserAuth();
+      if (typeof updateSyncBadges === 'function') updateSyncBadges();
+      if (syncIntegrations.icu) {
+        await syncIntervalsAuto({ force: false, days: 14 });
+        if (typeof updateSyncBadges === 'function') updateSyncBadges();
+      }
+      return syncIntegrations.icu;
+    } catch (e) {
+      return false;
+    }
   }
 
   async function syncIntervalsAuto({ force = false, days = 30 } = {}) {

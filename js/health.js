@@ -410,7 +410,6 @@ function renderHrvHistoryTable(sortedAsc) {
         () => {
           delete morningRhrMap[dt];
           hrvLogs = hrvLogs.filter(x => x.date !== dt);
-          try { localStorage.setItem('trimp_clean_started_v1', '1'); } catch (e) {}
           saveState();
           renderAll();
           showToast('Утренний замер удалён');
@@ -516,7 +515,6 @@ function renderHooperHistoryTable(sortedAsc) {
         'Да, удалить',
         () => {
           hooperLogs = hooperLogs.filter(x => x.id !== id);
-          try { localStorage.setItem('trimp_clean_started_v1', '1'); } catch (e) {}
           saveState();
           renderAll();
           showToast('Оценка Индекса Хупера удалена');
@@ -1092,7 +1090,6 @@ function renderWeightHistoryTable(sortedAsc) {
         'Да, удалить',
         () => {
           weightLogs = weightLogs.filter(x => x.id !== id);
-          try { localStorage.setItem('trimp_clean_started_v1', '1'); } catch (e) {}
           saveState();
           renderWeightPanel();
           showToast('Замер веса удалён');
