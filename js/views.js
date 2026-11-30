@@ -1286,14 +1286,21 @@ function renderWorkoutsJournal() {
 
     const isExpanded = hasSegs && expandedWorkoutSegId === w.id;
     if (isExpanded) tr.className = 'bg-slate-50/80 transition';
+    const showSegDist = isDistanceSport(w.sport);
     const segTableRowsHtml = hasSegs ? w.segments.map((s, idx) => {
       const st = SEGMENT_TYPES[s.type] || SEGMENT_TYPES.steady;
+      const segSec = s.durationSec || Math.round((Number(s.durationMin) || 0) * 60);
+      const segDist = (showSegDist && s.distanceKm)
+        ? (isSwimSport(w.sport) ? `${Math.round(s.distanceKm * 1000)} м` : `${s.distanceKm} км`)
+        : '—';
+      const segPace = showSegDist ? (formatSegmentPace(segSec, s.distanceKm, w.sport) || '—') : '';
       return `
         <tr class="border-t border-slate-100 first:border-t-0">
           <td class="py-1.5 px-2.5 text-[11px] text-slate-400 font-medium w-7">${idx + 1}.</td>
           <td class="py-1.5 px-2 text-xs font-medium text-slate-800">${escapeHtml(s.name)}</td>
           <td class="py-1.5 px-2"><span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${st.badge}">${st.label}</span></td>
           <td class="py-1.5 px-2 text-xs text-slate-600 whitespace-nowrap">${formatSegDuration(s)}</td>
+          ${showSegDist ? `<td class="py-1.5 px-2 text-xs text-slate-600 whitespace-nowrap">${segDist}</td><td class="py-1.5 px-2 text-xs text-slate-600 whitespace-nowrap">${segPace}</td>` : ''}
           <td class="py-1.5 px-2 text-xs text-slate-600 whitespace-nowrap">${s.hrAvg ? `${s.hrAvg}` : '—'}</td>
           <td class="py-1.5 px-2.5 text-xs font-semibold text-slate-800 text-right whitespace-nowrap">${s.rpe ? `${s.rpe}` : '<span class="text-rose-600">нет</span>'}</td>
         </tr>
@@ -1301,6 +1308,11 @@ function renderWorkoutsJournal() {
     }).join('') : '';
     const allSegPillsHtml = hasSegs ? w.segments.map((s, idx) => {
       const st = SEGMENT_TYPES[s.type] || SEGMENT_TYPES.steady;
+      const segSec = s.durationSec || Math.round((Number(s.durationMin) || 0) * 60);
+      const segDist = (showSegDist && s.distanceKm)
+        ? (isSwimSport(w.sport) ? `${Math.round(s.distanceKm * 1000)} м` : `${s.distanceKm} км`)
+        : '';
+      const segPace = showSegDist ? formatSegmentPace(segSec, s.distanceKm, w.sport) : '';
       return `<div class="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-slate-50 border border-slate-200/70 text-[11px]">
         <div class="flex items-center gap-1.5 min-w-0">
           <span class="text-slate-400 font-medium">${idx + 1}.</span>
@@ -1309,6 +1321,8 @@ function renderWorkoutsJournal() {
         </div>
         <div class="flex items-center gap-2 shrink-0 text-slate-600">
           <span>${formatSegDuration(s)}</span>
+          ${segDist ? `<span>${segDist}</span>` : ''}
+          ${segPace ? `<span>${segPace}</span>` : ''}
           ${s.hrAvg ? `<span>${s.hrAvg} уд/м</span>` : ''}
           <span class="font-semibold text-slate-800">${s.rpe ? `RPE ${s.rpe}` : '—'}</span>
         </div>
@@ -1360,6 +1374,7 @@ function renderWorkoutsJournal() {
                   <th class="py-1.5 px-2 font-semibold">Отсечка</th>
                   <th class="py-1.5 px-2 font-semibold">Тип</th>
                   <th class="py-1.5 px-2 font-semibold">Время</th>
+                  ${showSegDist ? '<th class="py-1.5 px-2 font-semibold">Дистанция</th><th class="py-1.5 px-2 font-semibold">Темп</th>' : ''}
                   <th class="py-1.5 px-2 font-semibold">ЧСС</th>
                   <th class="py-1.5 px-2.5 font-semibold text-right">RPE</th>
                 </tr>

@@ -1215,13 +1215,11 @@ document.addEventListener('DOMContentLoaded', () => {
   window.updateSyncBadges = () => {
     const bIcu = document.getElementById('sync-badge-intervals');
     const btnIcu = document.getElementById('btn-toggle-intervals');
-    const autoBadge = document.getElementById('intervals-auto-status');
     if (bIcu && btnIcu) {
-      bIcu.textContent = syncIntegrations.icu ? 'Подключено' : 'Не подключено';
-      bIcu.className = syncIntegrations.icu ? 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800' : 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-700';
+      bIcu.textContent = syncIntegrations.icu ? 'Автосинхронизация активна' : 'Не подключено';
+      bIcu.className = syncIntegrations.icu ? 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap' : 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-700 whitespace-nowrap';
       btnIcu.textContent = syncIntegrations.icu ? 'Отключить Intervals.icu' : 'Подключить Intervals.icu';
     }
-    if (autoBadge) autoBadge.classList.toggle('hidden', !syncIntegrations.icu);
   };
 
   window.updateSyncBadges();
