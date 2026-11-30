@@ -171,59 +171,20 @@ function loadState() {
   const p = DataStore.get(STORAGE_KEY_PROFILE, null);
   if (p) profile = { ...profile, ...p };
   const w = DataStore.get(STORAGE_KEY_WORKOUTS, null);
-  if (w) workouts = w.map(item => ({ ...item, sport: normalizeSportType(item.sport) }));
+  workouts = Array.isArray(w) ? w.map(item => ({ ...item, sport: normalizeSportType(item.sport) })) : [];
   const h = DataStore.get(STORAGE_KEY_HRV, null);
-  if (h) hrvLogs = h;
+  hrvLogs = Array.isArray(h) ? h : [];
   const hp = DataStore.get(STORAGE_KEY_HOOPER, null);
-  if (hp) hooperLogs = hp;
+  hooperLogs = Array.isArray(hp) ? hp : [];
   const wl = DataStore.get(STORAGE_KEY_WEIGHT, null);
-  if (wl) weightLogs = wl;
+  weightLogs = Array.isArray(wl) ? wl : [];
   const tg = DataStore.get(STORAGE_KEY_TAGS, null);
-  if (tg) dayTagsMap = tg;
+  dayTagsMap = (tg && typeof tg === 'object' && !Array.isArray(tg)) ? tg : {};
   const rhrRaw = DataStore.get(STORAGE_KEY_RHR, null);
-  if (rhrRaw) morningRhrMap = rhrRaw;
+  morningRhrMap = (rhrRaw && typeof rhrRaw === 'object' && !Array.isArray(rhrRaw)) ? rhrRaw : {};
   const skipRaw = DataStore.get(STORAGE_KEY_SKIP_HRV, null);
-  if (skipRaw) skippedHrvDates = skipRaw;
-  let cleanStarted = false;
-  try { cleanStarted = localStorage.getItem('trimp_clean_started_v1') === '1'; } catch (e) {}
-  if (!cleanStarted) {
-    if (!Array.isArray(workouts) || workouts.length === 0) {
-      workouts = getInitialSampleWorkouts();
-    } else if (workouts.every(x => /^w\d+$/.test(String(x.id || ''))) && !workouts.some(x => x.id === 'w030')) {
-      const existingIds = new Set(workouts.map(x => x.id));
-      workouts = [...getInitialSampleWorkouts().filter(x => !existingIds.has(x.id)), ...workouts];
-    }
-    if (!Array.isArray(hrvLogs) || hrvLogs.length === 0) {
-      hrvLogs = getInitialSampleHrv();
-    } else if (hrvLogs.every(x => /^h\d+$/.test(String(x.id || ''))) && !hrvLogs.some(x => x.id === 'h001')) {
-      const existingDates = new Set(hrvLogs.map(x => x.date));
-      hrvLogs = [...getInitialSampleHrv().filter(x => !existingDates.has(x.date)), ...hrvLogs].sort((a, b) => a.date.localeCompare(b.date));
-    }
-    if (!Array.isArray(hooperLogs) || hooperLogs.length === 0) {
-      hooperLogs = getInitialSampleHooper();
-    } else if (hooperLogs.every(x => /^hp\d+$/.test(String(x.id || ''))) && !hooperLogs.some(x => x.id === 'hp001')) {
-      const existingDates = new Set(hooperLogs.map(x => x.date));
-      hooperLogs = [...getInitialSampleHooper().filter(x => !existingDates.has(x.date)), ...hooperLogs].sort((a, b) => a.date.localeCompare(b.date));
-    }
-    if (!Array.isArray(weightLogs) || weightLogs.length === 0) {
-      weightLogs = getInitialSampleWeight();
-    } else if (weightLogs.every(x => String(x.id || '').startsWith('wlog_demo_')) && weightLogs.length < 22) {
-      weightLogs = getInitialSampleWeight();
-    }
-    if (!dayTagsMap || Object.keys(dayTagsMap).length === 0) {
-      dayTagsMap = {
-        [isoDaysAgo(12)]: ['Стресс'],
-        [isoDaysAgo(4)]: ['Недосып', 'Тяжёлые ноги'],
-        [isoDaysAgo(3)]: ['Недосып'],
-        [isoDaysAgo(1)]: []
-      };
-    }
-  } else {
-    if (!Array.isArray(workouts)) workouts = [];
-    if (!Array.isArray(hrvLogs)) hrvLogs = [];
-    if (!Array.isArray(hooperLogs)) hooperLogs = [];
-    if (!Array.isArray(weightLogs)) weightLogs = [];
-  }
+  skippedHrvDates = Array.isArray(skipRaw) ? skipRaw : [];
+  sortWorkoutsChrono(workouts);
 }
 
 function saveState() {

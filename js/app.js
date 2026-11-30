@@ -1492,6 +1492,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('onb-btn-add-workout')?.addEventListener('click', () => openAddWorkoutModal('import'));
   document.getElementById('onb-btn-checkin')?.addEventListener('click', () => document.getElementById('btn-open-checkin')?.click());
+  document.getElementById('onb-btn-load-demo')?.addEventListener('click', () => {
+    loadSampleDemoData();
+    showToast('Демо-данные за 30 дней загружены для ознакомления', 'success');
+  });
   document.getElementById('btn-load-sample-data')?.addEventListener('click', () => {
     openConfirmModal(
       'Загрузить демо-пример?',

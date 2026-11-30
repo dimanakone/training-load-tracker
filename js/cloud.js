@@ -18,12 +18,41 @@ const CloudSync = (() => {
   let client = null;
   let activeUser = null;
   const pushTimers = {};
+  const pendingValues = {};
+  let pullPromise = null;
 
   function getClient() {
     if (!client && window.supabase && typeof window.supabase.createClient === 'function') {
       client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     }
     return client;
+  }
+
+  function resetLocalSessionData() {
+    Object.keys(pushTimers).forEach(k => {
+      clearTimeout(pushTimers[k]);
+      delete pushTimers[k];
+      delete pendingValues[k];
+    });
+    SYNC_DATA_KEYS.forEach(k => {
+      try { localStorage.removeItem(k); } catch (e) {}
+    });
+    workouts = [];
+    hrvLogs = [];
+    hooperLogs = [];
+    weightLogs = [];
+    dayTagsMap = {};
+    morningRhrMap = {};
+    skippedHrvDates = [];
+    profile = {
+      hrRest: 56, hrMax: 188, sex: 'male', level: 'amateur',
+      age: null, birthDate: null, lthr: null,
+      weeklyGoalsEnabled: true, weeklyGoalHours: 5, weeklyGoalDist: 35,
+      hrvPaused: false, zoneThresholds: [94, 113, 132, 150, 169]
+    };
+    loadState();
+    renderAll();
+    renderCabinetPanel();
   }
 
   function applySupabaseUser(sbUser) {
@@ -51,37 +80,43 @@ const CloudSync = (() => {
   }
 
   async function pullAll() {
-    const sb = getClient();
-    if (!sb || !activeUser) return false;
-    try {
-      const { data, error } = await sb
-        .from('user_data')
-        .select('data_key, data_value, updated_at')
-        .eq('user_id', activeUser.id);
-      if (error) throw error;
+    if (pullPromise) return pullPromise;
+    pullPromise = (async () => {
+      const sb = getClient();
+      if (!sb || !activeUser) return false;
+      try {
+        const { data, error } = await sb
+          .from('user_data')
+          .select('data_key, data_value, updated_at')
+          .eq('user_id', activeUser.id);
+        if (error) throw error;
 
-      if (Array.isArray(data) && data.length > 0) {
-        data.forEach(row => {
-          if (SYNC_DATA_KEYS.includes(row.data_key)) {
-            DataStore.setLocalOnly(row.data_key, row.data_value);
-          }
-        });
-        loadState();
-        renderAll();
-        renderCabinetPanel();
-        return true;
-      } else {
-        // First cloud login (e.g. after email confirmation): strip guest demo data, keep any real entries, then upload
-        clearDemoRecordsKeepReal();
-        renderAll();
-        renderCabinetPanel();
-        await pushAll();
+        if (Array.isArray(data) && data.length > 0) {
+          data.forEach(row => {
+            if (SYNC_DATA_KEYS.includes(row.data_key)) {
+              DataStore.setLocalOnly(row.data_key, row.data_value);
+            }
+          });
+          loadState();
+          renderAll();
+          renderCabinetPanel();
+          return true;
+        } else {
+          // First cloud login: strip guest demo data, keep any real entries, then upload
+          clearDemoRecordsKeepReal();
+          renderAll();
+          renderCabinetPanel();
+          await pushAll();
+          return false;
+        }
+      } catch (err) {
+        console.warn('Cloud pull error:', err);
         return false;
+      } finally {
+        pullPromise = null;
       }
-    } catch (err) {
-      console.warn('Cloud pull error:', err);
-      return false;
-    }
+    })();
+    return pullPromise;
   }
 
   async function pushKey(key, val) {
@@ -102,11 +137,26 @@ const CloudSync = (() => {
 
   function schedulePush(key, val) {
     if (!activeUser || !SYNC_DATA_KEYS.includes(key)) return;
+    pendingValues[key] = val;
     if (pushTimers[key]) clearTimeout(pushTimers[key]);
     pushTimers[key] = setTimeout(() => {
       delete pushTimers[key];
-      pushKey(key, val);
+      const latestVal = pendingValues[key];
+      delete pendingValues[key];
+      pushKey(key, latestVal);
     }, 350);
+  }
+
+  async function flushPendingPushes() {
+    const keys = Object.keys(pushTimers);
+    if (!keys.length || !activeUser) return;
+    await Promise.all(keys.map(k => {
+      clearTimeout(pushTimers[k]);
+      delete pushTimers[k];
+      const val = pendingValues[k];
+      delete pendingValues[k];
+      return pushKey(k, val);
+    }));
   }
 
   async function pushAll() {
@@ -131,6 +181,7 @@ const CloudSync = (() => {
           await pullAll();
         } else if (event === 'SIGNED_OUT') {
           applySupabaseUser(null);
+          resetLocalSessionData();
         }
       });
     } catch (err) {
@@ -167,13 +218,15 @@ const CloudSync = (() => {
   }
 
   async function signOut() {
+    await flushPendingPushes();
     const sb = getClient();
     if (sb) {
       try { await sb.auth.signOut(); } catch (e) {}
     }
     applySupabaseUser(null);
+    resetLocalSessionData();
   }
 
-  return { init, signIn, signUp, signOut, pullAll, pushAll, schedulePush, isLoggedIn: () => Boolean(activeUser) };
+  return { init, signIn, signUp, signOut, pullAll, pushAll, flushPendingPushes, schedulePush, isLoggedIn: () => Boolean(activeUser) };
 })();
 window.CloudSync = CloudSync;
