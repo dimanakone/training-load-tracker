@@ -1,3 +1,11 @@
+function buildServiceHeaders(serviceKey, extra = {}) {
+  const h = { apikey: serviceKey, ...extra };
+  if (!String(serviceKey).startsWith('sb_secret_')) {
+    h.Authorization = `Bearer ${serviceKey}`;
+  }
+  return h;
+}
+
 const crypto = require('crypto');
 
 function signState(userId, secret) {
@@ -67,12 +75,7 @@ module.exports = async (req, res) => {
 
     const saveResp = await fetch(`${supabaseUrl}/rest/v1/user_integrations?on_conflict=user_id,provider`, {
       method: 'POST',
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-        'Content-Type': 'application/json',
-        Prefer: 'resolution=merge-duplicates'
-      },
+      headers: buildServiceHeaders(serviceKey, { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' }),
       body: JSON.stringify({
         user_id: user.id,
         provider: 'intervals',
@@ -83,7 +86,10 @@ module.exports = async (req, res) => {
         updated_at: new Date().toISOString()
       })
     });
-    if (!saveResp.ok) return res.status(500).json({ error: 'Ошибка сохранения в Supabase' });
+    if (!saveResp.ok) {
+      const errTxt = await saveResp.text().catch(() => '');
+      return res.status(500).json({ error: `Ошибка сохранения в Supabase: ${errTxt || saveResp.status}` });
+    }
     return res.status(200).json({ ok: true, athleteId: ath && ath.id ? String(ath.id) : '0' });
   }
 
@@ -96,10 +102,7 @@ module.exports = async (req, res) => {
 
     await fetch(`${supabaseUrl}/rest/v1/user_integrations?user_id=eq.${encodeURIComponent(user.id)}&provider=eq.intervals`, {
       method: 'DELETE',
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`
-      }
+      headers: buildServiceHeaders(serviceKey)
     });
     return res.status(200).json({ ok: true });
   }
@@ -152,12 +155,7 @@ module.exports = async (req, res) => {
 
     const saveResp = await fetch(`${supabaseUrl}/rest/v1/user_integrations?on_conflict=user_id,provider`, {
       method: 'POST',
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-        'Content-Type': 'application/json',
-        Prefer: 'resolution=merge-duplicates'
-      },
+      headers: buildServiceHeaders(serviceKey, { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' }),
       body: JSON.stringify({
         user_id: userId,
         provider: 'intervals',

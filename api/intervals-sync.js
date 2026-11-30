@@ -1,3 +1,11 @@
+function buildServiceHeaders(serviceKey, extra = {}) {
+  const h = { apikey: serviceKey, ...extra };
+  if (!String(serviceKey).startsWith('sb_secret_')) {
+    h.Authorization = `Bearer ${serviceKey}`;
+  }
+  return h;
+}
+
 function mapIntervalsSport(type) {
   const t = String(type || '').toLowerCase();
   if (t.includes('run')) return 'Бег';
@@ -56,10 +64,7 @@ module.exports = async (req, res) => {
     const intResp = await fetch(
       `${supabaseUrl}/rest/v1/user_integrations?user_id=eq.${encodeURIComponent(user.id)}&provider=eq.intervals&select=*`,
       {
-        headers: {
-          apikey: serviceKey,
-          Authorization: `Bearer ${serviceKey}`
-        }
+        headers: buildServiceHeaders(serviceKey)
       }
     );
     const rows = await intResp.json();
