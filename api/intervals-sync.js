@@ -326,8 +326,14 @@ module.exports = async (req, res) => {
     const days = isNaN(parsedDays) ? 30 : Math.min(365, Math.max(0, parsedDays));
     const zonesRaw = String(req.query.zones || '').split(',').map(v => parseInt(v, 10)).filter(n => !isNaN(n) && n > 30 && n < 230);
     const zoneThresholds = zonesRaw.length === 5 ? zonesRaw : [94, 113, 132, 150, 169];
-    const newest = new Date().toISOString().slice(0, 10);
+    const newest = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
     const oldest = req.query.oldest || new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+    const knownSet = new Set(
+      String(req.query.known || '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean)
+    );
 
     const [actResp, wellResp] = await Promise.all([
       fetch(`https://intervals.icu/api/v1/athlete/0/activities?oldest=${oldest}&newest=${newest}`, { headers: { Authorization: icuAuth } }),
@@ -362,7 +368,7 @@ module.exports = async (req, res) => {
       return out.length > 1 ? out : [];
     };
 
-    const validActs = Array.isArray(activities) ? activities.filter(a => a && a.id) : [];
+    const validActs = Array.isArray(activities) ? activities.filter(a => a && a.id && !knownSet.has(String(a.id))) : [];
     const mappedWorkouts = [];
     const batchSize = 5;
     for (let start = 0; start < validActs.length; start += batchSize) {

@@ -331,6 +331,9 @@ const CloudSync = (() => {
             lastVisiblePullTs = now;
             pullAll();
           }
+          if (syncIntegrations && syncIntegrations.icu) {
+            syncIntervalsAuto({ force: false, days: 14, cooldownMs: 2 * 60 * 1000 });
+          }
         }
       });
       window.addEventListener('pagehide', () => { flushPendingPushes(); });
@@ -599,21 +602,32 @@ const CloudSync = (() => {
     }
   }
 
-  async function syncIntervalsAuto({ force = false, days = 30 } = {}) {
+  async function syncIntervalsAuto({ force = false, days = 30, cooldownMs = 20 * 1000 } = {}) {
     const token = await getAccessToken();
     if (!token) return { connected: false, added: 0 };
     try {
       const lastTs = parseInt(localStorage.getItem('trimp_icu_last_sync_v1') || '0', 10);
-      if (!force && lastTs && Date.now() - lastTs < 5 * 60 * 1000) {
+      if (!force && lastTs && Date.now() - lastTs < cooldownMs) {
         return { connected: !!syncIntegrations.icu, added: 0, skippedCooldown: true };
       }
       const icuWorkouts = workouts.filter(w => w.source === 'Intervals.icu' && w.date);
       const zParam = typeof getZoneThresholds === 'function' ? `&zones=${encodeURIComponent(getZoneThresholds().join(','))}` : '';
       let url = `/api/intervals-sync?days=${days}${zParam}`;
+      let oldestDate = null;
       if (!force && icuWorkouts.length > 0) {
         const latestDt = icuWorkouts.map(w => w.date).sort().pop();
-        const oldestDate = new Date(new Date(latestDt + 'T00:00:00').getTime() - 86400000).toISOString().slice(0, 10);
+        oldestDate = new Date(new Date(latestDt + 'T00:00:00').getTime() - 86400000).toISOString().slice(0, 10);
         url = `/api/intervals-sync?oldest=${oldestDate}${zParam}`;
+      }
+      if (!force && icuWorkouts.length > 0) {
+        const knownIds = icuWorkouts
+          .filter(w => !oldestDate || w.date >= oldestDate)
+          .map(w => String(w.id || '').replace(/^icu_/, ''))
+          .filter(Boolean)
+          .slice(0, 50);
+        if (knownIds.length > 0) {
+          url += `&known=${encodeURIComponent(knownIds.join(','))}`;
+        }
       }
       const resp = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
       if (!resp.ok) return { connected: !!syncIntegrations.icu, added: 0 };
