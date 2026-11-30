@@ -654,24 +654,11 @@ function renderHome() {
         : 'Создайте аккаунт, чтобы начать свой чистый дневник.';
     }
   }
-  // 1. Mirror Readiness Banner from Recovery & sync Health link in Morning Check-in
+  // 1. Mirror Readiness Banner from Recovery
   const srcBanner = document.getElementById('readiness-banner');
   const dstBanner = document.getElementById('home-readiness-banner');
   if (srcBanner && dstBanner) {
     dstBanner.className = srcBanner.className;
-    document.querySelectorAll('.home-health-link-sync').forEach(hLink => {
-      const isMob = hLink.hasAttribute('data-mobile-nav-btn');
-      const layout = isMob
-        ? 'sm:hidden w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition whitespace-nowrap'
-        : 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition whitespace-nowrap shrink-0';
-      if (srcBanner.className.includes('bg-rose-')) {
-        hLink.className = `home-health-link-sync home-link-rose ${layout} text-rose-700 hover:text-rose-800 bg-rose-500/10 hover:bg-rose-500/20 border-rose-600/25`;
-      } else if (srcBanner.className.includes('bg-amber-')) {
-        hLink.className = `home-health-link-sync home-link-amber ${layout} text-amber-800 hover:text-amber-900 bg-amber-500/15 hover:bg-amber-500/25 border-amber-600/25`;
-      } else {
-        hLink.className = `home-health-link-sync home-link-emerald ${layout} text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-600/20`;
-      }
-    });
   }
   [
     ['readiness-score-pill', 'home-readiness-score-pill'],
@@ -695,6 +682,17 @@ function renderHome() {
   const hpTodayCi = hooperLogs.find(h => h.date === todayCi);
   const skippedTodayCi = skippedHrvDates.includes(todayCi);
   const checkinIncomplete = (hrvPausedCi ? !rhrTodayCi : (!hrvTodayCi && !skippedTodayCi)) || !hpTodayCi;
+  document.querySelectorAll('.home-health-link-sync').forEach(hLink => {
+    const isMob = hLink.hasAttribute('data-mobile-nav-btn');
+    const layout = isMob
+      ? 'sm:hidden w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition whitespace-nowrap'
+      : 'hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition whitespace-nowrap shrink-0';
+    if (checkinIncomplete) {
+      hLink.className = `home-health-link-sync home-link-rose ${layout} text-rose-700 hover:text-rose-800 bg-rose-500/10 hover:bg-rose-500/20 border-rose-600/25`;
+    } else {
+      hLink.className = `home-health-link-sync home-link-emerald ${layout} text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-600/20`;
+    }
+  });
   const rpeMissingPhrase = pending.length === 1
     ? 'не заполнена оценка RPE у тренировки'
     : `не заполнена оценка RPE у ${pending.length} тренировок`;
