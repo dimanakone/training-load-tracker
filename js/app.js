@@ -1162,6 +1162,14 @@ document.addEventListener('DOMContentLoaded', () => {
     profile.zoneThresholds = zVals;
     saveUserAuth();
     saveState();
+    if (window.CloudSync && window.CloudSync.isLoggedIn()) {
+      window.CloudSync.updateUserMetadata({
+        first_name: fn,
+        last_name: ln,
+        full_name: currentUser.name
+      });
+      window.CloudSync.flushPendingPushes();
+    }
     updateHeaderAuthUI();
     renderAll();
     renderCabinetPanel();

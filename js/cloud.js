@@ -111,6 +111,10 @@ const CloudSync = (() => {
         }
       } catch (err) {
         console.warn('Cloud pull error:', err);
+        if (!window._cloudErrShown && typeof showToast === 'function') {
+          window._cloudErrShown = true;
+          showToast(`Ошибка загрузки из Supabase: ${err.message || err}`, 'error');
+        }
         return false;
       } finally {
         pullPromise = null;
@@ -129,7 +133,13 @@ const CloudSync = (() => {
           { user_id: activeUser.id, data_key: key, data_value: val, updated_at: new Date().toISOString() },
           { onConflict: 'user_id,data_key' }
         );
-      if (error) console.warn('Cloud push error:', error.message);
+      if (error) {
+        console.warn('Cloud push error:', error.message);
+        if (!window._cloudErrShown && typeof showToast === 'function') {
+          window._cloudErrShown = true;
+          showToast(`Ошибка облака Supabase: ${error.message}`, 'error');
+        }
+      }
     } catch (err) {
       console.warn('Cloud push exception:', err);
     }
@@ -227,6 +237,15 @@ const CloudSync = (() => {
     resetLocalSessionData();
   }
 
-  return { init, signIn, signUp, signOut, pullAll, pushAll, flushPendingPushes, schedulePush, isLoggedIn: () => Boolean(activeUser) };
+  async function updateUserMetadata(meta = {}) {
+    const sb = getClient();
+    if (!sb || !activeUser) return;
+    try {
+      const { error } = await sb.auth.updateUser({ data: meta });
+      if (error) console.warn('Cloud user_metadata update error:', error.message);
+    } catch (e) {}
+  }
+
+  return { init, signIn, signUp, signOut, pullAll, pushAll, flushPendingPushes, schedulePush, updateUserMetadata, isLoggedIn: () => Boolean(activeUser) };
 })();
 window.CloudSync = CloudSync;
