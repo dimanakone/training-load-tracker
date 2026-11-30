@@ -1,4 +1,4 @@
-const CACHE_NAME = 'treker-nagruzki-v11';
+const CACHE_NAME = 'treker-nagruzki-v14';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -27,7 +27,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  if (event.request.method !== 'GET' || new URL(event.request.url).pathname.startsWith('/api/')) return;
   event.respondWith(
     fetch(event.request)
       .then(resp => {

@@ -190,6 +190,31 @@ const CloudSync = (() => {
       if (data && data.session && data.session.user) {
         applySupabaseUser(data.session.user);
         await pullAll();
+        const urlParams = new URLSearchParams(window.location.search);
+        const icuParam = urlParams.get('intervals');
+        if (icuParam) {
+          urlParams.delete('intervals');
+          const cleanUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
+          window.history.replaceState({}, '', cleanUrl);
+          if (icuParam === 'connected') {
+            let pendingDays = 30;
+            try {
+              const rawD = localStorage.getItem('trimp_icu_pending_days_v1');
+              if (rawD !== null) pendingDays = Math.min(90, Math.max(0, parseInt(rawD, 10) || 0));
+              localStorage.removeItem('trimp_icu_pending_days_v1');
+            } catch (e) {}
+            await syncIntervalsAuto({ force: true, days: pendingDays });
+            if (typeof updateSyncBadges === 'function') updateSyncBadges();
+          } else if (icuParam === 'need_key') {
+            const modal = document.getElementById('modal-intervals-key');
+            if (modal) modal.classList.remove('hidden');
+          } else if (typeof showToast === 'function') {
+            showToast('Не удалось подключить Intervals.icu — проверьте настройки доступа', 'error');
+          }
+        } else if (syncIntegrations.icu) {
+          await syncIntervalsAuto({ force: false, days: 14 });
+          if (typeof updateSyncBadges === 'function') updateSyncBadges();
+        }
       } else if (currentUser && currentUser.loggedIn && !String(currentUser.email || '').endsWith('@example.com')) {
         // Stale pre-Supabase local session: reset to guest so user signs in to real cloud session
         applySupabaseUser(null);
@@ -368,6 +393,134 @@ const CloudSync = (() => {
     }
   }
 
-  return { init, signIn, signUp, signOut, pullAll, pushAll, flushPendingPushes, schedulePush, updateUserMetadata, fetchMyCoachLinks, grantCoachAccess, revokeCoachAccess, fetchCoachAthletes, isLoggedIn: () => Boolean(activeUser) };
+  async function getAccessToken() {
+    const sb = getClient();
+    if (!sb) return null;
+    const { data } = await sb.auth.getSession();
+    return data && data.session ? data.session.access_token : null;
+  }
+
+  let intervalsOauthAvailable = false;
+
+  async function connectIntervals() {
+    const token = await getAccessToken();
+    if (!token) {
+      if (typeof showToast === 'function') showToast('Войдите в аккаунт Supabase, чтобы подключить Intervals.icu', 'error');
+      return;
+    }
+    try {
+      const modeResp = await fetch('/api/intervals-auth?action=mode');
+      const mode = modeResp.ok ? await modeResp.json() : { oauthConfigured: false };
+      intervalsOauthAvailable = Boolean(mode.oauthConfigured);
+    } catch (e) {
+      intervalsOauthAvailable = false;
+    }
+    const keyWrap = document.getElementById('intervals-apikey-wrap');
+    const keyInput = document.getElementById('intervals-api-key-input');
+    if (keyWrap) keyWrap.classList.toggle('hidden', intervalsOauthAvailable);
+    if (keyInput) keyInput.required = !intervalsOauthAvailable;
+    const modal = document.getElementById('modal-intervals-key');
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  async function submitIntervalsConnect(apiKey, days = 30) {
+    const token = await getAccessToken();
+    if (!token) return { error: 'Требуется вход в аккаунт' };
+    const safeDays = Math.min(90, Math.max(0, parseInt(days, 10) || 0));
+    if (intervalsOauthAvailable) {
+      try { localStorage.setItem('trimp_icu_pending_days_v1', String(safeDays)); } catch (e) {}
+      window.location.href = `/api/intervals-auth?action=login&token=${encodeURIComponent(token)}`;
+      return { redirecting: true };
+    }
+    const resp = await fetch('/api/intervals-auth?action=save_key', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ apiKey })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) return { error: data.error || 'Не удалось подключить' };
+    syncIntegrations.icu = true;
+    saveUserAuth();
+    await syncIntervalsAuto({ force: true, days: safeDays });
+    return { ok: true };
+  }
+
+  async function disconnectIntervals() {
+    const token = await getAccessToken();
+    if (token) {
+      await fetch('/api/intervals-auth?action=disconnect', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` }
+      }).catch(() => {});
+    }
+    syncIntegrations.icu = false;
+    saveUserAuth();
+    try { localStorage.removeItem('trimp_icu_last_sync_v1'); } catch (e) {}
+  }
+
+  async function syncIntervalsAuto({ force = false, days = 30 } = {}) {
+    const token = await getAccessToken();
+    if (!token) return { connected: false, added: 0 };
+    try {
+      const lastTs = parseInt(localStorage.getItem('trimp_icu_last_sync_v1') || '0', 10);
+      if (!force && lastTs && Date.now() - lastTs < 5 * 60 * 1000) {
+        return { connected: !!syncIntegrations.icu, added: 0, skippedCooldown: true };
+      }
+      const icuWorkouts = workouts.filter(w => w.source === 'Intervals.icu' && w.date);
+      let url = `/api/intervals-sync?days=${days}`;
+      if (!force && icuWorkouts.length > 0) {
+        const latestDt = icuWorkouts.map(w => w.date).sort().pop();
+        const oldestDate = new Date(new Date(latestDt + 'T00:00:00').getTime() - 86400000).toISOString().slice(0, 10);
+        url = `/api/intervals-sync?oldest=${oldestDate}`;
+      }
+      const resp = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+      if (!resp.ok) return { connected: !!syncIntegrations.icu, added: 0 };
+      const data = await resp.json();
+      syncIntegrations.icu = !!data.connected;
+      saveUserAuth();
+      if (!data.connected) return { connected: false, added: 0 };
+      localStorage.setItem('trimp_icu_last_sync_v1', String(Date.now()));
+
+      let addedW = 0;
+      if (Array.isArray(data.workouts) && data.workouts.length && window.TrainingTrackerSync) {
+        const res = window.TrainingTrackerSync.mergeWorkouts(data.workouts);
+        addedW = res.added || 0;
+      }
+      if (Array.isArray(data.wellness) && data.wellness.length) {
+        let changedWell = false;
+        data.wellness.forEach(w => {
+          if (w.hrRest && !morningRhrMap[w.date]) {
+            morningRhrMap[w.date] = w.hrRest;
+            changedWell = true;
+          }
+          if (w.rmssd && !hrvLogs.some(h => h.date === w.date)) {
+            hrvLogs.push({ id: `icu_hrv_${w.date}`, date: w.date, rmssd: w.rmssd, hrRest: w.hrRest || null, source: 'Intervals.icu' });
+            changedWell = true;
+          }
+          if (w.weight && !weightLogs.some(x => x.date === w.date)) {
+            weightLogs.push({ id: `icu_w_${w.date}`, date: w.date, weight: w.weight, bodyFat: w.bodyFat || null });
+            changedWell = true;
+          }
+        });
+        if (changedWell) {
+          hrvLogs.sort((a, b) => a.date.localeCompare(b.date));
+          weightLogs.sort((a, b) => a.date.localeCompare(b.date));
+          saveState();
+          renderAll();
+        }
+      }
+      if (addedW > 0 && typeof showToast === 'function') {
+        showToast(`Intervals.icu: загружено тренировок — ${addedW}`, 'success');
+      }
+      return { connected: true, added: addedW };
+    } catch (e) {
+      return { connected: !!syncIntegrations.icu, added: 0 };
+    }
+  }
+
+  return { init, signIn, signUp, signOut, pullAll, pushAll, flushPendingPushes, schedulePush, updateUserMetadata, fetchMyCoachLinks, grantCoachAccess, revokeCoachAccess, fetchCoachAthletes, connectIntervals, submitIntervalsConnect, disconnectIntervals, syncIntervalsAuto, isLoggedIn: () => Boolean(activeUser) };
 })();
 window.CloudSync = CloudSync;

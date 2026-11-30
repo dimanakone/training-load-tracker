@@ -1212,78 +1212,46 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Integrations & Sync listeners inside Personal Cabinet
-  const updateSyncBadges = () => {
-    const bStrava = document.getElementById('sync-badge-strava');
-    const btnStrava = document.getElementById('btn-toggle-strava');
-    if (bStrava && btnStrava) {
-      bStrava.textContent = syncIntegrations.strava ? 'Подключено' : 'Не подключено';
-      bStrava.className = syncIntegrations.strava ? 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800' : 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-700';
-      btnStrava.textContent = syncIntegrations.strava ? 'Отключить Strava' : 'Подключить Strava';
-    }
-    const bHealth = document.getElementById('sync-badge-health');
-    const btnHealth = document.getElementById('btn-toggle-health');
-    if (bHealth && btnHealth) {
-      bHealth.textContent = syncIntegrations.health ? 'Готово к моб. API' : 'Мобильное API';
-      bHealth.className = syncIntegrations.health ? 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800' : 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-700';
-      btnHealth.textContent = syncIntegrations.health ? 'Отключить' : 'Включить в профиле';
-    }
-    const bIcu = document.getElementById('sync-badge-icu');
-    const btnIcu = document.getElementById('btn-toggle-icu');
+  window.updateSyncBadges = () => {
+    const bIcu = document.getElementById('sync-badge-intervals');
+    const btnIcu = document.getElementById('btn-toggle-intervals');
+    const autoBadge = document.getElementById('intervals-auto-status');
     if (bIcu && btnIcu) {
       bIcu.textContent = syncIntegrations.icu ? 'Подключено' : 'Не подключено';
       bIcu.className = syncIntegrations.icu ? 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800' : 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-700';
-      btnIcu.textContent = syncIntegrations.icu ? 'Отключить сервис' : 'Подключить сервис';
+      btnIcu.textContent = syncIntegrations.icu ? 'Отключить Intervals.icu' : 'Подключить Intervals.icu';
     }
+    if (autoBadge) autoBadge.classList.toggle('hidden', !syncIntegrations.icu);
   };
 
-  updateSyncBadges();
-  document.getElementById('btn-toggle-strava').addEventListener('click', () => {
-    syncIntegrations.strava = !syncIntegrations.strava;
-    saveUserAuth();
-    updateSyncBadges();
-    showToast(syncIntegrations.strava ? 'Strava подключена (демо-режим OAuth2)' : 'Strava отключена', syncIntegrations.strava ? 'success' : 'info');
+  window.updateSyncBadges();
+  document.getElementById('btn-toggle-intervals')?.addEventListener('click', async () => {
+    if (syncIntegrations.icu) {
+      await window.CloudSync.disconnectIntervals();
+      window.updateSyncBadges();
+      showToast('Intervals.icu отключён', 'info');
+    } else {
+      await window.CloudSync.connectIntervals();
+    }
   });
-  document.getElementById('btn-toggle-health').addEventListener('click', () => {
-    syncIntegrations.health = !syncIntegrations.health;
-    saveUserAuth();
-    updateSyncBadges();
-    showToast(syncIntegrations.health ? 'Health Connect / Apple Health активирован в профиле' : 'Health синхронизация отключена', syncIntegrations.health ? 'success' : 'info');
-  });
-  document.getElementById('btn-toggle-icu').addEventListener('click', () => {
-    syncIntegrations.icu = !syncIntegrations.icu;
-    saveUserAuth();
-    updateSyncBadges();
-    showToast(syncIntegrations.icu ? 'Внешний хаб подключён' : 'Внешний хаб отключён', syncIntegrations.icu ? 'success' : 'info');
-  });
-  document.getElementById('btn-sync-all-now').addEventListener('click', () => {
-    if (!syncIntegrations.strava && !syncIntegrations.health && !syncIntegrations.icu) {
-      showToast('Сначала включите хотя бы один сервис (например, Strava)', 'error');
+
+  const modalIcuKey = document.getElementById('modal-intervals-key');
+  document.getElementById('btn-close-intervals-key')?.addEventListener('click', () => modalIcuKey?.classList.add('hidden'));
+  document.getElementById('btn-cancel-intervals-key')?.addEventListener('click', () => modalIcuKey?.classList.add('hidden'));
+  document.getElementById('intervals-key-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const keyVal = document.getElementById('intervals-api-key-input')?.value.trim() || '';
+    const daysVal = parseInt(document.getElementById('intervals-history-days')?.value ?? '30', 10);
+    const res = await window.CloudSync.submitIntervalsConnect(keyVal, daysVal);
+    if (res.redirecting) return;
+    if (res.error) {
+      showToast(res.error, 'error');
       return;
     }
-    const src = syncIntegrations.strava ? 'Strava Sync' : (syncIntegrations.icu ? 'Intervals.icu Sync' : 'Health Sync');
-    const newId = 'sync_' + Date.now();
-    workouts.unshift({
-      id: newId,
-      date: isoDaysAgo(0),
-      sport: 'Бег',
-      durationMin: 38,
-      distanceKm: 6.7,
-      hrAvg: 152,
-      hrMax: 175,
-      rpe: null,
-      note: '',
-      source: src,
-      segments: [
-        { id: 'sy1_' + Date.now(), name: 'Разминка', type: 'warmup', durationMin: 10, distanceKm: 1.6, hrAvg: 132, rpe: null },
-        { id: 'sy2_' + Date.now(), name: 'Основная часть', type: 'steady', durationMin: 20, distanceKm: 3.9, hrAvg: 164, rpe: null },
-        { id: 'sy3_' + Date.now(), name: 'Заминка', type: 'cooldown', durationMin: 8, distanceKm: 1.2, hrAvg: 135, rpe: null }
-      ]
-    });
-    saveState();
-    renderAll();
-    switchTab('workouts');
-    openRpeModal(newId, { isNew: true });
-    showToast(`Синхронизирована новая тренировка (${src})`, 'success');
+    if (document.getElementById('intervals-api-key-input')) document.getElementById('intervals-api-key-input').value = '';
+    modalIcuKey?.classList.add('hidden');
+    window.updateSyncBadges();
+    showToast('Intervals.icu подключён — данные синхронизированы', 'success');
   });
 
   // Unified Morning Check-in listeners

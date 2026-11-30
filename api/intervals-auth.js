@@ -1,0 +1,176 @@
+const crypto = require('crypto');
+
+function signState(userId, secret) {
+  const sig = crypto.createHmac('sha256', secret).update(userId).digest('hex').slice(0, 24);
+  return `${userId}.${sig}`;
+}
+
+function verifyState(state, secret) {
+  const parts = String(state || '').split('.');
+  if (parts.length !== 2) return null;
+  const [userId, sig] = parts;
+  const expected = crypto.createHmac('sha256', secret).update(userId).digest('hex').slice(0, 24);
+  return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected)) ? userId : null;
+}
+
+async function getSupabaseUser(accessToken, supabaseUrl, serviceKey) {
+  if (!accessToken || !supabaseUrl || !serviceKey) return null;
+  const resp = await fetch(`${supabaseUrl}/auth/v1/user`, {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      apikey: serviceKey
+    }
+  });
+  if (!resp.ok) return null;
+  return await resp.json();
+}
+
+module.exports = async (req, res) => {
+  const clientId = process.env.INTERVALS_CLIENT_ID;
+  const clientSecret = process.env.INTERVALS_CLIENT_SECRET;
+  const supabaseUrl = process.env.SUPABASE_URL || 'https://xfjkddggepfgjtlceuvj.supabase.co';
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!serviceKey) {
+    return res.status(500).json({ error: 'SUPABASE_SERVICE_ROLE_KEY is not configured on Vercel' });
+  }
+
+  const proto = req.headers['x-forwarded-proto'] || 'https';
+  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  const origin = `${proto}://${host}`;
+  const action = req.query.action || (req.query.code ? 'callback' : 'login');
+
+  // 1. Check OAuth availability
+  if (action === 'mode') {
+    return res.status(200).json({ oauthConfigured: Boolean(clientId && clientSecret) });
+  }
+
+  // 2. Save Personal API Key (works immediately without waiting for OAuth app approval)
+  if (action === 'save_key' && req.method === 'POST') {
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+    const user = await getSupabaseUser(token, supabaseUrl, serviceKey);
+    if (!user || !user.id) return res.status(401).json({ error: 'Unauthorized' });
+
+    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    const apiKey = String(body.apiKey || '').trim();
+    if (!apiKey) return res.status(400).json({ error: 'API ключ не указан' });
+
+    const basic = Buffer.from(`API_KEY:${apiKey}`).toString('base64');
+    const testResp = await fetch('https://intervals.icu/api/v1/athlete/0', {
+      headers: { Authorization: `Basic ${basic}` }
+    });
+    if (!testResp.ok) {
+      return res.status(400).json({ error: 'Неверный API ключ Intervals.icu' });
+    }
+    const ath = await testResp.json();
+
+    const saveResp = await fetch(`${supabaseUrl}/rest/v1/user_integrations?on_conflict=user_id,provider`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates'
+      },
+      body: JSON.stringify({
+        user_id: user.id,
+        provider: 'intervals',
+        athlete_id: ath && ath.id ? String(ath.id) : '0',
+        access_token: `apikey:${apiKey}`,
+        refresh_token: '',
+        expires_at: 0,
+        updated_at: new Date().toISOString()
+      })
+    });
+    if (!saveResp.ok) return res.status(500).json({ error: 'Ошибка сохранения в Supabase' });
+    return res.status(200).json({ ok: true, athleteId: ath && ath.id ? String(ath.id) : '0' });
+  }
+
+  // 3. Disconnect Intervals.icu
+  if (action === 'disconnect') {
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+    const user = await getSupabaseUser(token, supabaseUrl, serviceKey);
+    if (!user || !user.id) return res.status(401).json({ error: 'Unauthorized' });
+
+    await fetch(`${supabaseUrl}/rest/v1/user_integrations?user_id=eq.${encodeURIComponent(user.id)}&provider=eq.intervals`, {
+      method: 'DELETE',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`
+      }
+    });
+    return res.status(200).json({ ok: true });
+  }
+
+  // 4. Start OAuth2 flow
+  if (action === 'login') {
+    if (!clientId || !clientSecret) {
+      return res.redirect(`${origin}/?intervals=need_key`);
+    }
+    const token = req.query.token || '';
+    const user = await getSupabaseUser(token, supabaseUrl, serviceKey);
+    if (!user || !user.id) {
+      return res.redirect(`${origin}/?intervals=auth_required`);
+    }
+    const state = signState(user.id, clientSecret);
+    const redirectUri = `${origin}/api/intervals-auth`;
+    const authUrl = new URL('https://intervals.icu/oauth/authorize');
+    authUrl.searchParams.set('client_id', clientId);
+    authUrl.searchParams.set('redirect_uri', redirectUri);
+    authUrl.searchParams.set('scope', 'ACTIVITY:READ,WELLNESS:READ');
+    authUrl.searchParams.set('state', state);
+    return res.redirect(authUrl.toString());
+  }
+
+  // 5. OAuth2 Callback
+  if (req.query.error) {
+    return res.redirect(`${origin}/?intervals=denied`);
+  }
+  const code = req.query.code;
+  const userId = clientSecret ? verifyState(req.query.state, clientSecret) : null;
+  if (!code || !userId) {
+    return res.redirect(`${origin}/?intervals=invalid_state`);
+  }
+
+  try {
+    const params = new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      code
+    });
+    const tokenResp = await fetch('https://intervals.icu/api/oauth/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: params.toString()
+    });
+    const tokenData = await tokenResp.json();
+    if (!tokenResp.ok || !tokenData.access_token) {
+      return res.redirect(`${origin}/?intervals=token_error`);
+    }
+
+    const saveResp = await fetch(`${supabaseUrl}/rest/v1/user_integrations?on_conflict=user_id,provider`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates'
+      },
+      body: JSON.stringify({
+        user_id: userId,
+        provider: 'intervals',
+        athlete_id: tokenData.athlete && tokenData.athlete.id ? String(tokenData.athlete.id) : '0',
+        access_token: tokenData.access_token,
+        refresh_token: '',
+        expires_at: 0,
+        updated_at: new Date().toISOString()
+      })
+    });
+    if (!saveResp.ok) return res.redirect(`${origin}/?intervals=db_error`);
+    return res.redirect(`${origin}/?intervals=connected`);
+  } catch (err) {
+    return res.redirect(`${origin}/?intervals=error`);
+  }
+};
