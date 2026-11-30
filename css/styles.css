@@ -1,8 +1,13 @@
 html {
   scrollbar-gutter: stable;
+  -webkit-tap-highlight-color: transparent;
 }
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: clip;
+}
+button, select, input, a, label {
+  touch-action: manipulation;
 }
 .rpe-btn-active {
   transform: scale(1.05);
@@ -63,6 +68,7 @@ html.dark input, html.dark select { background-color: #0f172a !important; color:
 html.dark .hover\:bg-slate-50:hover, html.dark .hover\:bg-slate-50\/80:hover, html.dark .hover\:bg-slate-100:hover { background-color: #1f2d42 !important; }
 html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #2b3b52 !important; }
 html.dark [id^="modal-"] { background-color: rgba(2, 6, 23, 0.78) !important; backdrop-filter: blur(4px); }
+html.dark #inline-rpe-popover { background-color: #1e293b !important; border-color: #475569 !important; }
 html.dark [id^="modal-"] > div { background-color: #1e293b !important; border: 1px solid #475569 !important; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8) !important; }
 @media print {
   body > *:not(#print-report-sheet) { display: none !important; }

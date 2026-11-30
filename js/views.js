@@ -47,16 +47,13 @@ function switchTab(tabName) {
 
 const STORAGE_KEY_USER = 'trimp_user_v1';
 const STORAGE_KEY_SYNC = 'trimp_sync_v1';
-let syncIntegrations = { strava: false, health: false, icu: false };
+let syncIntegrations = { icu: false };
 let currentUser = { name: 'Гость', email: '', role: 'athlete', inviteCode: 'ATH-4829', loggedIn: false };
 let coachesWithAccess = [];
 let coachAthletes = [
-  { id: 'self', name: 'Вы (Личный профиль)', sport: 'Бег · Смешанные', isSelf: true },
-  { id: 'ath_1', name: 'Алексей К.', sport: 'Марафон', weeklyLoad: 1420, acwr: 1.18, rmssd: 71.4, hrvDelta: 4.2, hooper: 9, history: [1180, 1250, 1310, 1420], hrTrimpHist: [980, 1050, 1120, 1190] },
-  { id: 'ath_2', name: 'Мария С.', sport: 'Триатлон', weeklyLoad: 1890, acwr: 1.46, rmssd: 51.2, hrvDelta: -13.5, hooper: 19, history: [1300, 1340, 1290, 1890], hrTrimpHist: [1150, 1200, 1180, 1610] },
-  { id: 'ath_3', name: 'Дмитрий В.', sport: 'Велоспорт', weeklyLoad: 960, acwr: 0.92, rmssd: 64.0, hrvDelta: 1.1, hooper: 11, history: [1020, 1080, 1040, 960], hrTrimpHist: [890, 930, 910, 840] }
+  { id: 'self', name: 'Вы (Личный профиль)', sport: 'Личный профиль', isSelf: true }
 ];
-let selectedCoachAthleteId = 'ath_2';
+let selectedCoachAthleteId = 'self';
 let chartCoachAthlete = null;
 let authMode = 'login';
 
@@ -1313,19 +1310,19 @@ function renderWorkoutsJournal() {
         ? (isSwimSport(w.sport) ? `${Math.round(s.distanceKm * 1000)} м` : `${s.distanceKm} км`)
         : '';
       const segPace = showSegDist ? formatSegmentPace(segSec, s.distanceKm, w.sport) : '';
-      return `<div class="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-lg bg-slate-50 border border-slate-200/70 text-[11px]">
-        <div class="flex items-center gap-1.5 min-w-0">
-          <span class="text-slate-400 font-medium">${idx + 1}.</span>
-          <span class="font-medium text-slate-800 truncate">${escapeHtml(s.name)}</span>
-          <span class="px-1.5 py-0.5 rounded text-[10px] font-medium ${st.badge} shrink-0">${st.label}</span>
+      const metaParts = [formatSegDuration(s), segDist, segPace, s.hrAvg ? `${s.hrAvg} уд/м` : ''].filter(Boolean).join(' · ');
+      return `<div class="py-2 px-2.5 rounded-lg bg-slate-50 border border-slate-200/70 text-[11px] space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="text-slate-400 font-medium">${idx + 1}.</span>
+            <span class="font-medium text-slate-800 truncate">${escapeHtml(s.name)}</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-medium ${st.badge} shrink-0">${st.label}</span>
+          </div>
+          <div class="shrink-0">
+            ${isPend ? `<button type="button" data-rpe-pick-seg="${w.id}" data-seg-idx="${idx}" class="inline-flex items-center gap-0.5 px-2 py-0.5 text-[11px] font-semibold rounded-md border ${s.rpe ? 'bg-white text-slate-800 border-slate-200' : 'bg-rose-50 text-rose-700 border-rose-200'}"><span>${s.rpe ? `RPE ${s.rpe}` : 'RPE —'}</span><i data-lucide="chevron-down" class="w-2.5 h-2.5 opacity-60"></i></button>` : `<span class="font-semibold text-slate-800">${s.rpe ? `RPE ${s.rpe}` : '—'}</span>`}
+          </div>
         </div>
-        <div class="flex items-center gap-2 shrink-0 text-slate-600">
-          <span>${formatSegDuration(s)}</span>
-          ${segDist ? `<span>${segDist}</span>` : ''}
-          ${segPace ? `<span>${segPace}</span>` : ''}
-          ${s.hrAvg ? `<span>${s.hrAvg} уд/м</span>` : ''}
-          ${isPend ? `<button type="button" data-rpe-pick-seg="${w.id}" data-seg-idx="${idx}" class="inline-flex items-center gap-0.5 px-2 py-0.5 text-[11px] font-semibold rounded-md border ${s.rpe ? 'bg-white text-slate-800 border-slate-200' : 'bg-rose-50 text-rose-700 border-rose-200'}"><span>${s.rpe ? `RPE ${s.rpe}` : 'RPE —'}</span><i data-lucide="chevron-down" class="w-2.5 h-2.5 opacity-60"></i></button>` : `<span class="font-semibold text-slate-800">${s.rpe ? `RPE ${s.rpe}` : '—'}</span>`}
-        </div>
+        <div class="text-[11px] text-slate-500 pl-4">${metaParts}</div>
       </div>`;
     }).join('') : '';
 
@@ -1501,6 +1498,7 @@ function renderWorkoutsJournal() {
       pop.classList.add('hidden');
       document.removeEventListener('mousedown', onDocClick);
       document.removeEventListener('keydown', onEsc);
+      window.removeEventListener('scroll', closePop, true);
     };
     const onDocClick = (ev) => {
       if (!pop.contains(ev.target) && !triggerEl.contains(ev.target)) closePop();
@@ -1509,6 +1507,7 @@ function renderWorkoutsJournal() {
     setTimeout(() => {
       document.addEventListener('mousedown', onDocClick);
       document.addEventListener('keydown', onEsc);
+      window.addEventListener('scroll', closePop, true);
     }, 0);
 
     pop.querySelectorAll('[data-pop-rpe]').forEach(btn => {

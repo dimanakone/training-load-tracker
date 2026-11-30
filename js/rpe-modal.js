@@ -383,14 +383,27 @@ function updateSegmentsDurationBalance(w) {
     box.classList.add('hidden');
     return;
   }
-  box.classList.remove('hidden');
   const targetSec = parseDurationSec(document.getElementById('rpe-w-dur')?.value, getWorkoutSec(w));
   const segSumSec = draftSegments.reduce((acc, seg) => acc + getSegSec(seg), 0);
   const diffSec = segSumSec - targetSec;
+  const timeMismatch = Math.abs(diffSec) > 2;
 
-  if (Math.abs(diffSec) <= 2) {
-    box.className = 'rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs';
-    txt.textContent = `Время сходится: отсечки ${formatSecMSS(segSumSec)} = общая ${formatSecMSS(targetSec)}`;
+  const curSp = document.getElementById('rpe-w-sport')?.value || (w ? w.sport : 'Бег');
+  const segDistKm = Math.round(draftSegments.reduce((acc, s) => acc + (Number(s.distanceKm) || 0), 0) * 100) / 100;
+  const headerDistKm = parseDistFromInput(document.getElementById('rpe-w-dist')?.value, curSp);
+  const distMismatch = isDistanceSport(curSp) && segDistKm > 0 && Math.abs(segDistKm - headerDistKm) > 0.05;
+
+  if (!timeMismatch && !distMismatch) {
+    box.classList.add('hidden');
+    return;
+  }
+  box.classList.remove('hidden');
+
+  if (!timeMismatch) {
+    box.className = 'rounded-xl border border-amber-300 bg-amber-50 text-amber-950 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs';
+    const segD = isSwimSport(curSp) ? `${Math.round(segDistKm * 1000)} м` : `${segDistKm.toFixed(2)} км`;
+    const hdrD = isSwimSport(curSp) ? `${Math.round(headerDistKm * 1000)} м` : `${headerDistKm.toFixed(2)} км`;
+    txt.textContent = `Дистанция отсечек (${segD}) отличается от общей (${hdrD})`;
     btnRem.classList.add('hidden');
     btnSync.classList.add('hidden');
   } else if (diffSec < 0) {
@@ -410,12 +423,8 @@ function updateSegmentsDurationBalance(w) {
   }
 
   if (btnDistSync) {
-    const curSp = document.getElementById('rpe-w-sport')?.value || (w ? w.sport : 'Бег');
-    const segDistKm = Math.round(draftSegments.reduce((acc, s) => acc + (Number(s.distanceKm) || 0), 0) * 100) / 100;
-    const headerDistKm = parseDistFromInput(document.getElementById('rpe-w-dist')?.value, curSp);
-    const showDistBtn = isDistanceSport(curSp) && segDistKm > 0 && Math.abs(segDistKm - headerDistKm) > 0.05;
-    btnDistSync.classList.toggle('hidden', !showDistBtn);
-    if (showDistBtn) {
+    btnDistSync.classList.toggle('hidden', !distMismatch);
+    if (distMismatch) {
       btnDistSync.textContent = isSwimSport(curSp)
         ? `Обновить дист. (${Math.round(segDistKm * 1000)} м)`
         : `Обновить дист. (${segDistKm.toFixed(2)} км)`;
