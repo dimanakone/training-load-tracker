@@ -383,12 +383,12 @@ function updateCheckinReminderDot() {
   if (btnAddHrv) {
     btnAddHrv.className = physDoneToday
       ? 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition'
-      : 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-lg transition';
+      : 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition';
   }
   if (btnAddHp) {
     btnAddHp.className = hooperToday
       ? 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition'
-      : 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-300 rounded-lg transition';
+      : 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition';
   }
   const recTabAlert = document.getElementById('recovery-tab-alert');
   const recTabAlertText = document.getElementById('recovery-tab-alert-text');
