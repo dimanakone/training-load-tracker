@@ -949,7 +949,7 @@ function renderHome() {
     if (s && d) {
       d.textContent = s.textContent;
       if (copyClass) {
-        d.className = `${s.className} self-start sm:self-auto whitespace-nowrap max-w-full truncate`;
+        d.className = `${s.className} self-start sm:self-auto whitespace-nowrap`;
         const tip = s.getAttribute('data-tip');
         if (tip) d.setAttribute('data-tip', tip);
       }
