@@ -406,7 +406,7 @@ function updateCheckinReminderDot() {
   const pendingCard = document.getElementById('recovery-pending-card');
   const openCiBtn = document.getElementById('btn-open-checkin');
   if (missingCount === 0) {
-    if (pendingCard) pendingCard.className = 'bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-3.5 transition';
+    if (pendingCard) pendingCard.className = 'bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3.5 transition';
     badge.textContent = 'Готово';
     badge.className = 'px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap shrink-0';
     if (sub) sub.textContent = 'Все утренние показатели за сегодня внесены — статус готовности актуален.';
@@ -414,7 +414,7 @@ function updateCheckinReminderDot() {
     if (openCiBtn) openCiBtn.className = 'w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition whitespace-nowrap shrink-0';
     if (btnLbl) btnLbl.textContent = 'Обновить';
   } else {
-    if (pendingCard) pendingCard.className = 'bg-rose-50/60 rounded-2xl border-2 border-rose-300 p-5 shadow-sm flex flex-col justify-between gap-3.5 transition';
+    if (pendingCard) pendingCard.className = 'bg-rose-50/60 rounded-2xl border-2 border-rose-300 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3.5 transition';
     badge.textContent = `Осталось: ${missingCount}`;
     badge.className = 'px-2.5 py-0.5 text-xs font-bold rounded-full bg-rose-600 text-white whitespace-nowrap shrink-0';
     if (sub) sub.textContent = 'Не хватает данных за сегодня — заполните утренний чек-ин для точной оценки готовности.';
@@ -715,7 +715,7 @@ function renderHome() {
   const rpeList = document.getElementById('home-rpe-list');
   if (rpeCard && rpeBadge && rpeList) {
     if (pending.length === 0) {
-      rpeCard.className = 'bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-3.5 transition';
+      rpeCard.className = 'bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3.5 transition';
       const rpeLink = document.getElementById('home-rpe-link');
       if (rpeLink) rpeLink.className = 'home-rpe-link-sync home-link-emerald inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-600/20 transition whitespace-nowrap shrink-0';
       if (rpeIcon) rpeIcon.className = 'w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0';
@@ -724,7 +724,7 @@ function renderHome() {
       if (rpeSub) rpeSub.textContent = 'Все тренировки оценены — показатели нагрузки актуальны.';
       rpeList.innerHTML = `<div class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 flex items-center gap-2"><span class="text-emerald-600 font-bold">✓</span><span>Неоценённых тренировок нет</span></div>`;
     } else {
-      rpeCard.className = 'bg-rose-50/60 rounded-2xl border-2 border-rose-300 p-5 shadow-sm flex flex-col justify-between gap-3.5 transition';
+      rpeCard.className = 'bg-rose-50/60 rounded-2xl border-2 border-rose-300 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3.5 transition';
       const rpeLink = document.getElementById('home-rpe-link');
       if (rpeLink) rpeLink.className = 'home-rpe-link-sync home-link-rose inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-700 hover:text-rose-800 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-600/25 transition whitespace-nowrap shrink-0';
       if (rpeIcon) rpeIcon.className = 'w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0';
