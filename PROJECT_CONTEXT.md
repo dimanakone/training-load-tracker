@@ -5,7 +5,8 @@
 - **Продакшн-домен:** `https://trload.vercel.app` (Vercel, репозиторий `dimanakone/training-load-tracker`).
 - **Стек:** модульный zero-build PWA (HTML + Tailwind CDN + Chart.js + Lucide + 9 JS-модулей + Service Worker) + серверные функции Vercel (`/api/*`) + Supabase (Auth + PostgreSQL JSONB + RLS).
 - **Supabase:** `https://xfjkddggepfgjtlceuvj.supabase.co`. Схема и права RLS хранятся в `supabase_setup.sql`:
-  - `public.user_data` — личные данные пользователя (`workouts`, `hrv`, `hooper`, `weight`, `profile`, `dayTags`, `morningRhr`, `skippedHrv`).
+  - `public.workouts` — отдельная таблица тренировок (по строке на тренировку, индекс по `(user_id, date desc)`, точечный `upsert`/`delete` без конфликтов между устройствами + автоматическая миграция из `user_data`).
+  - `public.user_data` — прочие личные данные пользователя (`hrv`, `hooper`, `weight`, `profile`, `dayTags`, `morningRhr`, `skippedHrv`).
   - `public.coach_links` — связи «спортсмен → тренер» с доступом тренера только на чтение (`SELECT`) данных подключённых учеников.
   - `public.user_integrations` — токены / API-ключи внешних сервисов (управляются серверными функциями Vercel через `SUPABASE_SERVICE_ROLE_KEY`).
 

@@ -20,6 +20,8 @@ const CloudSync = (() => {
   const pushTimers = {};
   const pendingValues = {};
   let pullPromise = null;
+  let useWorkoutsTable = true;
+  const lastSyncedWorkoutsMap = new Map();
 
   function getClient() {
     if (!client && window.supabase && typeof window.supabase.createClient === 'function') {
@@ -34,6 +36,7 @@ const CloudSync = (() => {
       delete pushTimers[k];
       delete pendingValues[k];
     });
+    lastSyncedWorkoutsMap.clear();
     SYNC_DATA_KEYS.forEach(k => {
       try { localStorage.removeItem(k); } catch (e) {}
     });
@@ -84,24 +87,102 @@ const CloudSync = (() => {
     updateHeaderAuthUI();
   }
 
+  function indexSyncedWorkouts(list) {
+    lastSyncedWorkoutsMap.clear();
+    if (!Array.isArray(list)) return;
+    for (const w of list) {
+      if (w && w.id) lastSyncedWorkoutsMap.set(String(w.id), JSON.stringify(w));
+    }
+  }
+
+  async function syncWorkoutsDiff(list) {
+    const sb = getClient();
+    if (!sb || !activeUser || !Array.isArray(list)) return;
+    const nowIso = new Date().toISOString();
+    const currentIds = new Set();
+    const toUpsert = [];
+
+    for (const w of list) {
+      if (!w || !w.id) continue;
+      const idStr = String(w.id);
+      currentIds.add(idStr);
+      const serialized = JSON.stringify(w);
+      if (lastSyncedWorkoutsMap.get(idStr) !== serialized) {
+        toUpsert.push({
+          user_id: activeUser.id,
+          id: idStr,
+          date: String(w.date || ''),
+          data: w,
+          updated_at: nowIso
+        });
+      }
+    }
+
+    const toDelete = [];
+    for (const oldId of lastSyncedWorkoutsMap.keys()) {
+      if (!currentIds.has(oldId)) toDelete.push(oldId);
+    }
+
+    for (let i = 0; i < toUpsert.length; i += 100) {
+      const batch = toUpsert.slice(i, i + 100);
+      const { error } = await sb.from('workouts').upsert(batch, { onConflict: 'user_id,id' });
+      if (error) throw error;
+      batch.forEach(r => lastSyncedWorkoutsMap.set(r.id, JSON.stringify(r.data)));
+    }
+
+    for (let i = 0; i < toDelete.length; i += 100) {
+      const batch = toDelete.slice(i, i + 100);
+      const { error } = await sb.from('workouts').delete().eq('user_id', activeUser.id).in('id', batch);
+      if (error) throw error;
+      batch.forEach(id => lastSyncedWorkoutsMap.delete(id));
+    }
+  }
+
   async function pullAll() {
     if (pullPromise) return pullPromise;
     pullPromise = (async () => {
       const sb = getClient();
       if (!sb || !activeUser) return false;
       try {
-        const { data, error } = await sb
-          .from('user_data')
-          .select('data_key, data_value, updated_at')
-          .eq('user_id', activeUser.id);
-        if (error) throw error;
+        const [udRes, wRes] = await Promise.all([
+          sb.from('user_data').select('data_key, data_value, updated_at').eq('user_id', activeUser.id),
+          sb.from('workouts').select('id, date, data').eq('user_id', activeUser.id).order('date', { ascending: false })
+        ]);
+        if (udRes.error) throw udRes.error;
 
-        if (Array.isArray(data) && data.length > 0) {
+        const data = udRes.data || [];
+        const hasDedicatedTable = !wRes.error;
+        useWorkoutsTable = hasDedicatedTable;
+        const tableWorkouts = hasDedicatedTable && Array.isArray(wRes.data)
+          ? wRes.data.map(r => r.data).filter(Boolean)
+          : [];
+
+        if (data.length > 0 || tableWorkouts.length > 0) {
+          let legacyWorkouts = null;
           data.forEach(row => {
-            if (SYNC_DATA_KEYS.includes(row.data_key)) {
+            if (row.data_key === STORAGE_KEY_WORKOUTS) {
+              legacyWorkouts = Array.isArray(row.data_value) ? row.data_value : [];
+              if (!hasDedicatedTable) DataStore.setLocalOnly(STORAGE_KEY_WORKOUTS, legacyWorkouts);
+            } else if (SYNC_DATA_KEYS.includes(row.data_key)) {
               DataStore.setLocalOnly(row.data_key, row.data_value);
             }
           });
+
+          if (hasDedicatedTable) {
+            if (tableWorkouts.length > 0) {
+              DataStore.setLocalOnly(STORAGE_KEY_WORKOUTS, tableWorkouts);
+              indexSyncedWorkouts(tableWorkouts);
+            } else if (Array.isArray(legacyWorkouts) && legacyWorkouts.length > 0) {
+              // Seamless one-time migration from legacy user_data JSON to public.workouts rows
+              DataStore.setLocalOnly(STORAGE_KEY_WORKOUTS, legacyWorkouts);
+              lastSyncedWorkoutsMap.clear();
+              await syncWorkoutsDiff(legacyWorkouts).catch(e => console.warn('Workouts migration warn:', e));
+            } else {
+              DataStore.setLocalOnly(STORAGE_KEY_WORKOUTS, []);
+              lastSyncedWorkoutsMap.clear();
+            }
+          }
+
           loadState();
           await fetchMyCoachLinks();
           if (currentUser.role === 'coach') await fetchCoachAthletes();
@@ -136,6 +217,10 @@ const CloudSync = (() => {
     const sb = getClient();
     if (!sb || !activeUser || !SYNC_DATA_KEYS.includes(key)) return;
     try {
+      if (key === STORAGE_KEY_WORKOUTS && useWorkoutsTable) {
+        await syncWorkoutsDiff(val);
+        return;
+      }
       const { error } = await sb
         .from('user_data')
         .upsert(
@@ -151,6 +236,10 @@ const CloudSync = (() => {
       }
     } catch (err) {
       console.warn('Cloud push exception:', err);
+      if (key === STORAGE_KEY_WORKOUTS && useWorkoutsTable) {
+        useWorkoutsTable = false;
+        await pushKey(key, val);
+      }
     }
   }
 
@@ -382,22 +471,31 @@ const CloudSync = (() => {
         if (typeof renderCoachPanel === 'function' && activeTab === 'coach') renderCoachPanel();
         return coachAthletes;
       }
-      const { data: rows, error: dErr } = await sb
-        .from('user_data')
-        .select('user_id, data_key, data_value')
-        .in('user_id', athleteIds);
-      if (dErr) {
-        console.warn('athlete user_data fetch error:', dErr.message);
+      const [udRes, wRes] = await Promise.all([
+        sb.from('user_data').select('user_id, data_key, data_value').in('user_id', athleteIds),
+        sb.from('workouts').select('user_id, data').in('user_id', athleteIds)
+      ]);
+      if (udRes.error) {
+        console.warn('athlete user_data fetch error:', udRes.error.message);
         return null;
       }
       const byUser = {};
-      (rows || []).forEach(r => {
+      (udRes.data || []).forEach(r => {
         if (!byUser[r.user_id]) byUser[r.user_id] = {};
         byUser[r.user_id][r.data_key] = r.data_value;
       });
+      const workoutsByUser = {};
+      if (!wRes.error && Array.isArray(wRes.data)) {
+        wRes.data.forEach(r => {
+          if (!workoutsByUser[r.user_id]) workoutsByUser[r.user_id] = [];
+          if (r.data) workoutsByUser[r.user_id].push(r.data);
+        });
+      }
       const built = (links || []).map(l => {
         const d = byUser[l.athlete_id] || {};
-        const wList = Array.isArray(d[STORAGE_KEY_WORKOUTS]) ? d[STORAGE_KEY_WORKOUTS] : [];
+        const wList = (workoutsByUser[l.athlete_id] && workoutsByUser[l.athlete_id].length)
+          ? workoutsByUser[l.athlete_id]
+          : (Array.isArray(d[STORAGE_KEY_WORKOUTS]) ? d[STORAGE_KEY_WORKOUTS] : []);
         const hList = Array.isArray(d[STORAGE_KEY_HRV]) ? d[STORAGE_KEY_HRV] : [];
         const hpList = Array.isArray(d[STORAGE_KEY_HOOPER]) ? d[STORAGE_KEY_HOOPER] : [];
         const pObj = d[STORAGE_KEY_PROFILE] || null;
