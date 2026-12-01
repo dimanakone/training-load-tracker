@@ -731,220 +731,10 @@ function renderHome() {
     }
   }
 
-  // 3. Calendar Week ("За эту неделю", Monday -> Today vs Previous Monday -> Sunday)
-  const sfPill = document.getElementById('home-sport-filter-pill');
-  if (sfPill) {
-    if (loadSportFilter && loadSportFilter !== 'all') {
-      sfPill.textContent = loadSportFilter;
-      sfPill.classList.remove('hidden');
-    } else {
-      sfPill.classList.add('hidden');
-    }
-  }
-  const nowDt = new Date();
-  const dowMon = (nowDt.getDay() + 6) % 7; // Mon=0 .. Sun=6
-  const currMonStr = isoDaysAgo(dowMon);
-  const currSunDt = new Date(nowDt);
-  currSunDt.setDate(currSunDt.getDate() + (6 - dowMon));
-  const currSunStr = toLocalDateStr(currSunDt);
-  const prevMonStr = isoDaysAgo(dowMon + 7);
-  const prevSunStr = isoDaysAgo(dowMon + 1);
-  const rangeLabel = `${currMonStr.slice(8)}.${currMonStr.slice(5, 7)}–${currSunStr.slice(8)}.${currSunStr.slice(5, 7)}`;
-  ['home-week-range-pill', 'load-week-range-pill'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = rangeLabel;
-  });
-
-  const fltHomeW = getFilteredLoadWorkouts();
-  const thisWkW = fltHomeW.filter(w => w.date >= currMonStr && w.date <= currSunStr);
-  const prevWkW = fltHomeW.filter(w => w.date >= prevMonStr && w.date <= prevSunStr);
-
-  const wkTimeMin = Math.round(thisWkW.reduce((a, w) => a + (Number(w.durationMin) || 0), 0));
-  const prevTimeMin = Math.round(prevWkW.reduce((a, w) => a + (Number(w.durationMin) || 0), 0));
-  const wkDistKm = Math.round(thisWkW.reduce((a, w) => a + (Number(w.distanceKm) || 0), 0) * 10) / 10;
-  const prevDistKm = Math.round(prevWkW.reduce((a, w) => a + (Number(w.distanceKm) || 0), 0) * 10) / 10;
-  const wkSrpe = Math.round(thisWkW.filter(w => calcSessionRpe(w) !== null).reduce((a, w) => a + calcSessionRpe(w), 0));
-  const prevSrpe = Math.round(prevWkW.filter(w => calcSessionRpe(w) !== null).reduce((a, w) => a + calcSessionRpe(w), 0));
-  const wkTrimp = Math.round(thisWkW.reduce((a, w) => a + (calcBanisterTrimp(w) || 0), 0));
-  const prevTrimp = Math.round(prevWkW.reduce((a, w) => a + (calcBanisterTrimp(w) || 0), 0));
-
-  const fmtHm = (mins) => {
-    const m = Math.max(0, Math.round(mins));
-    if (!m) return '0 мин';
-    const h = Math.floor(m / 60);
-    const r = m % 60;
-    return h > 0 ? (r > 0 ? `${h} ч ${String(r).padStart(2, '0')} мин` : `${h} ч`) : `${r} мин`;
-  };
-  const formatWeekDeltaText = (pct) => {
-    if (pct > 0) return `+${pct}%`;
-    if (pct < 0) return `${pct}%`;
-    return '0%';
-  };
-  const setWeekDelta = (elIds, currVal, prevVal) => {
-    elIds.forEach(elId => {
-      const el = document.getElementById(elId);
-      if (!el) return;
-      if (prevVal > 0) {
-        const pct = Math.round(((currVal - prevVal) / prevVal) * 100);
-        el.textContent = formatWeekDeltaText(pct);
-        el.className = `inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap ${pct > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : (pct < 0 ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100 text-slate-600 border border-slate-200')}`;
-      } else {
-        el.textContent = '';
-        el.className = 'hidden';
-      }
-    });
-  };
-
-  ['home-vol-time', 'load-thiswk-time'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = fmtHm(wkTimeMin); });
-  ['home-vol-dist', 'load-thiswk-dist'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = wkDistKm.toFixed(1); });
-  ['home-vol-load', 'load-thiswk-load'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = wkSrpe.toLocaleString('ru-RU'); });
-  ['home-vol-trimp', 'load-thiswk-trimp'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = wkTrimp.toLocaleString('ru-RU'); });
-
-  setWeekDelta(['load-thiswk-time-delta'], wkTimeMin, prevTimeMin);
-  setWeekDelta(['load-thiswk-dist-delta'], wkDistKm, prevDistKm);
-  setWeekDelta(['load-thiswk-load-delta'], wkSrpe, prevSrpe);
-  setWeekDelta(['load-thiswk-trimp-delta'], wkTrimp, prevTrimp);
-
-  const setCompactHomeDelta = (elId, currVal, prevVal) => {
-    const el = document.getElementById(elId);
-    if (!el) return;
-    if (prevVal > 0) {
-      const pct = Math.round(((currVal - prevVal) / prevVal) * 100);
-      el.textContent = pct > 0 ? `+${pct}%` : (pct < 0 ? `${pct}%` : '0%');
-      el.title = pct > 0 ? `На ${pct}% больше прошлой недели` : (pct < 0 ? `На ${Math.abs(pct)}% меньше прошлой недели` : 'На уровне прошлой недели');
-      el.className = `inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap ${pct > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : (pct < 0 ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100 text-slate-600 border border-slate-200')}`;
-    } else {
-      el.textContent = '';
-      el.className = 'hidden';
-    }
-  };
-  setCompactHomeDelta('home-vol-time-delta', wkTimeMin, prevTimeMin);
-  setCompactHomeDelta('home-vol-dist-delta', wkDistKm, prevDistKm);
-  setCompactHomeDelta('home-vol-load-delta', wkSrpe, prevSrpe);
-  setCompactHomeDelta('home-vol-trimp-delta', wkTrimp, prevTrimp);
-
-  const updatePrevBar = (targets, currVal, prevVal) => {
-    targets.forEach(([wId, bId, pId]) => {
-      const wrap = document.getElementById(wId);
-      const bar = document.getElementById(bId);
-      const lbl = document.getElementById(pId);
-      if (prevVal > 0) {
-        if (wrap) wrap.classList.remove('hidden');
-        const pct = Math.round((currVal / prevVal) * 100);
-        if (bar) bar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
-        if (lbl) lbl.textContent = `Прошлая неделя: ${prevVal.toLocaleString('ru-RU')} (${pct}%)`;
-      } else {
-        if (wrap) wrap.classList.add('hidden');
-      }
-    });
-  };
-  updatePrevBar([['load-thiswk-load-bar-wrap', 'load-thiswk-load-bar', 'load-thiswk-load-prev']], wkSrpe, prevSrpe);
-  updatePrevBar([['load-thiswk-trimp-bar-wrap', 'load-thiswk-trimp-bar', 'load-thiswk-trimp-prev']], wkTrimp, prevTrimp);
-
-  // Weekly Goals progress — if goals disabled or 0, compare against previous week just like sRPE & TRIMP
-  const goalsOnHome = profile.weeklyGoalsEnabled === true;
-  const gTimeMin = Math.round(Number(profile.weeklyGoalHours || 0) * 60);
-  const gDistKm = Number(profile.weeklyGoalDist || 0);
-
-  [['load-thiswk-time-goal-wrap', 'load-thiswk-time-goal-bar', 'load-thiswk-time-goal-lbl']].forEach(([wId, bId, lId]) => {
-    const wrap = document.getElementById(wId);
-    const bar = document.getElementById(bId);
-    const lbl = document.getElementById(lId);
-    if (goalsOnHome && gTimeMin > 0) {
-      if (wrap) wrap.classList.remove('hidden');
-      const pctT = Math.round((wkTimeMin / gTimeMin) * 100);
-      if (bar) bar.style.width = `${Math.min(100, Math.max(0, pctT))}%`;
-      if (lbl) {
-        const diffMin = wkTimeMin - gTimeMin;
-        if (diffMin > 0) {
-          lbl.textContent = `Цель ${fmtHm(gTimeMin)} перевыполнена на ${fmtHm(diffMin)}`;
-          lbl.className = 'text-[10px] font-medium text-emerald-700 leading-snug';
-        } else if (diffMin === 0) {
-          lbl.textContent = `Цель ${fmtHm(gTimeMin)} выполнена`;
-          lbl.className = 'text-[10px] font-medium text-emerald-700 leading-snug';
-        } else {
-          lbl.textContent = `До цели (${fmtHm(gTimeMin)}) ещё ${fmtHm(-diffMin)}`;
-          lbl.className = 'text-[10px] text-slate-500 leading-snug';
-        }
-      }
-    } else if (prevTimeMin > 0) {
-      if (wrap) wrap.classList.remove('hidden');
-      const pctPrev = Math.round((wkTimeMin / prevTimeMin) * 100);
-      if (bar) bar.style.width = `${Math.min(100, Math.max(0, pctPrev))}%`;
-      if (lbl) {
-        lbl.textContent = `Прошлая неделя: ${fmtHm(prevTimeMin)} (${pctPrev}%)`;
-        lbl.className = 'text-[10px] text-slate-500 leading-snug';
-      }
-    } else {
-      if (wrap) wrap.classList.add('hidden');
-    }
-  });
-
-  [['load-thiswk-dist-goal-wrap', 'load-thiswk-dist-goal-bar', 'load-thiswk-dist-goal-lbl']].forEach(([wId, bId, lId]) => {
-    const wrap = document.getElementById(wId);
-    const bar = document.getElementById(bId);
-    const lbl = document.getElementById(lId);
-    if (goalsOnHome && gDistKm > 0) {
-      if (wrap) wrap.classList.remove('hidden');
-      const pctD = Math.round((wkDistKm / gDistKm) * 100);
-      if (bar) bar.style.width = `${Math.min(100, Math.max(0, pctD))}%`;
-      if (lbl) {
-        const diffKm = Math.round((wkDistKm - gDistKm) * 10) / 10;
-        if (diffKm > 0) {
-          lbl.textContent = `Цель ${gDistKm} км перевыполнена на ${diffKm.toFixed(1)} км`;
-          lbl.className = 'text-[10px] font-medium text-emerald-700 leading-snug';
-        } else if (diffKm === 0) {
-          lbl.textContent = `Цель ${gDistKm} км выполнена`;
-          lbl.className = 'text-[10px] font-medium text-emerald-700 leading-snug';
-        } else {
-          lbl.textContent = `До цели (${gDistKm} км) ещё ${Math.abs(diffKm).toFixed(1)} км`;
-          lbl.className = 'text-[10px] text-slate-500 leading-snug';
-        }
-      }
-    } else if (prevDistKm > 0) {
-      if (wrap) wrap.classList.remove('hidden');
-      const pctPrev = Math.round((wkDistKm / prevDistKm) * 100);
-      if (bar) bar.style.width = `${Math.min(100, Math.max(0, pctPrev))}%`;
-      if (lbl) {
-        lbl.textContent = `Прошлая неделя: ${prevDistKm.toFixed(1)} км (${pctPrev}%)`;
-        lbl.className = 'text-[10px] text-slate-500 leading-snug';
-      }
-    } else {
-      if (wrap) wrap.classList.add('hidden');
-    }
-  });
-
-  // 3b. Mirror Form & Risk Indices from KPI elements
-  [
-    ['kpi-acwr', 'home-idx-acwr', false],
-    ['kpi-acwr-zone', 'home-idx-acwr-zone', true],
-    ['kpi-tsb', 'home-idx-tsb', false],
-    ['kpi-tsb-zone', 'home-idx-tsb-zone', true],
-    ['kpi-monotony', 'home-idx-mono', false],
-    ['kpi-monotony-zone', 'home-idx-mono-zone', true],
-    ['kpi-effort-ratio', 'home-idx-effort', false],
-    ['kpi-effort-badge', 'home-idx-effort-zone', true]
-  ].forEach(([sId, dId, copyClass]) => {
-    const s = document.getElementById(sId);
-    const d = document.getElementById(dId);
-    if (s && d) {
-      d.textContent = s.textContent;
-      if (copyClass) {
-        const compactCls = s.className
-          .replace(/\btext-xs\b/g, 'text-[10px] sm:text-xs')
-          .replace(/\bpx-2\b/g, 'px-1.5 sm:px-2');
-        d.className = `${compactCls} whitespace-nowrap shrink-0`;
-        const tip = s.getAttribute('data-tip');
-        if (tip) d.setAttribute('data-tip', tip);
-      }
-    }
-  });
-
-  // 4. Last Workout Summary
+  // 3. Last Workout Summary
   const infoEl = document.getElementById('home-last-workout-info');
   const metaEl = document.getElementById('home-last-workout-meta');
   const dateEl = document.getElementById('home-last-workout-date');
-  const pendEl = document.getElementById('home-last-workout-pending');
   const editLastBtn = document.getElementById('home-btn-edit-last');
   const sortedW = sortWorkoutsChrono([...workouts]);
   const lastW = sortedW[0];
@@ -962,7 +752,6 @@ function renderHome() {
       infoEl.textContent = 'Нет записанных тренировок';
       metaEl.textContent = 'Добавьте тренировку вручную или загрузите файл с часов';
       if (dateEl) dateEl.classList.add('hidden');
-      if (pendEl) pendEl.classList.add('hidden');
     } else {
       const srpe = calcSessionRpe(lastW);
       const needsRpe = isWorkoutPending(lastW);
@@ -970,7 +759,6 @@ function renderHome() {
         dateEl.textContent = `${lastW.date} · ${extractStartTime(lastW)}`;
         dateEl.classList.remove('hidden');
       }
-      if (pendEl) pendEl.classList.toggle('hidden', !needsRpe);
       infoEl.textContent = `${lastW.sport} · ${lastW.durationMin} мин${lastW.distanceKm ? ` · ${lastW.distanceKm} км` : ''}`;
       const metaParts = [];
       if (lastW.hrAvg) metaParts.push(`ЧСС ср. ${lastW.hrAvg} уд/м`);
@@ -1065,7 +853,80 @@ function renderPendingRpe() {
 function renderKpis(precomputedMetrics) {
   const m = precomputedMetrics || computeMetrics();
 
+  // Calendar Week ("За эту неделю", Monday -> Today vs Previous Monday -> Sunday)
+  const nowDt = new Date();
+  const dowMon = (nowDt.getDay() + 6) % 7; // Mon=0 .. Sun=6
+  const currMonStr = isoDaysAgo(dowMon);
+  const currSunDt = new Date(nowDt);
+  currSunDt.setDate(currSunDt.getDate() + (6 - dowMon));
+  const currSunStr = toLocalDateStr(currSunDt);
+  const prevMonStr = isoDaysAgo(dowMon + 7);
+  const prevSunStr = isoDaysAgo(dowMon + 1);
+  const rangeEl = document.getElementById('load-week-range-pill');
+  if (rangeEl) rangeEl.textContent = `${currMonStr.slice(8)}.${currMonStr.slice(5, 7)}–${currSunStr.slice(8)}.${currSunStr.slice(5, 7)}`;
 
+  const fltLoadW = getFilteredLoadWorkouts();
+  const thisWkW = fltLoadW.filter(w => w.date >= currMonStr && w.date <= currSunStr);
+  const prevWkW = fltLoadW.filter(w => w.date >= prevMonStr && w.date <= prevSunStr);
+
+  const wkTimeMin = Math.round(thisWkW.reduce((a, w) => a + (Number(w.durationMin) || 0), 0));
+  const prevTimeMin = Math.round(prevWkW.reduce((a, w) => a + (Number(w.durationMin) || 0), 0));
+  const wkDistKm = Math.round(thisWkW.reduce((a, w) => a + (Number(w.distanceKm) || 0), 0) * 10) / 10;
+  const prevDistKm = Math.round(prevWkW.reduce((a, w) => a + (Number(w.distanceKm) || 0), 0) * 10) / 10;
+  const wkSrpe = Math.round(thisWkW.filter(w => calcSessionRpe(w) !== null).reduce((a, w) => a + calcSessionRpe(w), 0));
+  const prevSrpe = Math.round(prevWkW.filter(w => calcSessionRpe(w) !== null).reduce((a, w) => a + calcSessionRpe(w), 0));
+  const wkTrimp = Math.round(thisWkW.reduce((a, w) => a + (calcBanisterTrimp(w) || 0), 0));
+  const prevTrimp = Math.round(prevWkW.reduce((a, w) => a + (calcBanisterTrimp(w) || 0), 0));
+
+  const setWeekDelta = (elId, currVal, prevVal) => {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    if (prevVal > 0) {
+      const pct = Math.round(((currVal - prevVal) / prevVal) * 100);
+      el.textContent = pct > 0 ? `+${pct}%` : (pct < 0 ? `${pct}%` : '0%');
+      el.className = `inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${pct > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : (pct < 0 ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100 text-slate-600 border border-slate-200')}`;
+    } else {
+      el.textContent = '';
+      el.className = 'hidden';
+    }
+  };
+
+  const setProgressBar = (wrapId, barId, currVal, targetVal) => {
+    const wrap = document.getElementById(wrapId);
+    const bar = document.getElementById(barId);
+    if (!wrap || !bar) return;
+    if (targetVal > 0) {
+      wrap.classList.remove('hidden');
+      const pct = Math.round((currVal / targetVal) * 100);
+      bar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+    } else {
+      wrap.classList.add('hidden');
+    }
+  };
+
+  const wkTimeEl = document.getElementById('load-thiswk-time');
+  const wkDistEl = document.getElementById('load-thiswk-dist');
+  const wkLoadEl = document.getElementById('load-thiswk-load');
+  const wkTrimpEl = document.getElementById('load-thiswk-trimp');
+  if (wkTimeEl) wkTimeEl.textContent = formatDurationHM(wkTimeMin);
+  if (wkDistEl) wkDistEl.textContent = wkDistKm.toFixed(1);
+  if (wkLoadEl) wkLoadEl.textContent = wkSrpe.toLocaleString('ru-RU');
+  if (wkTrimpEl) wkTrimpEl.textContent = wkTrimp.toLocaleString('ru-RU');
+
+  setWeekDelta('load-thiswk-time-delta', wkTimeMin, prevTimeMin);
+  setWeekDelta('load-thiswk-dist-delta', wkDistKm, prevDistKm);
+  setWeekDelta('load-thiswk-load-delta', wkSrpe, prevSrpe);
+  setWeekDelta('load-thiswk-trimp-delta', wkTrimp, prevTrimp);
+
+  const goalsEnabled = profile.weeklyGoalsEnabled === true;
+  const gTimeMin = Math.round(Number(profile.weeklyGoalHours || 0) * 60);
+  const gDistKm = Number(profile.weeklyGoalDist || 0);
+  setProgressBar('load-thiswk-time-goal-wrap', 'load-thiswk-time-goal-bar', wkTimeMin, (goalsEnabled && gTimeMin > 0) ? gTimeMin : prevTimeMin);
+  setProgressBar('load-thiswk-dist-goal-wrap', 'load-thiswk-dist-goal-bar', wkDistKm, (goalsEnabled && gDistKm > 0) ? gDistKm : prevDistKm);
+  setProgressBar('load-thiswk-load-bar-wrap', 'load-thiswk-load-bar', wkSrpe, prevSrpe);
+  setProgressBar('load-thiswk-trimp-bar-wrap', 'load-thiswk-trimp-bar', wkTrimp, prevTrimp);
+
+  // Rolling Last 7 Days
   const render7dStrip = (elId, values, dates, tone, fmtVal) => {
     const el = document.getElementById(elId);
     if (!el) return;
@@ -1090,61 +951,21 @@ function renderKpis(precomputedMetrics) {
   const d7Srpe = m.dailySeries7.map(d => Math.round(d.srpe));
   const d7Trimp = m.dailySeries7.map(d => Math.round(d.trimp));
 
-  // Card 1: Время (7 дн.)
   const timeEl = document.getElementById('kpi-weekly-time');
-  const timeAvgPill = document.getElementById('kpi-time-avg-pill');
-  const timeSubEl = document.getElementById('kpi-weekly-time-sub');
-  if (timeEl) timeEl.textContent = formatDurationHM(m.weeklyTimeMin);
-  if (timeAvgPill) timeAvgPill.textContent = `Ср. в день: ${formatDurationHM(Math.round(m.weeklyTimeMin / 7))}`;
-  if (timeSubEl) {
-    timeSubEl.textContent = m.totalSessions7 > 0
-      ? `Тренировок: ${m.totalSessions7} · активных дней: ${m.activeDays7} из 7`
-      : 'Нет тренировок за 7 дн.';
-  }
-  render7dStrip('kpi-time-7d-strip', d7Time, d7Dates, 'emerald', v => formatDurationHM(v));
-
-  // Card 2: Километраж (7 дн.)
   const distEl = document.getElementById('kpi-weekly-dist');
-  const distAvgPill = document.getElementById('kpi-dist-avg-pill');
-  const distSubEl = document.getElementById('kpi-weekly-dist-sub');
-  const maxDayDist = Math.max(...d7Dist, 0);
-  if (distEl) distEl.textContent = m.weeklyDistKm.toFixed(1);
-  if (distAvgPill) distAvgPill.textContent = `Ср. в день: ${(m.weeklyDistKm / 7).toFixed(1)} км`;
-  if (distSubEl) {
-    distSubEl.textContent = m.distSessions7 > 0
-      ? `Ср. за трен.: ${(m.weeklyDistKm / m.distSessions7).toFixed(1)} км · пик дня: ${maxDayDist.toFixed(1)} км`
-      : 'Нет дистанционных трен.';
-  }
-  render7dStrip('kpi-dist-7d-strip', d7Dist, d7Dates, 'emerald', v => `${v.toFixed(1)} км`);
-
-  // Card 3: Нагрузка sRPE (7 дн.)
   const loadEl = document.getElementById('kpi-weekly-load');
-  const loadAvgPill = document.getElementById('kpi-load-avg-pill');
-  const loadSubEl = document.getElementById('kpi-weekly-load-avg');
-  const maxDaySrpe = Math.max(...d7Srpe, 0);
-  if (loadEl) loadEl.textContent = m.weeklyLoad.toLocaleString('ru-RU');
-  if (loadAvgPill) loadAvgPill.textContent = `Ср. в день: ${Math.round(m.weeklyLoad / 7).toLocaleString('ru-RU')}`;
-  if (loadSubEl) {
-    loadSubEl.textContent = m.sessions7 > 0
-      ? `Ср. за трен.: ${Math.round(m.weeklyLoad / m.sessions7).toLocaleString('ru-RU')} · пик дня: ${maxDaySrpe.toLocaleString('ru-RU')}`
-      : 'Нет оценённых трен.';
-  }
-  render7dStrip('kpi-load-7d-strip', d7Srpe, d7Dates, 'emerald', v => `${v.toLocaleString('ru-RU')}`);
-
-  // Card 4: Нагрузка HR TRIMP (7 дн.)
   const trimpEl = document.getElementById('kpi-weekly-trimp');
-  const trimpAvgPill = document.getElementById('kpi-trimp-avg-pill');
-  const trimpSubEl = document.getElementById('kpi-weekly-trimp-avg');
-  const maxDayTrimp = Math.max(...d7Trimp, 0);
+  if (timeEl) timeEl.textContent = formatDurationHM(m.weeklyTimeMin);
+  if (distEl) distEl.textContent = m.weeklyDistKm.toFixed(1);
+  if (loadEl) loadEl.textContent = m.weeklyLoad.toLocaleString('ru-RU');
   if (trimpEl) trimpEl.textContent = m.weeklyTrimp.toLocaleString('ru-RU');
-  if (trimpAvgPill) trimpAvgPill.textContent = `Ср. в день: ${Math.round(m.weeklyTrimp / 7).toLocaleString('ru-RU')}`;
-  if (trimpSubEl) {
-    trimpSubEl.textContent = m.trimpSessions7 > 0
-      ? `Ср. за трен.: ${Math.round(m.weeklyTrimp / m.trimpSessions7).toLocaleString('ru-RU')} · пик дня: ${maxDayTrimp.toLocaleString('ru-RU')}`
-      : 'Нет тренировок с пульсом';
-  }
+
+  render7dStrip('kpi-time-7d-strip', d7Time, d7Dates, 'emerald', v => formatDurationHM(v));
+  render7dStrip('kpi-dist-7d-strip', d7Dist, d7Dates, 'emerald', v => `${v.toFixed(1)} км`);
+  render7dStrip('kpi-load-7d-strip', d7Srpe, d7Dates, 'emerald', v => `${v.toLocaleString('ru-RU')}`);
   render7dStrip('kpi-trimp-7d-strip', d7Trimp, d7Dates, 'sky', v => `${v.toLocaleString('ru-RU')}`);
 
+  // Form & Risk Indices
   const setBadgeTip = (el, text, toneCls, tip) => {
     if (!el) return;
     el.textContent = text;
@@ -1157,8 +978,6 @@ function renderKpis(precomputedMetrics) {
   if (m.acwr !== null) {
     acwrEl.textContent = m.acwr.toFixed(2);
     const lt = getLevelThresholds();
-    const rangeEl = document.getElementById('kpi-acwr-range');
-    if (rangeEl) rangeEl.textContent = `Оптимум: 0.80 – ${lt.acwrOptMax.toFixed(2)} (${lt.label})`;
     if (m.acwr < 0.8) {
       setBadgeTip(zoneEl, 'Недогруз', 'bg-sky-100 text-sky-800', 'ACWR ниже 0.80 — недельная нагрузка заметно ниже вашей 4-недельной базы (разгрузочная неделя или пауза).');
     } else if (m.acwr <= lt.acwrOptMax) {
@@ -1186,14 +1005,10 @@ function renderKpis(precomputedMetrics) {
       setBadgeTip(monoZoneEl, 'В норме', 'bg-emerald-100 text-emerald-800', 'Монотонность < 1.5 — тяжёлые, лёгкие дни и отдых хорошо чередуются.');
     }
   }
-  const strainEl = document.getElementById('kpi-strain'); if (strainEl) strainEl.textContent = m.strain.toLocaleString('ru-RU');
 
-  // TSB
   const tsbEl = document.getElementById('kpi-tsb');
   const tsbZone = document.getElementById('kpi-tsb-zone');
-  const tsbDetail = document.getElementById('kpi-tsb-detail');
   tsbEl.textContent = (m.tsb > 0 ? '+' : '') + m.tsb;
-  if (tsbDetail) tsbDetail.textContent = `CTL (42д): ${m.ctl} · ATL (7д): ${m.atl}`;
   if (m.tsb > 5) {
     setBadgeTip(tsbZone, 'Пик свежести', 'bg-emerald-100 text-emerald-800', 'TSB > +5 — усталость минимальна, вы свежи и готовы к старту, тесту или ключевой скоростной работе.');
   } else if (m.tsb >= -10) {
@@ -1204,14 +1019,11 @@ function renderKpis(precomputedMetrics) {
     setBadgeTip(tsbZone, 'Усталость', 'bg-rose-100 text-rose-800', 'Глубокий минус по TSB — накопилась значительная усталость, пора запланировать разгрузочные дни или отдых.');
   }
 
-  // Effort Price (sRPE / HR TRIMP)
   const efEl = document.getElementById('kpi-effort-ratio');
   const efBadge = document.getElementById('kpi-effort-badge');
-  const efDetail = document.getElementById('kpi-effort-detail');
   if (m.effortRatio !== null) {
     efEl.textContent = m.effortRatio.toFixed(2);
     const diffPct = m.effortBase > 0 ? ((m.effortRatio - m.effortBase) / m.effortBase) * 100 : 0;
-    if (efDetail) efDetail.textContent = `Норма: ${m.effortBase.toFixed(2)} (${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(0)}%)`;
     if (diffPct >= 20) {
       setBadgeTip(efBadge, 'Тяжелее нормы', 'bg-rose-100 text-rose-800', 'Отношение sRPE / HR TRIMP выше вашей нормы на 20%+ — при том же пульсе тренировка даётся заметно тяжелее, возможна скрытая усталость.');
     } else if (diffPct <= -15) {
@@ -1222,7 +1034,6 @@ function renderKpis(precomputedMetrics) {
   } else {
     efEl.textContent = '—';
     setBadgeTip(efBadge, 'Нет данных', 'bg-slate-100 text-slate-600', 'Нужны тренировки, где заполнены одновременно оценка RPE и пульс.');
-    if (efDetail) efDetail.textContent = 'Нужны тренировки с RPE и пульсом';
   }
 }
 
@@ -2433,37 +2244,4 @@ window.addEventListener('hashchange', () => {
   if (t === 'coach' && !(currentUser && currentUser.loggedIn && currentUser.role === 'coach')) return;
   if (t === 'profile' && !(currentUser && currentUser.loggedIn)) return;
   switchTab(t);
-});
-
-// Collapsible secondary charts on Load tab
-document.addEventListener('DOMContentLoaded', () => {
-  const bindChartCollapse = (btnId, bodyId, lblId, chevId, onExpand) => {
-    const btn = document.getElementById(btnId);
-    const body = document.getElementById(bodyId);
-    if (!btn || !body) return;
-    btn.addEventListener('click', () => {
-      const willOpen = body.classList.contains('hidden');
-      body.classList.toggle('hidden', !willOpen);
-      btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-      const lbl = document.getElementById(lblId);
-      if (lbl) lbl.textContent = willOpen ? 'Скрыть' : 'Показать';
-      const chev = document.getElementById(chevId);
-      if (chev) chev.style.transform = willOpen ? 'rotate(180deg)' : '';
-      if (willOpen && typeof onExpand === 'function') {
-        requestAnimationFrame(onExpand);
-      }
-    });
-  };
-  bindChartCollapse('btn-toggle-compare-chart', 'compare-chart-body', 'compare-chart-toggle-lbl', 'compare-chart-chevron', () => {
-    renderLoadComparisonChart();
-  });
-  bindChartCollapse('btn-toggle-weekly-chart', 'weekly-chart-body', 'weekly-chart-toggle-lbl', 'weekly-chart-chevron', () => {
-    renderWeeklyChart();
-  });
-  bindChartCollapse('btn-toggle-response-chart', 'response-chart-body', 'response-chart-toggle-lbl', 'response-chart-chevron', () => {
-    renderLoadResponseChart();
-  });
-  bindChartCollapse('btn-toggle-wload-chart', 'wload-chart-body', 'wload-chart-toggle-lbl', 'wload-chart-chevron', () => {
-    renderWeightLoadChart();
-  });
 });

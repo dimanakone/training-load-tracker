@@ -321,7 +321,6 @@
           </div>
           <div id="load-thiswk-time-goal-wrap" class="hidden pt-0.5">
             <div class="h-1.5 w-full rounded-full bg-slate-200/80 overflow-hidden"><div id="load-thiswk-time-goal-bar" class="h-full rounded-full bg-emerald-500 transition-all" style="width:0%"></div></div>
-            <div id="load-thiswk-time-goal-lbl" class="hidden"></div>
           </div>
         </div>
 
@@ -338,7 +337,6 @@
           </div>
           <div id="load-thiswk-dist-goal-wrap" class="hidden pt-0.5">
             <div class="h-1.5 w-full rounded-full bg-slate-200/80 overflow-hidden"><div id="load-thiswk-dist-goal-bar" class="h-full rounded-full bg-emerald-500 transition-all" style="width:0%"></div></div>
-            <div id="load-thiswk-dist-goal-lbl" class="hidden"></div>
           </div>
         </div>
 
@@ -352,7 +350,6 @@
           </div>
           <div id="load-thiswk-load-bar-wrap" class="hidden pt-0.5">
             <div class="h-1.5 w-full rounded-full bg-slate-200/80 overflow-hidden"><div id="load-thiswk-load-bar" class="h-full rounded-full bg-emerald-500 transition-all" style="width:0%"></div></div>
-            <div id="load-thiswk-load-prev" class="hidden"></div>
           </div>
         </div>
 
@@ -366,7 +363,6 @@
           </div>
           <div id="load-thiswk-trimp-bar-wrap" class="hidden pt-0.5">
             <div class="h-1.5 w-full rounded-full bg-slate-200/80 overflow-hidden"><div id="load-thiswk-trimp-bar" class="h-full rounded-full bg-sky-500 transition-all" style="width:0%"></div></div>
-            <div id="load-thiswk-trimp-prev" class="hidden"></div>
           </div>
         </div>
       </div>
@@ -424,34 +420,34 @@
         <h3 class="text-sm font-semibold text-slate-900">Форма и контроль риска</h3>
       </div>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-        <div class="bg-slate-50/80 rounded-xl border border-slate-200/80 p-3 sm:p-3.5 flex flex-col justify-between gap-2 min-w-0">
-          <div class="text-[11px] sm:text-xs text-slate-500 leading-tight">Темп роста нагрузки<button type="button" data-tip="Показывает, насколько резко выросла нагрузка за последнюю неделю по сравнению со средним уровнем за 4 недели (ACWR). Оптимальный коридор — 0.8–1.3: плавный прогресс без лишнего риска перегрузки и травм." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle ml-1 -mt-0.5 w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></div>
-          <div class="flex items-center justify-between gap-1.5 flex-wrap">
-            <span id="kpi-acwr" class="text-lg sm:text-2xl font-bold text-slate-900 leading-tight shrink-0">—</span>
+        <div class="bg-slate-50/80 rounded-xl border border-slate-200/80 p-2.5 sm:p-3.5 flex flex-col justify-between gap-2 min-w-0">
+          <div class="text-[11px] sm:text-xs text-slate-500 leading-tight">Темп роста <span class="whitespace-nowrap">нагрузки<button type="button" data-tip="Показывает, насколько резко выросла нагрузка за последнюю неделю по сравнению со средним уровнем за 4 недели (ACWR). Оптимальный коридор — 0.8–1.3: плавный прогресс без лишнего риска перегрузки и травм." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle ml-1 -mt-0.5 w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></span></div>
+          <div class="flex items-center justify-between gap-1 flex-wrap">
+            <span id="kpi-acwr" class="text-base sm:text-2xl font-bold text-slate-900 leading-tight shrink-0">—</span>
             <span id="kpi-acwr-zone" class="text-[10px] sm:text-xs font-medium px-1.5 sm:px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">Нет данных</span>
           </div>
         </div>
 
-        <div class="bg-slate-50/80 rounded-xl border border-slate-200/80 p-3 sm:p-3.5 flex flex-col justify-between gap-2 min-w-0">
-          <div class="text-[11px] sm:text-xs text-slate-500 leading-tight">Свежесть и форма<button type="button" data-tip="Баланс между накопленной физической формой (за 6 недель) и свежей усталостью (за последнюю неделю). Плюс — вы свежи и готовы к старту; умеренный минус — рабочий набор формы; глубокий минус — пора добавить отдых." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle ml-1 -mt-0.5 w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></div>
-          <div class="flex items-center justify-between gap-1.5 flex-wrap">
-            <span id="kpi-tsb" class="text-lg sm:text-2xl font-bold text-slate-900 leading-tight shrink-0">—</span>
+        <div class="bg-slate-50/80 rounded-xl border border-slate-200/80 p-2.5 sm:p-3.5 flex flex-col justify-between gap-2 min-w-0">
+          <div class="text-[11px] sm:text-xs text-slate-500 leading-tight">Свежесть и <span class="whitespace-nowrap">форма<button type="button" data-tip="Баланс между накопленной физической формой (за 6 недель) и свежей усталостью (за последнюю неделю). Плюс — вы свежи и готовы к старту; умеренный минус — рабочий набор формы; глубокий минус — пора добавить отдых." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle ml-1 -mt-0.5 w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></span></div>
+          <div class="flex items-center justify-between gap-1 flex-wrap">
+            <span id="kpi-tsb" class="text-base sm:text-2xl font-bold text-slate-900 leading-tight shrink-0">—</span>
             <span id="kpi-tsb-zone" class="text-[10px] sm:text-xs font-medium px-1.5 sm:px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">Нет данных</span>
           </div>
         </div>
 
-        <div class="bg-slate-50/80 rounded-xl border border-slate-200/80 p-3 sm:p-3.5 flex flex-col justify-between gap-2 min-w-0">
-          <div class="text-[11px] sm:text-xs text-slate-500 leading-tight">Чередование нагрузки<button type="button" data-tip="Показывает, достаточно ли вы чередуете тяжёлые дни с лёгкими и отдыхом (норма ниже 2.0). Помогает вовремя вставить разгрузочный день." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle ml-1 -mt-0.5 w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></div>
-          <div class="flex items-center justify-between gap-1.5 flex-wrap">
-            <span id="kpi-monotony" class="text-lg sm:text-2xl font-bold text-slate-900 leading-tight shrink-0">—</span>
+        <div class="bg-slate-50/80 rounded-xl border border-slate-200/80 p-2.5 sm:p-3.5 flex flex-col justify-between gap-2 min-w-0">
+          <div class="text-[11px] sm:text-xs text-slate-500 leading-tight">Чередование <span class="whitespace-nowrap">нагрузки<button type="button" data-tip="Показывает, достаточно ли вы чередуете тяжёлые дни с лёгкими и отдыхом (норма ниже 2.0). Помогает вовремя вставить разгрузочный день." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle ml-1 -mt-0.5 w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></span></div>
+          <div class="flex items-center justify-between gap-1 flex-wrap">
+            <span id="kpi-monotony" class="text-base sm:text-2xl font-bold text-slate-900 leading-tight shrink-0">—</span>
             <span id="kpi-monotony-zone" class="text-[10px] sm:text-xs font-medium px-1.5 sm:px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">Норма &lt; 2.0</span>
           </div>
         </div>
 
-        <div class="bg-slate-50/80 rounded-xl border border-slate-200/80 p-3 sm:p-3.5 flex flex-col justify-between gap-2 min-w-0">
-          <div class="text-[11px] sm:text-xs text-slate-500 leading-tight">Цена усилия<button type="button" data-tip="Сравнивает, насколько тяжело тренировка ощущалась субъективно (sRPE), с реальной работой сердца по пульсу (HR TRIMP). Если при том же пульсе тренировки стали казаться заметно тяжелее (+20% и выше), это ранний признак скрытого утомления." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle ml-1 -mt-0.5 w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></div>
-          <div class="flex items-center justify-between gap-1.5 flex-wrap">
-            <span id="kpi-effort-ratio" class="text-lg sm:text-2xl font-bold text-slate-900 leading-tight shrink-0">—</span>
+        <div class="bg-slate-50/80 rounded-xl border border-slate-200/80 p-2.5 sm:p-3.5 flex flex-col justify-between gap-2 min-w-0">
+          <div class="text-[11px] sm:text-xs text-slate-500 leading-tight">Цена <span class="whitespace-nowrap">усилия<button type="button" data-tip="Сравнивает, насколько тяжело тренировка ощущалась субъективно (sRPE), с реальной работой сердца по пульсу (HR TRIMP). Если при том же пульсе тренировки стали казаться заметно тяжелее (+20% и выше), это ранний признак скрытого утомления." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle ml-1 -mt-0.5 w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></span></div>
+          <div class="flex items-center justify-between gap-1 flex-wrap">
+            <span id="kpi-effort-ratio" class="text-base sm:text-2xl font-bold text-slate-900 leading-tight shrink-0">—</span>
             <span id="kpi-effort-badge" class="text-[10px] sm:text-xs font-medium px-1.5 sm:px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">Нет данных</span>
           </div>
         </div>

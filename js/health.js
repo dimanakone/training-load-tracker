@@ -956,26 +956,24 @@ function computeWeightTrendStatus(sortedAsc) {
 
 function updateWeightStatusBadges(sortedAsc) {
   const st = computeWeightTrendStatus(sortedAsc);
-  ['weight-status-badge', 'weight-load-status-badge'].forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.textContent = st.weight.label;
-    el.removeAttribute('title');
-    el.setAttribute('data-tip', st.weight.tip);
-    el.className = `tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${st.weight.cls}`;
-  });
-  ['weight-fat-status-badge', 'weight-load-fat-badge'].forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
+  const wBadge = document.getElementById('weight-status-badge');
+  if (wBadge) {
+    wBadge.textContent = st.weight.label;
+    wBadge.removeAttribute('title');
+    wBadge.setAttribute('data-tip', st.weight.tip);
+    wBadge.className = `tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap ${st.weight.cls}`;
+  }
+  const fBadge = document.getElementById('weight-fat-status-badge');
+  if (fBadge) {
     if (st.fat) {
-      el.textContent = st.fat.label;
-      el.removeAttribute('title');
-      el.setAttribute('data-tip', st.fat.tip);
-      el.className = `tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${st.fat.cls}`;
+      fBadge.textContent = st.fat.label;
+      fBadge.removeAttribute('title');
+      fBadge.setAttribute('data-tip', st.fat.tip);
+      fBadge.className = `tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap ${st.fat.cls}`;
     } else {
-      el.classList.add('hidden');
+      fBadge.classList.add('hidden');
     }
-  });
+  }
 }
 
 function upsertWeightLog(entry) {

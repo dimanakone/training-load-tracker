@@ -63,30 +63,6 @@ const SyncAdapter = {
       renderAll();
     }
     return { added, skipped };
-  },
-  mergeWellness({ hrv = [], weight = [] } = {}) {
-    let updated = 0;
-    hrv.forEach(entry => {
-      if (entry && entry.date && (entry.rmssd || entry.hrRest)) {
-        hrvLogs = hrvLogs.filter(h => h.date !== entry.date);
-        hrvLogs.push(entry);
-        updated++;
-      }
-    });
-    weight.forEach(entry => {
-      if (entry && entry.date && entry.weight) {
-        weightLogs = weightLogs.filter(w => w.date !== entry.date);
-        weightLogs.push(entry);
-        updated++;
-      }
-    });
-    if (updated > 0) {
-      hrvLogs.sort((a, b) => a.date.localeCompare(b.date));
-      weightLogs.sort((a, b) => a.date.localeCompare(b.date));
-      saveState();
-      renderAll();
-    }
-    return { updated };
   }
 };
 window.TrainingTrackerSync = SyncAdapter;
