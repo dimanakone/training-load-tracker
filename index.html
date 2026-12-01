@@ -188,7 +188,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
           <!-- Morning Check-in Card -->
           <div id="recovery-pending-card" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3.5">
-            <div class="space-y-3">
+            <div class="space-y-3 sm:space-y-1.5">
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2 min-w-0">
@@ -198,18 +198,22 @@
                     <h2 class="text-base font-semibold text-slate-900 truncate">Утренний чек-ин</h2>
                   </div>
                   <div class="flex items-center gap-2 shrink-0">
-                    <span id="recovery-pending-badge" class="hidden px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap shrink-0">Готово</span>
+                    <span id="recovery-pending-badge" class="hidden"></span>
+                    <button id="btn-open-checkin" type="button" class="btn-open-checkin-trigger hidden sm:inline-flex items-center justify-center gap-1.5 px-3 py-1 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition whitespace-nowrap shrink-0">
+                      <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+                      <span class="btn-open-checkin-lbl">Пройти чек-ин</span>
+                    </button>
                     <button id="home-health-link" type="button" data-goto-tab="recovery" class="home-health-link-sync home-link-emerald hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-600/20 transition whitespace-nowrap shrink-0">
-                    <span>Здоровье</span>
-                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-                  </button>
+                      <span>Здоровье</span>
+                      <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                    </button>
                   </div>
                 </div>
                 <p id="recovery-pending-subtitle" class="text-xs text-slate-500 leading-snug">Заполните утренние показатели, чтобы обновить статус готовности к тренировке</p>
               </div>
-              <button id="btn-open-checkin" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition whitespace-nowrap">
+              <button id="btn-open-checkin-mobile" type="button" class="btn-open-checkin-trigger sm:hidden w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition whitespace-nowrap">
                 <i data-lucide="sun" class="w-3.5 h-3.5"></i>
-                <span id="btn-open-checkin-lbl">Пройти чек-ин</span>
+                <span class="btn-open-checkin-lbl">Пройти чек-ин</span>
               </button>
             </div>
             <div id="recovery-pending-items" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
@@ -221,27 +225,25 @@
 
           <!-- Pending RPE Compact Card -->
           <div id="home-rpe-card" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3.5">
-            <div class="space-y-3">
-              <div class="space-y-1.5">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <div id="home-rpe-icon" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                      <i data-lucide="clipboard-check" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-                    </div>
-                    <h2 class="text-base font-semibold text-slate-900 leading-tight truncate">Оценка тренировок</h2>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div id="home-rpe-icon" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                    <i data-lucide="clipboard-check" class="w-4 h-4 sm:w-5 sm:h-5"></i>
                   </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    <span id="home-rpe-badge" class="hidden px-2.5 py-0.5 text-xs font-semibold rounded-full bg-rose-600 text-white whitespace-nowrap shrink-0">0</span>
-                    <button id="home-rpe-link" type="button" data-goto-tab="workouts" class="home-rpe-link-sync home-link-emerald hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-600/20 transition whitespace-nowrap shrink-0">
+                  <h2 class="text-base font-semibold text-slate-900 leading-tight truncate">Оценка тренировок</h2>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span id="home-rpe-badge" class="hidden px-2.5 py-0.5 text-xs font-semibold rounded-full bg-rose-600 text-white whitespace-nowrap shrink-0">0</span>
+                  <button id="home-rpe-link" type="button" data-goto-tab="workouts" class="home-rpe-link-sync home-link-emerald hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-600/20 transition whitespace-nowrap shrink-0">
                     <span>Тренировки</span>
                     <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                   </button>
-                  </div>
                 </div>
-                <p id="home-rpe-subtitle" class="text-xs text-slate-500 leading-snug">Все тренировки оценены — показатели нагрузки актуальны</p>
               </div>
-              <div id="home-rpe-list" class="space-y-2"></div>
+              <p id="home-rpe-subtitle" class="text-xs text-slate-500 leading-snug">Все тренировки оценены — показатели нагрузки актуальны</p>
             </div>
+            <div id="home-rpe-list" class="space-y-2"></div>
             <button type="button" data-goto-tab="workouts" data-mobile-nav-btn="1" class="home-rpe-link-sync home-link-emerald sm:hidden w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-600/20 transition whitespace-nowrap">
               <span>Тренировки</span>
               <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
@@ -525,8 +527,12 @@
               <i id="compare-chart-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200"></i>
             </button>
           </div>
-          <div id="compare-chart-body" class="hidden relative h-72 mt-3">
-            <canvas id="chart-trimp-compare"></canvas>
+          <div id="compare-chart-body" class="hidden mt-3">
+            <div class="flex flex-col gap-3 lg:h-[336px]">
+              <div class="relative h-64 sm:h-72 lg:h-auto lg:flex-1 lg:min-h-0">
+                <canvas id="chart-trimp-compare"></canvas>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -539,21 +545,23 @@
               <i id="weekly-chart-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200"></i>
             </button>
           </div>
-          <div id="weekly-chart-body" class="hidden space-y-3 mt-3">
-            <div class="flex flex-wrap items-center justify-between gap-1.5">
-              <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] font-medium">
-                <button type="button" data-wk-mode="time" class="wk-mode-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">Время</button>
-                <button type="button" data-wk-mode="dist" class="wk-mode-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">Объём</button>
-                <button type="button" data-wk-mode="srpe" class="wk-mode-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">sRPE</button>
-                <button type="button" data-wk-mode="trimp" class="wk-mode-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">HR TRIMP</button>
+          <div id="weekly-chart-body" class="hidden mt-3">
+            <div class="flex flex-col gap-3 lg:h-[336px]">
+              <div class="flex flex-wrap items-center justify-between gap-1.5 shrink-0">
+                <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] font-medium">
+                  <button type="button" data-wk-mode="time" class="wk-mode-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">Время</button>
+                  <button type="button" data-wk-mode="dist" class="wk-mode-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">Объём</button>
+                  <button type="button" data-wk-mode="srpe" class="wk-mode-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">sRPE</button>
+                  <button type="button" data-wk-mode="trimp" class="wk-mode-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">HR TRIMP</button>
+                </div>
+                <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] font-medium">
+                  <button type="button" data-wk-count="4" class="wk-count-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">4 нед.</button>
+                  <button type="button" data-wk-count="8" class="wk-count-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">8 нед.</button>
+                </div>
               </div>
-              <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] font-medium">
-                <button type="button" data-wk-count="4" class="wk-count-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">4 нед.</button>
-                <button type="button" data-wk-count="8" class="wk-count-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">8 нед.</button>
+              <div class="relative h-64 sm:h-72 lg:h-auto lg:flex-1 lg:min-h-0">
+                <canvas id="chart-weekly-load"></canvas>
               </div>
-            </div>
-            <div class="relative h-72">
-              <canvas id="chart-weekly-load"></canvas>
             </div>
           </div>
         </div>
@@ -567,21 +575,23 @@
               <i id="response-chart-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200"></i>
             </button>
           </div>
-          <div id="response-chart-body" class="hidden space-y-3 mt-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] sm:text-xs font-medium">
-                <button type="button" data-resp-load="dist" class="resp-load-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">Объём</button>
-                <button type="button" data-resp-load="time" class="resp-load-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">Время</button>
-                <button type="button" data-resp-load="srpe" class="resp-load-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">sRPE</button>
-                <button type="button" data-resp-load="trimp" class="resp-load-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">HR TRIMP</button>
+          <div id="response-chart-body" class="hidden mt-3">
+            <div class="flex flex-col gap-3 lg:h-[336px]">
+              <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] sm:text-xs font-medium">
+                  <button type="button" data-resp-load="dist" class="resp-load-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">Объём</button>
+                  <button type="button" data-resp-load="time" class="resp-load-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">Время</button>
+                  <button type="button" data-resp-load="srpe" class="resp-load-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">sRPE</button>
+                  <button type="button" data-resp-load="trimp" class="resp-load-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">HR TRIMP</button>
+                </div>
+                <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] sm:text-xs font-medium">
+                  <button type="button" data-resp-days="14" class="resp-days-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">14 дн.</button>
+                  <button type="button" data-resp-days="28" class="resp-days-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">28 дн.</button>
+                </div>
               </div>
-              <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] sm:text-xs font-medium">
-                <button type="button" data-resp-days="14" class="resp-days-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">14 дн.</button>
-                <button type="button" data-resp-days="28" class="resp-days-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">28 дн.</button>
+              <div class="relative h-64 sm:h-72 lg:h-auto lg:flex-1 lg:min-h-0">
+                <canvas id="chart-load-response"></canvas>
               </div>
-            </div>
-            <div class="relative h-72">
-              <canvas id="chart-load-response"></canvas>
             </div>
           </div>
         </div>
@@ -595,15 +605,17 @@
               <i id="wload-chart-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200"></i>
             </button>
           </div>
-          <div id="wload-chart-body" class="hidden space-y-3 mt-3">
-            <div class="flex justify-end">
-              <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] font-medium shrink-0">
-                <button type="button" data-wload-days="14" class="wload-days-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">14 дн.</button>
-                <button type="button" data-wload-days="30" class="wload-days-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">30 дн.</button>
+          <div id="wload-chart-body" class="hidden mt-3">
+            <div class="flex flex-col gap-3 lg:h-[336px]">
+              <div class="flex justify-end shrink-0">
+                <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] font-medium shrink-0">
+                  <button type="button" data-wload-days="14" class="wload-days-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">14 дн.</button>
+                  <button type="button" data-wload-days="30" class="wload-days-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">30 дн.</button>
+                </div>
               </div>
-            </div>
-            <div class="relative h-56">
-              <canvas id="chart-weight-load"></canvas>
+              <div class="relative h-64 sm:h-72 lg:h-auto lg:flex-1 lg:min-h-0">
+                <canvas id="chart-weight-load"></canvas>
+              </div>
             </div>
           </div>
         </div>
@@ -622,7 +634,7 @@
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2 flex-wrap">
               <h2 id="rpe-pending-title" class="text-base font-semibold text-slate-900">Ожидают оценки RPE</h2>
-              <span id="pending-badge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap shrink-0">Готово</span>
+              <span id="pending-badge" class="hidden px-2.5 py-0.5 text-xs font-bold rounded-full bg-rose-600 text-white whitespace-nowrap shrink-0"></span>
             </div>
             <p id="rpe-pending-subtitle" class="text-xs text-slate-500 mt-0.5 leading-snug">Все тренировки оценены — показатели нагрузки sRPE и готовности актуальны.</p>
           </div>
@@ -728,7 +740,7 @@
           <div class="min-w-0 flex-1 space-y-1">
             <div class="flex items-start justify-between gap-2">
               <h2 id="recovery-tab-alert-title" class="text-[15px] sm:text-base font-semibold text-slate-900 leading-snug">Утренний чек-ин заполнен</h2>
-              <span id="recovery-tab-alert-badge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap shrink-0">Готово</span>
+              <span id="recovery-tab-alert-badge" class="hidden px-2.5 py-0.5 text-xs font-bold rounded-full bg-rose-600 text-white whitespace-nowrap shrink-0"></span>
             </div>
             <p id="recovery-tab-alert-text" class="text-xs text-slate-500 leading-snug">Все утренние показатели за сегодня внесены — статус готовности актуален.</p>
           </div>

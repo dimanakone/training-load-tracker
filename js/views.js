@@ -412,8 +412,8 @@ function updateCheckinReminderDot() {
       if (recTabAlertIcon) recTabAlertIcon.className = 'w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0';
       if (recTabAlertTitle) recTabAlertTitle.textContent = 'Утренний чек-ин заполнен';
       if (recTabAlertBadge) {
-        recTabAlertBadge.textContent = 'Готово';
-        recTabAlertBadge.className = 'px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap shrink-0';
+        recTabAlertBadge.textContent = '';
+        recTabAlertBadge.className = 'hidden';
       }
       if (recTabAlertText) recTabAlertText.textContent = 'Все утренние показатели за сегодня внесены — статус готовности актуален.';
     } else {
@@ -435,17 +435,20 @@ function updateCheckinReminderDot() {
   if (!list) return;
 
   const pendingCard = document.getElementById('recovery-pending-card');
-  const openCiBtn = document.getElementById('btn-open-checkin');
+  const openCiBtnDesk = document.getElementById('btn-open-checkin');
+  const openCiBtnMob = document.getElementById('btn-open-checkin-mobile');
+  const ciLblEls = document.querySelectorAll('.btn-open-checkin-lbl');
   if (missingCount === 0) {
     if (pendingCard) pendingCard.className = 'bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3.5 transition';
     if (badge) {
-      badge.textContent = 'Готово';
-      badge.className = 'px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap shrink-0';
+      badge.textContent = '';
+      badge.className = 'hidden';
     }
     if (sub) sub.textContent = 'Все утренние показатели за сегодня внесены — статус готовности актуален.';
-    if (iconBox) iconBox.className = 'w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5';
-    if (openCiBtn) openCiBtn.className = 'w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition whitespace-nowrap shrink-0';
-    if (btnLbl) btnLbl.textContent = 'Обновить';
+    if (iconBox) iconBox.className = 'w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0';
+    if (openCiBtnDesk) openCiBtnDesk.className = 'btn-open-checkin-trigger hidden sm:inline-flex items-center justify-center gap-1.5 px-3 py-1 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition whitespace-nowrap shrink-0';
+    if (openCiBtnMob) openCiBtnMob.className = 'btn-open-checkin-trigger sm:hidden w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition whitespace-nowrap';
+    ciLblEls.forEach(el => { el.textContent = 'Обновить'; });
   } else {
     if (pendingCard) pendingCard.className = 'bg-rose-50/60 rounded-2xl border-2 border-rose-300 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3.5 transition';
     if (badge) {
@@ -453,9 +456,10 @@ function updateCheckinReminderDot() {
       badge.className = 'hidden';
     }
     if (sub) sub.textContent = 'Не хватает данных за сегодня — заполните утренний чек-ин для точной оценки готовности.';
-    if (iconBox) iconBox.className = 'w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 mt-0.5';
-    if (openCiBtn) openCiBtn.className = 'w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition whitespace-nowrap shrink-0';
-    if (btnLbl) btnLbl.textContent = 'Пройти чек-ин';
+    if (iconBox) iconBox.className = 'w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0';
+    if (openCiBtnDesk) openCiBtnDesk.className = 'btn-open-checkin-trigger hidden sm:inline-flex items-center justify-center gap-1.5 px-3 py-1 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition whitespace-nowrap shrink-0';
+    if (openCiBtnMob) openCiBtnMob.className = 'btn-open-checkin-trigger sm:hidden w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition whitespace-nowrap';
+    ciLblEls.forEach(el => { el.textContent = 'Пройти чек-ин'; });
   }
 
   const hrvCardHtml = hrvPaused
@@ -695,11 +699,11 @@ function renderHome() {
           ? 'home-rpe-link-sync home-link-emerald sm:hidden w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-600/20 transition whitespace-nowrap'
           : 'home-rpe-link-sync home-link-emerald hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-600/20 transition whitespace-nowrap shrink-0';
       });
-      if (rpeIcon) rpeIcon.className = 'w-7 h-7 sm:w-9 sm:h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0';
-      rpeBadge.textContent = 'Готово';
-      rpeBadge.className = 'px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap shrink-0';
+      if (rpeIcon) rpeIcon.className = 'w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0';
+      rpeBadge.textContent = '';
+      rpeBadge.className = 'hidden';
       if (rpeSub) rpeSub.textContent = 'Все тренировки оценены — показатели нагрузки актуальны.';
-      rpeList.innerHTML = `<div class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 flex items-center gap-2"><span class="text-emerald-600 font-bold">✓</span><span>Неоценённых тренировок нет</span></div>`;
+      rpeList.innerHTML = `<div class="px-3.5 py-3 sm:min-h-[58px] rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 flex items-center gap-2"><span class="text-emerald-600 font-bold">✓</span><span>Неоценённых тренировок нет</span></div>`;
     } else {
       rpeCard.className = 'bg-rose-50/60 rounded-2xl border-2 border-rose-300 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3.5 transition';
       document.querySelectorAll('.home-rpe-link-sync').forEach(rpeLink => {
@@ -794,10 +798,13 @@ function renderPendingRpe() {
   }
   const pbEl = document.getElementById('pending-badge');
   if (pbEl) {
-    pbEl.textContent = pending.length > 0 ? `Осталось: ${pending.length}` : 'Готово';
-    pbEl.className = pending.length > 0
-      ? 'px-2.5 py-0.5 text-xs font-bold rounded-full bg-rose-600 text-white whitespace-nowrap shrink-0'
-      : 'px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap shrink-0';
+    if (pending.length > 0) {
+      pbEl.textContent = `Осталось: ${pending.length}`;
+      pbEl.className = 'px-2.5 py-0.5 text-xs font-bold rounded-full bg-rose-600 text-white whitespace-nowrap shrink-0';
+    } else {
+      pbEl.textContent = '';
+      pbEl.className = 'hidden';
+    }
   }
   ['tab-pending-badge', 'bottom-pending-badge'].forEach(bid => {
     const el = document.getElementById(bid);
