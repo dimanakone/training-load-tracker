@@ -35,7 +35,11 @@ function openRpeModal(workoutId, options = {}) {
   isNewRpeWorkout = Boolean(options && options.isNew);
   const rpeTitleEl = document.getElementById('rpe-modal-title');
   const rpeCancelBtn = document.getElementById('btn-cancel-rpe');
-  if (rpeTitleEl) rpeTitleEl.textContent = isNewRpeWorkout ? 'Тренировка добавлена — оцените RPE' : 'Редактирование тренировки и RPE';
+  if (rpeTitleEl) {
+    rpeTitleEl.innerHTML = isNewRpeWorkout
+      ? 'Тренировка добавлена<span class="hidden sm:inline"> — оцените RPE</span><br class="sm:hidden" /><span class="sm:hidden">Оцените RPE</span>'
+      : 'Редактирование тренировки <span class="whitespace-nowrap">и RPE</span>';
+  }
   if (rpeCancelBtn) rpeCancelBtn.textContent = isNewRpeWorkout ? 'Оценить позже' : 'Отмена';
   selectedRpeValue = (w.rpe !== null && w.rpe !== undefined && !isNaN(w.rpe)) ? Math.round(w.rpe) : null;
 
