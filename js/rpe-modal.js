@@ -461,6 +461,32 @@ function updateRpePreviewSummary(w) {
     }
   }
 
+  const statusBadge = document.getElementById('rpe-modal-status-badge');
+  if (statusBadge) {
+    statusBadge.classList.remove('hidden');
+    if (rpeModalMode === 'segments' && draftSegments.length > 0) {
+      const ratedCount = draftSegments.filter(s => s.rpe !== null && s.rpe !== undefined && !isNaN(s.rpe)).length;
+      const totalCount = draftSegments.length;
+      if (ratedCount === 0) {
+        statusBadge.textContent = 'Ожидает оценки';
+        statusBadge.className = 'inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-full whitespace-nowrap shrink-0 bg-amber-100 text-amber-800';
+      } else if (ratedCount < totalCount) {
+        statusBadge.textContent = `Отсечки: ${ratedCount}/${totalCount}`;
+        statusBadge.className = 'inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-full whitespace-nowrap shrink-0 bg-amber-100 text-amber-800';
+      } else {
+        const effVal = durRated > 0 ? (sum / durRated).toFixed(1) : '';
+        statusBadge.textContent = effVal ? `✓ Оценена · ${effVal}` : '✓ Оценена';
+        statusBadge.className = 'inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-full whitespace-nowrap shrink-0 bg-emerald-100 text-emerald-800';
+      }
+    } else if (selectedRpeValue !== null && selectedRpeValue !== undefined && !isNaN(selectedRpeValue)) {
+      statusBadge.textContent = `✓ Оценена · ${selectedRpeValue}`;
+      statusBadge.className = 'inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-full whitespace-nowrap shrink-0 bg-emerald-100 text-emerald-800';
+    } else {
+      statusBadge.textContent = 'Ожидает оценки';
+      statusBadge.className = 'inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-full whitespace-nowrap shrink-0 bg-amber-100 text-amber-800';
+    }
+  }
+
   const saveBtn = document.getElementById('btn-save-rpe');
   if (saveBtn) {
     if (!isNewRpeWorkout) {
