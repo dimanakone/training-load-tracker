@@ -776,9 +776,9 @@ function renderHome() {
     return h > 0 ? (r > 0 ? `${h} ч ${String(r).padStart(2, '0')} мин` : `${h} ч`) : `${r} мин`;
   };
   const formatWeekDeltaText = (pct) => {
-    if (pct > 0) return `На ${pct}% больше пр. нед.`;
-    if (pct < 0) return `На ${Math.abs(pct)}% меньше пр. нед.`;
-    return 'Как на пр. нед.';
+    if (pct > 0) return `+${pct}%`;
+    if (pct < 0) return `${pct}%`;
+    return '0%';
   };
   const setWeekDelta = (elIds, currVal, prevVal) => {
     elIds.forEach(elId => {
@@ -1149,7 +1149,7 @@ function renderKpis(precomputedMetrics) {
     if (!el) return;
     el.textContent = text;
     el.setAttribute('data-tip', tip);
-    el.className = `tip-trigger cursor-help text-xs font-medium px-2 py-0.5 rounded-full ${toneCls}`;
+    el.className = `tip-trigger cursor-help text-[10px] sm:text-xs font-medium px-1.5 sm:px-2 py-0.5 rounded-full whitespace-nowrap ${toneCls}`;
   };
 
   const acwrEl = document.getElementById('kpi-acwr');
@@ -1186,14 +1186,14 @@ function renderKpis(precomputedMetrics) {
       setBadgeTip(monoZoneEl, 'В норме', 'bg-emerald-100 text-emerald-800', 'Монотонность < 1.5 — тяжёлые, лёгкие дни и отдых хорошо чередуются.');
     }
   }
-  document.getElementById('kpi-strain').textContent = m.strain.toLocaleString('ru-RU');
+  const strainEl = document.getElementById('kpi-strain'); if (strainEl) strainEl.textContent = m.strain.toLocaleString('ru-RU');
 
   // TSB
   const tsbEl = document.getElementById('kpi-tsb');
   const tsbZone = document.getElementById('kpi-tsb-zone');
   const tsbDetail = document.getElementById('kpi-tsb-detail');
   tsbEl.textContent = (m.tsb > 0 ? '+' : '') + m.tsb;
-  tsbDetail.textContent = `CTL (42д): ${m.ctl} · ATL (7д): ${m.atl}`;
+  if (tsbDetail) tsbDetail.textContent = `CTL (42д): ${m.ctl} · ATL (7д): ${m.atl}`;
   if (m.tsb > 5) {
     setBadgeTip(tsbZone, 'Пик свежести', 'bg-emerald-100 text-emerald-800', 'TSB > +5 — усталость минимальна, вы свежи и готовы к старту, тесту или ключевой скоростной работе.');
   } else if (m.tsb >= -10) {
@@ -1211,7 +1211,7 @@ function renderKpis(precomputedMetrics) {
   if (m.effortRatio !== null) {
     efEl.textContent = m.effortRatio.toFixed(2);
     const diffPct = m.effortBase > 0 ? ((m.effortRatio - m.effortBase) / m.effortBase) * 100 : 0;
-    efDetail.textContent = `Норма: ${m.effortBase.toFixed(2)} (${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(0)}%)`;
+    if (efDetail) efDetail.textContent = `Норма: ${m.effortBase.toFixed(2)} (${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(0)}%)`;
     if (diffPct >= 20) {
       setBadgeTip(efBadge, 'Тяжелее нормы', 'bg-rose-100 text-rose-800', 'Отношение sRPE / HR TRIMP выше вашей нормы на 20%+ — при том же пульсе тренировка даётся заметно тяжелее, возможна скрытая усталость.');
     } else if (diffPct <= -15) {
@@ -1222,7 +1222,7 @@ function renderKpis(precomputedMetrics) {
   } else {
     efEl.textContent = '—';
     setBadgeTip(efBadge, 'Нет данных', 'bg-slate-100 text-slate-600', 'Нужны тренировки, где заполнены одновременно оценка RPE и пульс.');
-    efDetail.textContent = 'Нужны тренировки с RPE и пульсом';
+    if (efDetail) efDetail.textContent = 'Нужны тренировки с RPE и пульсом';
   }
 }
 
