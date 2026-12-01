@@ -460,21 +460,21 @@ function updateCheckinReminderDot() {
 
   const hrvCardHtml = hrvPaused
     ? (rhrTodayVal
-        ? `<div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
-            <div class="text-xs font-semibold text-emerald-900">✓ Утренний пульс покоя</div>
-            <div class="text-[11px] text-emerald-700 mt-0.5">${rhrTodayVal} уд/мин (режим без HRV)</div>
+        ? `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="text-xs font-semibold text-slate-800 flex items-center gap-1.5"><span class="text-emerald-600 font-bold">✓</span><span>Утренний пульс покоя</span></div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${rhrTodayVal} уд/мин (режим без HRV)</div>
           </div>`
         : `<div class="p-3 rounded-xl bg-white border border-rose-200">
             <div class="text-xs font-semibold text-slate-900">Утренний пульс покоя</div>
             <div class="text-[11px] text-rose-600 mt-0.5">Не заполнено</div>
           </div>`)
     : hrvToday
-      ? `<div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
-          <div class="text-xs font-semibold text-emerald-900">✓ Утренний HRV</div>
-          <div class="text-[11px] text-emerald-700 mt-0.5">${hrvToday.rmssd} мс${hrvToday.hrRest ? ` · ЧСС ${hrvToday.hrRest} уд/м` : ''}</div>
+      ? `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="text-xs font-semibold text-slate-800 flex items-center gap-1.5"><span class="text-emerald-600 font-bold">✓</span><span>Утренний HRV</span></div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${hrvToday.rmssd} мс${hrvToday.hrRest ? ` · ЧСС ${hrvToday.hrRest} уд/м` : ''}</div>
         </div>`
     : hrvSkippedToday
-      ? `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+      ? `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
           <div class="text-xs font-semibold text-slate-800">HRV пропущен сегодня</div>
           <div class="text-[11px] text-slate-500 mt-0.5">${rhrTodayVal ? `Утр. ЧСС: ${rhrTodayVal} уд/м · ` : ''}Оценка по Хуперу и нагрузке</div>
         </div>`
@@ -484,9 +484,9 @@ function updateCheckinReminderDot() {
         </div>`;
 
   const hpCardHtml = hooperToday
-    ? `<div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
-        <div class="text-xs font-semibold text-emerald-900">✓ Индекс Хупера</div>
-        <div class="text-[11px] text-emerald-700 mt-0.5">${hooperToday.total} / 28 (Сон ${hooperToday.sleep} · Уст. ${hooperToday.fatigue} · Стр. ${hooperToday.stress} · Мышцы ${hooperToday.soreness})</div>
+    ? `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+        <div class="text-xs font-semibold text-slate-800 flex items-center gap-1.5"><span class="text-emerald-600 font-bold">✓</span><span>Индекс Хупера</span></div>
+        <div class="text-[11px] text-slate-500 mt-0.5">${hooperToday.total} / 28 (Сон ${hooperToday.sleep} · Уст. ${hooperToday.fatigue} · Стр. ${hooperToday.stress} · Мышцы ${hooperToday.soreness})</div>
       </div>`
     : `<div class="p-3 rounded-xl bg-white border border-rose-200">
         <div class="text-xs font-semibold text-slate-900">Индекс Хупера</div>
@@ -2456,6 +2456,12 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   bindChartCollapse('btn-toggle-compare-chart', 'compare-chart-body', 'compare-chart-toggle-lbl', 'compare-chart-chevron', () => {
     renderLoadComparisonChart();
+  });
+  bindChartCollapse('btn-toggle-weekly-chart', 'weekly-chart-body', 'weekly-chart-toggle-lbl', 'weekly-chart-chevron', () => {
+    renderWeeklyChart();
+  });
+  bindChartCollapse('btn-toggle-response-chart', 'response-chart-body', 'response-chart-toggle-lbl', 'response-chart-chevron', () => {
+    renderLoadResponseChart();
   });
   bindChartCollapse('btn-toggle-wload-chart', 'wload-chart-body', 'wload-chart-toggle-lbl', 'wload-chart-chevron', () => {
     renderWeightLoadChart();

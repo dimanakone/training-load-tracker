@@ -615,67 +615,8 @@
         <div class="text-[11px] text-slate-500 pt-0.5">Нажмите на любой день для подробной сводки<span class="hidden sm:inline"> · Справа — сумма за неделю</span></div>
       </section>
 
-      <!-- Charts -->
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-        <div class="flex items-center justify-between gap-2">
-          <h3 class="text-sm font-semibold text-slate-900 inline-flex items-center gap-1.5">Субъективная vs пульсовая нагрузка <button type="button" data-tip="Сравнение двух оценок каждой тренировки: как тяжело она ощущалась (sRPE, с учётом отсечек) и сколько работы выполнило сердце по пульсу (HR TRIMP). Если субъективная нагрузка регулярно выше пульсовой, возможно, накопилась усталость." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></h3>
-          <button id="btn-toggle-compare-chart" type="button" aria-expanded="false" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition whitespace-nowrap shrink-0">
-            <span id="compare-chart-toggle-lbl">Показать</span>
-            <i id="compare-chart-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200"></i>
-          </button>
-        </div>
-        <div id="compare-chart-body" class="hidden relative h-72 mt-3">
-          <canvas id="chart-trimp-compare"></canvas>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h3 class="text-sm font-semibold text-slate-900 inline-flex items-center gap-1.5">Недельная динамика <button type="button" data-tip="Динамика за последние 4 или 8 недель: переключайте вкладки, чтобы отдельно оценить время тренировок (мин), объём (км), субъективную нагрузку (sRPE) или пульсовую нагрузку (HR TRIMP)." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></h3>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] font-medium">
-              <button type="button" data-wk-mode="time" class="wk-mode-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">Время</button>
-              <button type="button" data-wk-mode="dist" class="wk-mode-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">Объём</button>
-              <button type="button" data-wk-mode="srpe" class="wk-mode-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">sRPE</button>
-              <button type="button" data-wk-mode="trimp" class="wk-mode-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">HR TRIMP</button>
-            </div>
-            <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] font-medium">
-              <button type="button" data-wk-count="4" class="wk-count-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">4 нед.</button>
-              <button type="button" data-wk-count="8" class="wk-count-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">8 нед.</button>
-            </div>
-          </div>
-        </div>
-        <div class="relative h-72">
-          <canvas id="chart-weekly-load"></canvas>
-        </div>
-      </div>
-    </section>
-      <!-- Combined Chart: Load vs Response (sRPE + HRV / Hooper) -->
-      <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <h3 class="text-sm font-semibold text-slate-900 inline-flex items-center gap-1.5"><span id="load-resp-title">Нагрузка и отклик организма</span> <button id="load-resp-tip" type="button" data-tip="Столбцы показывают дневную нагрузку (sRPE), а линия — как организм отреагировал на следующее утро по вариабельности пульса (HRV) или самочувствию (индекс Хупера), с учётом тегов дня." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></h3>
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] sm:text-xs font-medium">
-              <button type="button" data-resp-load="dist" class="resp-load-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">Объём</button>
-              <button type="button" data-resp-load="time" class="resp-load-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">Время</button>
-              <button type="button" data-resp-load="srpe" class="resp-load-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">sRPE</button>
-              <button type="button" data-resp-load="trimp" class="resp-load-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">HR TRIMP</button>
-            </div>
-            <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] sm:text-xs font-medium">
-              <button type="button" data-resp-days="14" class="resp-days-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">14 дн.</button>
-              <button type="button" data-resp-days="28" class="resp-days-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">28 дн.</button>
-            </div>
-          </div>
-        </div>
-        <div class="relative h-72">
-          <canvas id="chart-load-response"></canvas>
-        </div>
-      </section>
-
-      <!-- Bottom 50/50 Row: HR Zones Distribution (Bar / Doughnut) + Weight vs Load -->
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-3.5">
+      <!-- HR Zones Distribution (Non-collapsible, right under 28-Day Calendar) -->
+      <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3.5">
         <div class="space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 flex-wrap">
@@ -694,7 +635,7 @@
             </div>
           </div>
 
-          <div id="zones-bar-view" class="flex flex-col justify-center gap-3.5 py-2 lg:h-52">
+          <div id="zones-bar-view" class="flex flex-col justify-center gap-3.5 py-2">
             <div id="zones-summary-bar" class="h-4 w-full rounded-full bg-slate-100 overflow-hidden flex"></div>
             <div id="zones-summary-legend" class="grid grid-cols-5 gap-1.5 text-center"></div>
           </div>
@@ -705,35 +646,108 @@
         </div>
 
         <div id="zones-summary-polar" class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100 text-xs text-slate-600"></div>
-      </div>
+      </section>
 
-      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-3">
-        <div class="flex items-start sm:items-center justify-between gap-2">
-          <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 min-w-0">
-            <h3 class="text-sm font-semibold text-slate-900 inline-flex items-center gap-1.5">Вес и нагрузка <button type="button" data-tip="Показывает динамику утреннего веса (и % жира) на фоне дневной тренировочной нагрузки sRPE. Статус оценивает недельную скорость изменения веса по 7-дневному среднему с учётом % жира." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></h3>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span id="weight-load-status-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">—</span>
-              <span id="weight-load-fat-badge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600"></span>
-            </div>
+      <!-- All Collapsible Charts (2x2 on desktop, stack on mobile) -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 items-start">
+        <!-- Chart 1: Субъективная vs пульсовая нагрузка -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-slate-900 inline-flex items-center gap-1.5 min-w-0">Субъективная vs пульсовая нагрузка <button type="button" data-tip="Сравнение двух оценок каждой тренировки: как тяжело она ощущалась (sRPE, с учётом отсечек) и сколько работы выполнило сердце по пульсу (HR TRIMP). Если субъективная нагрузка регулярно выше пульсовой, возможно, накопилась усталость." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></h3>
+            <button id="btn-toggle-compare-chart" type="button" aria-expanded="false" class="w-[96px] inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition whitespace-nowrap shrink-0">
+              <span id="compare-chart-toggle-lbl">Показать</span>
+              <i id="compare-chart-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200"></i>
+            </button>
           </div>
-          <button id="btn-toggle-wload-chart" type="button" aria-expanded="false" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition whitespace-nowrap shrink-0">
-            <span id="wload-chart-toggle-lbl">Показать</span>
-            <i id="wload-chart-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200"></i>
-          </button>
-        </div>
-        <div id="wload-chart-body" class="hidden space-y-3">
-          <div class="flex justify-end">
-            <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] font-medium shrink-0">
-              <button type="button" data-wload-days="14" class="wload-days-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">14 дн.</button>
-              <button type="button" data-wload-days="30" class="wload-days-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">30 дн.</button>
-            </div>
-          </div>
-          <div class="relative h-56">
-            <canvas id="chart-weight-load"></canvas>
+          <div id="compare-chart-body" class="hidden relative h-72 mt-3">
+            <canvas id="chart-trimp-compare"></canvas>
           </div>
         </div>
-      </div>
-    </section>
+
+        <!-- Chart 2: Недельная динамика -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-slate-900 inline-flex items-center gap-1.5 min-w-0">Недельная динамика <button type="button" data-tip="Динамика за последние 4 или 8 недель: переключайте вкладки, чтобы отдельно оценить время тренировок (мин), объём (км), субъективную нагрузку (sRPE) или пульсовую нагрузку (HR TRIMP)." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></h3>
+            <button id="btn-toggle-weekly-chart" type="button" aria-expanded="false" class="w-[96px] inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition whitespace-nowrap shrink-0">
+              <span id="weekly-chart-toggle-lbl">Показать</span>
+              <i id="weekly-chart-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200"></i>
+            </button>
+          </div>
+          <div id="weekly-chart-body" class="hidden space-y-3 mt-3">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] font-medium">
+                <button type="button" data-wk-mode="time" class="wk-mode-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">Время</button>
+                <button type="button" data-wk-mode="dist" class="wk-mode-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">Объём</button>
+                <button type="button" data-wk-mode="srpe" class="wk-mode-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">sRPE</button>
+                <button type="button" data-wk-mode="trimp" class="wk-mode-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">HR TRIMP</button>
+              </div>
+              <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] font-medium">
+                <button type="button" data-wk-count="4" class="wk-count-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">4 нед.</button>
+                <button type="button" data-wk-count="8" class="wk-count-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">8 нед.</button>
+              </div>
+            </div>
+            <div class="relative h-72">
+              <canvas id="chart-weekly-load"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart 3: Нагрузка и отклик организма -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-slate-900 inline-flex items-center gap-1.5 min-w-0"><span id="load-resp-title">Нагрузка и отклик организма</span> <button id="load-resp-tip" type="button" data-tip="Столбцы показывают дневную нагрузку (sRPE), а линия — как организм отреагировал на следующее утро по вариабельности пульса (HRV) или самочувствию (индекс Хупера), с учётом тегов дня." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></h3>
+            <button id="btn-toggle-response-chart" type="button" aria-expanded="false" class="w-[96px] inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition whitespace-nowrap shrink-0">
+              <span id="response-chart-toggle-lbl">Показать</span>
+              <i id="response-chart-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200"></i>
+            </button>
+          </div>
+          <div id="response-chart-body" class="hidden space-y-3 mt-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] sm:text-xs font-medium">
+                <button type="button" data-resp-load="dist" class="resp-load-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">Объём</button>
+                <button type="button" data-resp-load="time" class="resp-load-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">Время</button>
+                <button type="button" data-resp-load="srpe" class="resp-load-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">sRPE</button>
+                <button type="button" data-resp-load="trimp" class="resp-load-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">HR TRIMP</button>
+              </div>
+              <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] sm:text-xs font-medium">
+                <button type="button" data-resp-days="14" class="resp-days-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">14 дн.</button>
+                <button type="button" data-resp-days="28" class="resp-days-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">28 дн.</button>
+              </div>
+            </div>
+            <div class="relative h-72">
+              <canvas id="chart-load-response"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart 4: Вес и нагрузка -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-start sm:items-center justify-between gap-2">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 min-w-0">
+              <h3 class="text-sm font-semibold text-slate-900 inline-flex items-center gap-1.5">Вес и нагрузка <button type="button" data-tip="Показывает динамику утреннего веса (и % жира) на фоне дневной тренировочной нагрузки sRPE. Статус оценивает недельную скорость изменения веса по 7-дневному среднему с учётом % жира." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></h3>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span id="weight-load-status-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">—</span>
+                <span id="weight-load-fat-badge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600"></span>
+              </div>
+            </div>
+            <button id="btn-toggle-wload-chart" type="button" aria-expanded="false" class="w-[96px] inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition whitespace-nowrap shrink-0">
+              <span id="wload-chart-toggle-lbl">Показать</span>
+              <i id="wload-chart-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200"></i>
+            </button>
+          </div>
+          <div id="wload-chart-body" class="hidden space-y-3 mt-3">
+            <div class="flex justify-end">
+              <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] font-medium shrink-0">
+                <button type="button" data-wload-days="14" class="wload-days-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">14 дн.</button>
+                <button type="button" data-wload-days="30" class="wload-days-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">30 дн.</button>
+              </div>
+            </div>
+            <div class="relative h-56">
+              <canvas id="chart-weight-load"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
 
     <!-- TAB: WORKOUTS -->
@@ -1544,11 +1558,11 @@
     <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-xl overflow-hidden">
       <div class="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 flex items-start justify-between gap-3 shrink-0">
         <div class="min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <h3 id="rpe-modal-title" class="text-base sm:text-lg font-bold text-slate-900 leading-snug">Редактирование тренировки и RPE</h3>
-            <span id="rpe-modal-status-badge" class="hidden inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-full whitespace-nowrap shrink-0"></span>
-          </div>
-          <p id="rpe-workout-meta" class="text-xs text-slate-500 mt-0.5"></p>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">
+            <span id="rpe-modal-title">Редактирование тренировки и RPE</span>
+            <span id="rpe-modal-status-badge" class="hidden inline-flex items-center align-middle ml-1.5 -mt-0.5 px-2 py-0.5 text-[11px] font-semibold rounded-full whitespace-nowrap"></span>
+          </h3>
+          <p id="rpe-workout-meta" class="text-xs text-slate-500 mt-1"></p>
         </div>
         <button id="btn-close-rpe" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">
           <i data-lucide="x" class="w-5 h-5"></i>
