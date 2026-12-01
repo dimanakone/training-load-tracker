@@ -727,6 +727,23 @@ function renderHrvPanel(precomputedMetrics) {
   }
 }
 
+const BLE_STABILIZE_SEC = 15;
+const BLE_MEASURE_SEC = 60;
+
+function openBleModal() {
+  const modal = document.getElementById('modal-ble-hrv');
+  if (modal) {
+    modal.classList.remove('hidden');
+    updateBleTimerUI();
+    refreshIcons();
+  }
+}
+
+function closeBleModal() {
+  const modal = document.getElementById('modal-ble-hrv');
+  if (modal) modal.classList.add('hidden');
+}
+
 function stopBleSession() {
   if (bleTimerInterval) {
     clearInterval(bleTimerInterval);
@@ -736,7 +753,7 @@ function stopBleSession() {
   if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) {
     try { bleDevice.gatt.disconnect(); } catch (e) {}
   }
-  document.getElementById('ble-live-panel')?.classList.add('hidden');
+  closeBleModal();
 }
 
 function finishAndSaveBleReading() {
@@ -760,20 +777,29 @@ function updateBleTimerUI() {
   const badge = document.getElementById('ble-phase-badge');
   const status = document.getElementById('ble-status-text');
   const bar = document.getElementById('ble-progress-bar');
+  const rrCountEl = document.getElementById('ble-rr-count');
   if (!badge || !status || !bar) return;
   const hrStr = bleLastHr ? `ЧСС ${bleLastHr} уд/мин · ` : '';
+  if (rrCountEl) rrCountEl.textContent = `R-R интервалов: ${bleRrBuffer.length}`;
   if (blePhase === 'stabilize') {
     badge.textContent = `Стабилизация · ${bleSecondsLeft}с`;
-    badge.className = 'inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold mr-1.5';
+    badge.className = 'inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold';
     status.textContent = `${hrStr}успокойте дыхание, сидите спокойно…`;
-    bar.style.width = `${Math.round(((10 - bleSecondsLeft) / 10) * 100)}%`;
+    const pct = Math.min(100, Math.max(0, Math.round(((BLE_STABILIZE_SEC - bleSecondsLeft) / BLE_STABILIZE_SEC) * 100)));
+    bar.style.width = `${pct}%`;
     bar.className = 'h-full bg-amber-500 transition-all duration-300';
   } else if (blePhase === 'measure') {
     badge.textContent = `Замер HRV · ${bleSecondsLeft}с`;
-    badge.className = 'inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold mr-1.5';
-    status.textContent = `${hrStr}собрано ${bleRrBuffer.length} R-R интервалов`;
-    bar.style.width = `${Math.round(((60 - bleSecondsLeft) / 60) * 100)}%`;
+    badge.className = 'inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold';
+    status.textContent = `${hrStr}идёт запись R-R интервалов`;
+    const pct = Math.min(100, Math.max(0, Math.round(((BLE_MEASURE_SEC - bleSecondsLeft) / BLE_MEASURE_SEC) * 100)));
+    bar.style.width = `${pct}%`;
     bar.className = 'h-full bg-emerald-600 transition-all duration-300';
+  } else {
+    badge.textContent = `Стабилизация · ${BLE_STABILIZE_SEC}с`;
+    badge.className = 'inline-block px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold';
+    status.textContent = 'Подключение к датчику…';
+    bar.style.width = '0%';
   }
 }
 
@@ -792,24 +818,23 @@ async function connectHrSensorBle() {
     bleDevice.addEventListener('gattserverdisconnected', () => {
       if (bleTimerInterval) { clearInterval(bleTimerInterval); bleTimerInterval = null; }
       blePhase = 'idle';
-      document.getElementById('ble-live-panel')?.classList.add('hidden');
+      closeBleModal();
       showToast('Датчик ЧСС отключён', 'info');
     });
     const server = await bleDevice.gatt.connect();
     const service = await server.getPrimaryService('heart_rate');
     const char = await service.getCharacteristic('heart_rate_measurement');
-    document.getElementById('ble-live-panel').classList.remove('hidden');
 
-    // Start 10s stabilization -> 60s measurement countdown
+    // Start 15s stabilization -> 60s measurement countdown
     blePhase = 'stabilize';
-    bleSecondsLeft = 10;
-    updateBleTimerUI();
+    bleSecondsLeft = BLE_STABILIZE_SEC;
+    openBleModal();
     bleTimerInterval = setInterval(() => {
       bleSecondsLeft--;
       if (blePhase === 'stabilize' && bleSecondsLeft <= 0) {
         blePhase = 'measure';
         bleRrBuffer = [];
-        bleSecondsLeft = 60;
+        bleSecondsLeft = BLE_MEASURE_SEC;
         showToast('Стабилизация завершена — начался 60-секундный замер HRV', 'info');
       } else if (blePhase === 'measure' && bleSecondsLeft <= 0) {
         clearInterval(bleTimerInterval);

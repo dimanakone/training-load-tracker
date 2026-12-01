@@ -917,22 +917,7 @@
         </button>
       </div>
 
-      <!-- BLE Live Status (10s stabilization + 60s HRV timer) -->
-      <div id="ble-live-panel" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 space-y-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="text-xs text-indigo-900">
-            <span id="ble-phase-badge" class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold mr-1.5">Стабилизация · 10с</span>
-            <span id="ble-status-text">Сядьте спокойно и выровняйте дыхание…</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <button id="btn-ble-save" type="button" class="px-3 py-1 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">Сохранить замер</button>
-            <button id="btn-ble-stop" type="button" class="px-3 py-1 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg">Отключить</button>
-          </div>
-        </div>
-        <div class="w-full h-1.5 bg-indigo-200/70 rounded-full overflow-hidden">
-          <div id="ble-progress-bar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 0%"></div>
-        </div>
-      </div>
+
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
@@ -2335,6 +2320,37 @@
           <button type="submit" id="btn-submit-intervals-connect" class="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg">Подключить</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal: BLE Live HRV Measurement (15s stabilization + 60s measurement) -->
+  <div id="modal-ble-hrv" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">Замер HRV с датчика ЧСС</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Сядьте ровно, расслабьтесь и дышите спокойно</p>
+        </div>
+        <button id="btn-close-ble-modal" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span id="ble-phase-badge" class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Стабилизация · 15с</span>
+          <span id="ble-rr-count" class="text-[11px] font-medium text-indigo-900 tabular-nums">R-R интервалов: 0</span>
+        </div>
+        <p id="ble-status-text" class="text-xs text-indigo-950 font-medium">Успокойте дыхание, сидите спокойно…</p>
+        <div class="w-full h-2 bg-indigo-200/70 rounded-full overflow-hidden">
+          <div id="ble-progress-bar" class="h-full bg-amber-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button id="btn-ble-stop" type="button" class="px-3.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">Отключить</button>
+        <button id="btn-ble-save" type="button" class="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition">Сохранить замер</button>
+      </div>
     </div>
   </div>
 

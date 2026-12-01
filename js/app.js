@@ -10,6 +10,36 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
+  const bindChartCollapse = (btnId, bodyId, lblId, chevId, onExpand) => {
+    const btn = document.getElementById(btnId);
+    const body = document.getElementById(bodyId);
+    if (!btn || !body) return;
+    btn.addEventListener('click', () => {
+      const willOpen = body.classList.contains('hidden');
+      body.classList.toggle('hidden', !willOpen);
+      btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      const lbl = document.getElementById(lblId);
+      if (lbl) lbl.textContent = willOpen ? 'Скрыть' : 'Показать';
+      const chev = document.getElementById(chevId);
+      if (chev) chev.style.transform = willOpen ? 'rotate(180deg)' : '';
+      if (willOpen && typeof onExpand === 'function') {
+        requestAnimationFrame(onExpand);
+      }
+    });
+  };
+  bindChartCollapse('btn-toggle-compare-chart', 'compare-chart-body', 'compare-chart-toggle-lbl', 'compare-chart-chevron', () => {
+    renderLoadComparisonChart();
+  });
+  bindChartCollapse('btn-toggle-weekly-chart', 'weekly-chart-body', 'weekly-chart-toggle-lbl', 'weekly-chart-chevron', () => {
+    renderWeeklyChart();
+  });
+  bindChartCollapse('btn-toggle-response-chart', 'response-chart-body', 'response-chart-toggle-lbl', 'response-chart-chevron', () => {
+    renderLoadResponseChart();
+  });
+  bindChartCollapse('btn-toggle-wload-chart', 'wload-chart-body', 'wload-chart-toggle-lbl', 'wload-chart-chevron', () => {
+    renderWeightLoadChart();
+  });
+
   // RPE Modal Mode Tabs & Segment actions
   document.getElementById('tab-rpe-segments').addEventListener('click', () => {
     const w = workouts.find(x => x.id === activeRpeWorkoutId);
@@ -704,6 +734,10 @@ document.addEventListener('DOMContentLoaded', () => {
       connectHrSensorBle();
     });
   }
+  document.getElementById('btn-close-ble-modal')?.addEventListener('click', () => {
+    if (typeof closeBleModal === 'function') closeBleModal();
+    else document.getElementById('modal-ble-hrv')?.classList.add('hidden');
+  });
   document.getElementById('btn-ble-save').addEventListener('click', finishAndSaveBleReading);
   document.getElementById('btn-ble-stop').addEventListener('click', stopBleSession);
   const modalHrv = document.getElementById('modal-hrv');
