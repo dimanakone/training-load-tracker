@@ -182,14 +182,17 @@ function extractFitSegmentsFromBuffer(rawBuf, actId, zoneThresholds = [94, 113, 
     return counts.map(c => Math.round((c / allHrs.length) * durMinVal * 10) / 10);
   };
 
+  const sessTimerSec = Math.round((sess[7] || 0) / 1000);
+  const sessElapsedSec = Math.round((sess[8] || 0) / 1000);
+  const sessDurationSec = sessTimerSec > 0 ? sessTimerSec : sessElapsedSec;
+  const sessDistKm = Math.round(((sess[9] || 0) / 100000) * 100) / 100;
+
   if (!laps.length) {
-    const sessSec = Math.round((sess[8] || sess[7] || 0) / 1000);
-    const sessDist = Math.round(((sess[9] || 0) / 100000) * 100) / 100;
-    const sMin = sessSec > 0 ? Math.max(1, Math.round(sessSec / 60)) : 0;
+    const sMin = sessDurationSec > 0 ? Math.max(1, Math.round(sessDurationSec / 60)) : 0;
     return {
       segments: [],
-      fitDurationSec: sessSec,
-      fitDistanceKm: sessDist,
+      fitDurationSec: sessDurationSec,
+      fitDistanceKm: sessDistKm,
       fitHrAvg,
       fitHrMax,
       fitHrZones: calcZones(sMin),
@@ -199,7 +202,7 @@ function extractFitSegmentsFromBuffer(rawBuf, actId, zoneThresholds = [94, 113, 
 
   const extractedLaps = [];
   laps.forEach((lap) => {
-    const tSec = ((lap[8] || lap[7] || 0) / 1000);
+    const tSec = ((lap[7] || lap[8] || 0) / 1000);
     const dMeters = (lap[9] || 0) / 100;
     if (tSec <= 0) return;
     let lapHr = (lap[15] && lap[15] > 30 && lap[15] < 230) ? lap[15] : null;
@@ -212,7 +215,8 @@ function extractFitSegmentsFromBuffer(rawBuf, actId, zoneThresholds = [94, 113, 
     extractedLaps.push({ tSec, dMeters, hrAvg: lapHr, intensity: lap[23], trigger: lap[24] });
   });
 
-  const fitDurationSec = Math.round(extractedLaps.reduce((s, l) => s + l.tSec, 0));
+  const lapsSumSec = Math.round(extractedLaps.reduce((s, l) => s + l.tSec, 0));
+  const fitDurationSec = sessDurationSec > 0 ? sessDurationSec : lapsSumSec;
   const fitDistanceKm = Math.round((extractedLaps.reduce((s, l) => s + l.dMeters, 0) / 1000) * 100) / 100;
   const fitHrZones = calcZones(Math.max(1, Math.round(fitDurationSec / 60)));
   if (extractedLaps.length <= 1) return { segments: [], fitDurationSec, fitDistanceKm, fitHrAvg, fitHrMax, fitHrZones, fitRpe };

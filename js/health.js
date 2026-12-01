@@ -492,10 +492,9 @@ function renderHrvPanel(precomputedMetrics) {
   const rhrSeries = getCombinedRhrSeries();
   const latestRhr = rhrSeries.length ? rhrSeries[rhrSeries.length - 1] : null;
   const recentRhrPool = rhrSeries.filter(x => x.date !== todayRef && daysBetweenDates(x.date, todayRef) <= 21).slice(-7);
-  const isRhrCalibrating = recentRhrPool.length < 2;
   const rhrBaseline = recentRhrPool.length >= 2
     ? (recentRhrPool.reduce((a, b) => a + b.hrRest, 0) / recentRhrPool.length)
-    : (latestRhr ? latestRhr.hrRest : (profile.hrRest || 58));
+    : (profile.hrRest || (latestRhr ? latestRhr.hrRest : 58));
 
   // 21-day recency window for HRV baseline (handles 1-month gap & re-calibration cleanly)
   const recentHrvPrev = latest ? sorted.filter(h => h.date !== latest.date && daysBetweenDates(h.date, latest.date) <= 21).slice(-7) : [];
@@ -516,22 +515,15 @@ function renderHrvPanel(precomputedMetrics) {
     if (c1Tip) c1Tip.setAttribute('data-tip', 'Утренний пульс покоя сразу после пробуждения. Рост на +5 и более уд/мин выше вашей 7-дневной нормы указывает на утомление или начало болезни.');
     if (c1Unit) c1Unit.textContent = 'уд/м';
     if (c2Lbl) c2Lbl.textContent = 'База ЧСС (7 дн.)';
-    if (c2Unit) c2Unit.textContent = isRhrCalibrating ? '' : 'уд/м';
+    if (c2Unit) c2Unit.textContent = 'уд/м';
     latestEl.textContent = latestRhr ? latestRhr.hrRest : '—';
     scoreEl.textContent = latestRhr ? `Замер от ${latestRhr.date}` : 'Нет замеров ЧСС';
-    baseEl.textContent = isRhrCalibrating ? 'Калибр.' : rhrBaseline.toFixed(1);
-    const rDiff = (!isRhrCalibrating && latestRhr) ? (latestRhr.hrRest - rhrBaseline) : 0;
-    deltaEl.textContent = !latestRhr
-      ? '—'
-      : isRhrCalibrating
-        ? `Калибровка базы ЧСС (${recentRhrPool.length + 1}/3 замеров)`
-        : 'Отклонение от 7-дневной базы';
+    baseEl.textContent = rhrBaseline.toFixed(1);
+    const rDiff = latestRhr ? (latestRhr.hrRest - rhrBaseline) : 0;
+    deltaEl.textContent = latestRhr ? `Отклонение от 7-дневной базы` : '—';
     const dPill = document.getElementById('hrv-delta-pill');
     if (dPill) {
-      if (latestRhr && isRhrCalibrating) {
-        dPill.textContent = `${recentRhrPool.length + 1}/3`;
-        dPill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800';
-      } else if (latestRhr) {
+      if (latestRhr) {
         dPill.textContent = `${rDiff >= 0 ? '+' : ''}${rDiff.toFixed(1)} уд/м`;
         dPill.className = `text-[11px] font-semibold px-2 py-0.5 rounded-full ${rDiff >= 6.5 ? 'bg-rose-100 text-rose-800' : rDiff >= 3.5 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`;
       } else {
@@ -543,7 +535,7 @@ function renderHrvPanel(precomputedMetrics) {
     if (c1Tip) c1Tip.setAttribute('data-tip', 'Вариабельность сердечного ритма (показатель RMSSD в миллисекундах). Чем выше относительно вашей 7-дневной нормы, тем лучше восстановлена нервная система.');
     if (c1Unit) c1Unit.textContent = 'мс';
     if (c2Lbl) c2Lbl.textContent = 'База (7 дн. ср.)';
-    if (c2Unit) c2Unit.textContent = isHrvCalibrating ? '' : 'мс';
+    if (c2Unit) c2Unit.textContent = 'мс';
     latestEl.textContent = latest.rmssd.toFixed(1);
     const ageRef = getAgeRmssdRef(getProfileAge(profile));
     scoreEl.textContent = `${latest.hrRest ? `Утр. ЧСС: ${latest.hrRest} уд/м` : 'Утр. ЧСС: —'}${ageRef ? ` · Норма: ${ageRef}` : ''}`;
@@ -595,11 +587,11 @@ function renderHrvPanel(precomputedMetrics) {
     } else if (!latest || !baseline) {
       ansBadge.textContent = 'Нет данных';
       ansBadge.setAttribute('data-tip', 'Внесите утренний замер HRV, чтобы отслеживать восстановление и вегетативный баланс.');
-      ansBadge.className = 'tip-trigger cursor-help inline-block align-middle ml-1.5 -mt-0.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap bg-slate-100 text-slate-600';
+      ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
     } else if (isHrvCalibrating) {
       ansBadge.textContent = 'Калибровка базы';
       ansBadge.setAttribute('data-tip', 'Нужно минимум 3 утренних замера HRV, чтобы определить ваш индивидуальный вегетативный баланс.');
-      ansBadge.className = 'tip-trigger cursor-help inline-block align-middle ml-1.5 -mt-0.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap bg-sky-100 text-sky-800';
+      ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800';
     } else {
       const rhrSeriesAns = getCombinedRhrSeries();
       const lastRhrObj = rhrSeriesAns.length ? rhrSeriesAns[rhrSeriesAns.length - 1] : null;
@@ -610,19 +602,19 @@ function renderHrvPanel(precomputedMetrics) {
       if (deltaPct <= -10 || (deltaPct <= -5 && rhrDiffAns >= 4)) {
         ansBadge.textContent = 'Симпатический сдвиг';
         ansBadge.setAttribute('data-tip', 'Преобладает симпатическая нервная система (стресс, напряжение или недовосстановление). HRV ниже вашей нормы — лучше снизить интенсивность.');
-        ansBadge.className = `tip-trigger cursor-help inline-block align-middle ml-1.5 -mt-0.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap ${deltaPct <= -12 ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}`;
+        ansBadge.className = `tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full ${deltaPct <= -12 ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}`;
       } else if (deltaPct >= 15 && (isHighHooper || isModHooper || (tsb !== null && tsb < -15))) {
         ansBadge.textContent = 'Парасимпатическая перегрузка';
         ansBadge.setAttribute('data-tip', 'HRV аномально выше нормы на фоне усталости (Хупер или накопленный минус по форме) — организм включает защитное торможение для восстановления.');
-        ansBadge.className = 'tip-trigger cursor-help inline-block align-middle ml-1.5 -mt-0.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap bg-amber-100 text-amber-800';
+        ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
       } else if (deltaPct >= 7) {
         ansBadge.textContent = 'Парасимпатика (свежесть)';
         ansBadge.setAttribute('data-tip', 'Преобладает парасимпатический тонус при хорошем самочувствии — нервная система отлично восстановлена и готова к работе.');
-        ansBadge.className = 'tip-trigger cursor-help inline-block align-middle ml-1.5 -mt-0.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap bg-emerald-100 text-emerald-800';
+        ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
       } else {
         ansBadge.textContent = 'Вегетативный баланс';
         ansBadge.setAttribute('data-tip', 'HRV в пределах вашего индивидуального коридора нормы — симпатическая и парасимпатическая системы в равновесии.');
-        ansBadge.className = 'tip-trigger cursor-help inline-block align-middle ml-1.5 -mt-0.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap bg-emerald-50 text-emerald-700 border border-emerald-200';
+        ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
       }
     }
   }
@@ -636,7 +628,7 @@ function renderHrvPanel(precomputedMetrics) {
     ? rhrSeries.filter(x => daysBetweenDates(x.date, todayStr) >= 1 && daysBetweenDates(x.date, todayStr) <= 2)
     : [];
   const rhrEvalVal = hasFreshRhr ? rhrTodayVal : (recentRhr12.length ? (recentRhr12.reduce((a, b) => a + b.hrRest, 0) / recentRhr12.length) : null);
-  const rhrDelta = (!hasFreshHrv && !isRhrCalibrating && rhrEvalVal && rhrBaseline) ? Math.round((rhrEvalVal - rhrBaseline) * 10) / 10 : null;
+  const rhrDelta = (!hasFreshHrv && rhrEvalVal && rhrBaseline) ? Math.round((rhrEvalVal - rhrBaseline) * 10) / 10 : null;
   // Physiologically aligned RHR thresholds (+3.5 bpm moderate, +6.5 bpm high when fresh)
   const isHighRhr = hasFreshRhr && rhrDelta !== null && rhrDelta >= 6.5;
   const isModRhr = !isHighRhr && rhrDelta !== null && rhrDelta >= 3.5;
@@ -652,14 +644,10 @@ function renderHrvPanel(precomputedMetrics) {
   if (rPill) rPill.textContent = `${rScore}%`;
 
   const noHrvNote = isHrvCalibrating
-    ? (isRhrCalibrating
-        ? ' (идёт калибровка базы HRV и ЧСС покоя — оценка по Хуперу и нагрузке)'
-        : ' (идёт калибровка базы HRV — оценка по Хуперу, ЧСС покоя и нагрузке)')
-    : (profile.hrvPaused && isRhrCalibrating)
-      ? ' (идёт калибровка базы ЧСС покоя — оценка по Хуперу и нагрузке)'
-      : hasRecentHrv
-        ? ' (сегодня без замера: учтён недавний фон HRV за 1–2 дн., Хупер и нагрузка)'
-        : (!hasFreshHrv ? ` (расчёт без HRV: по Хуперу${rhrDelta !== null ? ', ЧСС покоя' : ''} и нагрузке)` : '');
+    ? ' (идёт калибровка базы HRV после паузы — оценка по Хуперу, ЧСС покоя и нагрузке)'
+    : hasRecentHrv
+      ? ' (сегодня без замера: учтён недавний фон HRV за 1–2 дн., Хупер и нагрузка)'
+      : (!hasFreshHrv ? ` (расчёт без HRV: по Хуперу${rhrDelta !== null ? ', ЧСС покоя' : ''} и нагрузке)` : '');
   if (isHighAll) {
     badgeEl.textContent = 'Высокое утомление';
     badgeEl.className = 'px-2 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-800';
@@ -777,29 +765,20 @@ function updateBleTimerUI() {
   const badge = document.getElementById('ble-phase-badge');
   const status = document.getElementById('ble-status-text');
   const bar = document.getElementById('ble-progress-bar');
-  const rrCountEl = document.getElementById('ble-rr-count');
   if (!badge || !status || !bar) return;
   const hrStr = bleLastHr ? `ЧСС ${bleLastHr} уд/мин · ` : '';
-  if (rrCountEl) rrCountEl.textContent = `R-R интервалов: ${bleRrBuffer.length}`;
   if (blePhase === 'stabilize') {
     badge.textContent = `Стабилизация · ${bleSecondsLeft}с`;
-    badge.className = 'inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold';
+    badge.className = 'inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold mr-1.5';
     status.textContent = `${hrStr}успокойте дыхание, сидите спокойно…`;
-    const pct = Math.min(100, Math.max(0, Math.round(((BLE_STABILIZE_SEC - bleSecondsLeft) / BLE_STABILIZE_SEC) * 100)));
-    bar.style.width = `${pct}%`;
+    bar.style.width = `${Math.round(((10 - bleSecondsLeft) / 10) * 100)}%`;
     bar.className = 'h-full bg-amber-500 transition-all duration-300';
   } else if (blePhase === 'measure') {
     badge.textContent = `Замер HRV · ${bleSecondsLeft}с`;
-    badge.className = 'inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold';
-    status.textContent = `${hrStr}идёт запись R-R интервалов`;
-    const pct = Math.min(100, Math.max(0, Math.round(((BLE_MEASURE_SEC - bleSecondsLeft) / BLE_MEASURE_SEC) * 100)));
-    bar.style.width = `${pct}%`;
+    badge.className = 'inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold mr-1.5';
+    status.textContent = `${hrStr}собрано ${bleRrBuffer.length} R-R интервалов`;
+    bar.style.width = `${Math.round(((60 - bleSecondsLeft) / 60) * 100)}%`;
     bar.className = 'h-full bg-emerald-600 transition-all duration-300';
-  } else {
-    badge.textContent = `Стабилизация · ${BLE_STABILIZE_SEC}с`;
-    badge.className = 'inline-block px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold';
-    status.textContent = 'Подключение к датчику…';
-    bar.style.width = '0%';
   }
 }
 
@@ -824,7 +803,6 @@ async function connectHrSensorBle() {
     const server = await bleDevice.gatt.connect();
     const service = await server.getPrimaryService('heart_rate');
     const char = await service.getCharacteristic('heart_rate_measurement');
-
     // Start 15s stabilization -> 60s measurement countdown
     blePhase = 'stabilize';
     bleSecondsLeft = BLE_STABILIZE_SEC;
@@ -834,7 +812,7 @@ async function connectHrSensorBle() {
       if (blePhase === 'stabilize' && bleSecondsLeft <= 0) {
         blePhase = 'measure';
         bleRrBuffer = [];
-        bleSecondsLeft = BLE_MEASURE_SEC;
+        bleSecondsLeft = 60;
         showToast('Стабилизация завершена — начался 60-секундный замер HRV', 'info');
       } else if (blePhase === 'measure' && bleSecondsLeft <= 0) {
         clearInterval(bleTimerInterval);
@@ -956,24 +934,26 @@ function computeWeightTrendStatus(sortedAsc) {
 
 function updateWeightStatusBadges(sortedAsc) {
   const st = computeWeightTrendStatus(sortedAsc);
-  const wBadge = document.getElementById('weight-status-badge');
-  if (wBadge) {
-    wBadge.textContent = st.weight.label;
-    wBadge.removeAttribute('title');
-    wBadge.setAttribute('data-tip', st.weight.tip);
-    wBadge.className = `tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap ${st.weight.cls}`;
-  }
-  const fBadge = document.getElementById('weight-fat-status-badge');
-  if (fBadge) {
+  ['weight-status-badge', 'weight-load-status-badge'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = st.weight.label;
+    el.removeAttribute('title');
+    el.setAttribute('data-tip', st.weight.tip);
+    el.className = `tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${st.weight.cls}`;
+  });
+  ['weight-fat-status-badge', 'weight-load-fat-badge'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
     if (st.fat) {
-      fBadge.textContent = st.fat.label;
-      fBadge.removeAttribute('title');
-      fBadge.setAttribute('data-tip', st.fat.tip);
-      fBadge.className = `tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap ${st.fat.cls}`;
+      el.textContent = st.fat.label;
+      el.removeAttribute('title');
+      el.setAttribute('data-tip', st.fat.tip);
+      el.className = `tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${st.fat.cls}`;
     } else {
-      fBadge.classList.add('hidden');
+      el.classList.add('hidden');
     }
-  }
+  });
 }
 
 function upsertWeightLog(entry) {

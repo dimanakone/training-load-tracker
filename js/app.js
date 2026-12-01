@@ -7,9 +7,6 @@ document.addEventListener('DOMContentLoaded', () => {
   renderAll();
   if (window.CloudSync) window.CloudSync.init();
 
-
-
-
   const bindChartCollapse = (btnId, bodyId, lblId, chevId, onExpand) => {
     const btn = document.getElementById(btnId);
     const body = document.getElementById(bodyId);
@@ -39,6 +36,9 @@ document.addEventListener('DOMContentLoaded', () => {
   bindChartCollapse('btn-toggle-wload-chart', 'wload-chart-body', 'wload-chart-toggle-lbl', 'wload-chart-chevron', () => {
     renderWeightLoadChart();
   });
+
+
+
 
   // RPE Modal Mode Tabs & Segment actions
   document.getElementById('tab-rpe-segments').addEventListener('click', () => {
