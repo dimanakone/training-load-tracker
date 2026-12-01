@@ -417,8 +417,8 @@ function updateCheckinReminderDot() {
       }
       if (recTabAlertText) recTabAlertText.textContent = 'Все утренние показатели за сегодня внесены — статус готовности актуален.';
     } else {
-      recTabAlert.className = 'bg-rose-50/60 rounded-2xl border-2 border-rose-300 px-4 py-3.5 sm:px-5 shadow-sm transition';
-      if (recTabAlertIcon) recTabAlertIcon.className = 'w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0';
+      recTabAlert.className = 'bg-rose-50/60 rounded-2xl border-2 border-rose-300 p-4 sm:p-5 shadow-sm transition';
+      if (recTabAlertIcon) recTabAlertIcon.className = 'w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 mt-0.5';
       if (recTabAlertTitle) recTabAlertTitle.textContent = 'Сегодня ещё не внесены утренние показатели';
       if (recTabAlertBadge) {
         recTabAlertBadge.textContent = `Осталось: ${missingCount}`;
