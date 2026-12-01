@@ -1033,7 +1033,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
   document.getElementById('btn-demo-athlete')?.addEventListener('click', () => {
-    currentUser = { name: 'Атлет (Демо)', email: 'athlete@example.com', role: 'athlete', inviteCode: 'ATH-4829', loggedIn: true };
+    currentUser = { name: 'Атлет (Демо)', email: 'athlete@example.com', role: 'athlete', loggedIn: true };
     loadDemoData();
     saveUserAuth();
     updateHeaderAuthUI();
@@ -1043,20 +1043,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Profile Cabinet listeners
-  document.getElementById('btn-copy-invite').addEventListener('click', () => {
-    const code = currentUser.inviteCode || 'ATH-4829';
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).catch(() => {});
-    } else {
-      const ta = document.createElement('textarea');
-      ta.value = code;
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); } catch (e) {}
-      ta.remove();
-    }
-    showToast(`Код ${code} скопирован`, 'success');
-  });
   document.getElementById('btn-calc-hrmax-age').addEventListener('click', () => {
     const dobVal = document.getElementById('cab-birthdate')?.value || '';
     const ageVal = getAgeFromBirthDate(dobVal) ?? getProfileAge(profile);
@@ -1098,28 +1084,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     showToast('Зоны рассчитаны по % от ЧСС макс. (нажмите «Сохранить профиль»)', 'info');
   });
-  document.querySelectorAll('.cab-zone-tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const tab = btn.getAttribute('data-zone-tab') || 'pct';
-      document.querySelectorAll('.cab-zone-tab-btn').forEach(b => {
-        const act = b === btn;
-        b.className = `cab-zone-tab-btn py-1.5 px-2.5 text-xs rounded-lg transition cursor-pointer ${act ? 'font-semibold bg-emerald-600 text-white shadow-sm' : 'font-medium bg-white/80 text-slate-700 hover:bg-white border border-slate-200/80'}`;
-      });
-      const pPct = document.getElementById('cab-zones-pane-pct');
-      const pLthr = document.getElementById('cab-zones-pane-lthr');
-      if (pPct) {
-        pPct.classList.toggle('invisible', tab !== 'pct');
-        pPct.classList.toggle('opacity-0', tab !== 'pct');
-        pPct.classList.toggle('pointer-events-none', tab !== 'pct');
-        pPct.classList.toggle('z-10', tab === 'pct');
-      }
-      if (pLthr) {
-        pLthr.classList.toggle('invisible', tab !== 'lthr');
-        pLthr.classList.toggle('opacity-0', tab !== 'lthr');
-        pLthr.classList.toggle('pointer-events-none', tab !== 'lthr');
-        pLthr.classList.toggle('z-10', tab === 'lthr');
-      }
-    });
+  document.getElementById('cab-zone-method')?.addEventListener('change', (e) => {
+    const mode = e.target.value || 'pct';
+    document.getElementById('cab-zones-pane-pct')?.classList.toggle('hidden', mode !== 'pct');
+    document.getElementById('cab-zones-pane-lthr')?.classList.toggle('hidden', mode !== 'lthr');
   });
   document.getElementById('btn-calc-lthr-zones').addEventListener('click', () => {
     const lthr = parseInt(document.getElementById('cab-lthr').value, 10);
@@ -1140,7 +1108,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     const pctPane = document.getElementById('cab-zones-pane-pct');
-    if (pctPane && !pctPane.classList.contains('invisible')) {
+    if (pctPane && !pctPane.classList.contains('hidden')) {
       const pctRawStr = (document.getElementById('cab-zone-pcts')?.value || '').trim();
       const pctArr = pctRawStr.split(/[,;\s]+/).map(x => parseFloat(x)).filter(x => !isNaN(x) && x > 20 && x <= 100);
       if (!pctRawStr || pctArr.length !== 5 || !(pctArr[0] < pctArr[1] && pctArr[1] < pctArr[2] && pctArr[2] < pctArr[3] && pctArr[3] < pctArr[4])) {

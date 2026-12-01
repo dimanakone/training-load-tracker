@@ -104,7 +104,7 @@
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-24 sm:py-6 md:pb-6">
     <!-- TAB: HOME (Главная) -->
-    <div data-tab-panel="home" class="space-y-4 sm:space-y-6">
+    <div data-tab-panel="home" class="flex flex-col gap-4 sm:gap-6">
       <!-- Guest Welcome Card (shown when not logged in and no data loaded) -->
       <section id="home-guest-card" class="hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div class="space-y-1 max-w-2xl">
@@ -184,7 +184,8 @@
       </section>
 
       <!-- Action Center: Morning Check-in + Pending RPE -->
-      <section>
+      <section class="space-y-2.5">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 px-1">На сегодня</h2>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
           <!-- Morning Check-in Card -->
           <div id="recovery-pending-card" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3.5">
@@ -216,7 +217,7 @@
                 <span class="btn-open-checkin-lbl">Пройти чек-ин</span>
               </button>
             </div>
-            <div id="recovery-pending-items" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            <div id="recovery-pending-items" class="grid grid-cols-2 gap-2 sm:gap-2.5"></div>
             <button type="button" data-goto-tab="recovery" data-mobile-nav-btn="1" class="home-health-link-sync home-link-emerald sm:hidden w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-600/20 transition whitespace-nowrap">
               <span>Здоровье</span>
               <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
@@ -253,27 +254,27 @@
       </section>
 
       <!-- Last Workout Quick Card (Compact 2-line desktop / responsive mobile) -->
-      <section class="bg-white rounded-2xl border border-slate-200 px-4 py-3.5 sm:px-5 sm:py-3.5 shadow-sm">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
-          <div class="min-w-0 space-y-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Последняя тренировка</span>
-              <span id="home-last-workout-date" class="hidden text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md"></span>
+      <section class="space-y-2.5">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 px-1">Последняя тренировка</h2>
+        <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3.5 sm:px-5 sm:py-3.5 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4">
+            <div class="min-w-0 space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="home-last-workout-info" class="text-sm font-semibold text-slate-900">Нет записанных тренировок</span>
+                <span id="home-last-workout-date" class="hidden text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md"></span>
+              </div>
+              <div id="home-last-workout-meta" class="text-xs text-slate-500">Добавьте тренировку вручную или загрузите файл с часов</div>
             </div>
-            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span id="home-last-workout-info" class="text-sm font-semibold text-slate-900">Нет записанных тренировок</span>
-              <span id="home-last-workout-meta" class="text-xs text-slate-500">Добавьте тренировку вручную или загрузите файл с часов</span>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+              <button id="home-btn-edit-last" type="button" class="hidden w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition whitespace-nowrap">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                Редактировать
+              </button>
+              <button id="home-btn-add-manual" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition whitespace-nowrap">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                Добавить тренировку
+              </button>
             </div>
-          </div>
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
-            <button id="home-btn-edit-last" type="button" class="hidden w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition whitespace-nowrap">
-              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-              Редактировать
-            </button>
-            <button id="home-btn-add-manual" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition whitespace-nowrap">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-              Добавить тренировку
-            </button>
           </div>
         </div>
       </section>
@@ -769,14 +770,15 @@
       <!-- HRV & Readiness Section -->
     <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
           <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
             <i data-lucide="heart-pulse" class="w-5 h-5"></i>
           </div>
-          <div class="min-w-0 flex-1">
+          <div class="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1.5">
             <h2 class="text-[15px] sm:text-base font-semibold text-slate-900 leading-snug">
-              <span id="hrv-section-title">Вариабельность сердечного ритма (HRV)</span><button id="hrv-section-tip" type="button" data-tip="Утренний HRV сопоставляется с ACWR и Индексом Хупера для точной оценки утомления. Если у вас нет датчика, режим «Без HRV» можно включить в Личном кабинете." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold cursor-help focus:outline-none align-middle ml-1.5 -mt-0.5">?</button><span id="hrv-ans-badge" class="hidden tip-trigger cursor-help inline-block align-middle ml-1.5 -mt-0.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap" data-tip="">—</span>
+              <span id="hrv-section-title">Вариабельность сердечного ритма (HRV)</span><button id="hrv-section-tip" type="button" data-tip="Утренний HRV сопоставляется с ACWR и Индексом Хупера для точной оценки утомления. Если у вас нет датчика, режим «Без HRV» можно включить в Личном кабинете." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold cursor-help focus:outline-none align-middle ml-1.5 -mt-0.5">?</button>
             </h2>
+            <span id="hrv-ans-badge" class="hidden tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap" data-tip="">—</span>
           </div>
         </div>
         <button id="btn-add-hrv" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition shrink-0 whitespace-nowrap">
@@ -865,7 +867,7 @@
       <!-- Hooper Index (Wellness) Section -->
     <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
           <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
             <i data-lucide="clipboard-check" class="w-5 h-5"></i>
           </div>
@@ -970,7 +972,7 @@
     <!-- Weight & Body Composition Section -->
     <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
           <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
             <i data-lucide="scale" class="w-5 h-5"></i>
           </div>
@@ -1080,14 +1082,14 @@
     <div data-tab-panel="coach" class="hidden space-y-4 sm:space-y-6">
       <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 class="text-base font-semibold text-slate-900 inline-flex items-center gap-1.5">Кабинет тренера · Мониторинг команды <button type="button" data-tip="Сводка по всем подключённым спортсменам: недельная нагрузка, темп её роста, утреннее восстановление (HRV) и самочувствие по Хуперу. Новых спортсменов можно добавить по коду приглашения или email." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></h2>
+          <h2 class="text-base font-semibold text-slate-900 inline-flex items-center gap-1.5">Кабинет тренера · Мониторинг команды <button type="button" data-tip="Сводка по всем подключённым спортсменам: недельная нагрузка, темп её роста, утреннее восстановление (HRV) и самочувствие по Хуперу. Новых спортсменов можно подключить, если они откроют доступ вашему email в личном кабинете." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></h2>
           <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <button id="btn-coach-refresh" type="button" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition inline-flex items-center gap-1.5 shrink-0">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
               Обновить
             </button>
             <form id="coach-add-form" class="flex items-center gap-2 flex-1 sm:flex-initial min-w-0">
-              <input id="coach-invite-input" type="text" placeholder="Код или email" class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg flex-1 min-w-0 sm:w-52 focus:outline-none focus:ring-1 focus:ring-emerald-500" />
+              <input id="coach-invite-input" type="text" placeholder="Email спортсмена" class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg flex-1 min-w-0 sm:w-52 focus:outline-none focus:ring-1 focus:ring-emerald-500" />
               <button type="submit" class="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition shrink-0 whitespace-nowrap">+ Добавить</button>
             </form>
           </div>
@@ -1149,13 +1151,6 @@
               <span class="text-slate-500">Профиль:</span>
               <span id="cab-role-label" class="font-semibold text-slate-800">Любитель</span>
             </div>
-            <div class="flex justify-between items-center">
-              <span class="text-slate-500">Код для тренера:</span>
-              <button id="btn-copy-invite" type="button" class="inline-flex items-center gap-1 font-mono font-bold text-emerald-700 hover:underline">
-                <span id="cab-invite-code">ATH-4829</span>
-                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-              </button>
-            </div>
           </div>
           <div class="flex gap-2">
             <button id="btn-cab-auth" type="button" class="flex-1 px-3 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition">Сменить аккаунт / Войти</button>
@@ -1164,10 +1159,10 @@
         </section>
 
           <!-- Coach Access Management -->
-          <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2.5">
             <h3 class="text-base font-semibold text-slate-900 inline-flex items-center gap-1.5">Доступ для тренеров <button type="button" data-tip="Здесь вы управляете тем, кто может просматривать вашу тренировочную нагрузку, утренний пульс и восстановление. Доступ можно открыть по email и отозвать в любой момент." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></h3>
             <div id="cab-coaches-list" class="space-y-2"></div>
-            <form id="cab-grant-coach-form" class="flex flex-col sm:flex-row gap-2 pt-1">
+            <form id="cab-grant-coach-form" class="flex flex-col sm:flex-row gap-2">
               <input id="cab-coach-email" type="email" placeholder="Email тренера" required class="flex-1 min-w-0 px-3 py-2 sm:py-1.5 text-xs border border-slate-300 rounded-lg" />
               <button type="submit" class="px-3 py-2 sm:py-1.5 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-lg whitespace-nowrap">Открыть доступ</button>
             </form>
@@ -1232,33 +1227,29 @@
               </div>
             </div>
             <div class="border-t border-slate-100 pt-3 space-y-2.5">
-              <div class="space-y-2">
-                <span class="text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5">Границы 5 зон ЧСС (уд/мин) <button type="button" data-tip="Выберите способ расчёта нижних границ зон Z1–Z5. По умолчанию используется расчёт по процентам от ЧСС макс. (50–90%). Если знаете свой порог ПАНО, переключитесь на вкладку «От ПАНО». Готовые цифры Z1–Z5 ниже можно подправить вручную." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-3.5 h-3.5 text-[9px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></span>
-                <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-200/80 border border-slate-300/80">
-                  <button type="button" data-zone-tab="pct" class="cab-zone-tab-btn py-1.5 px-2.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white shadow-sm transition cursor-pointer">От % ЧСС макс.</button>
-                  <button type="button" data-zone-tab="lthr" class="cab-zone-tab-btn py-1.5 px-2.5 text-xs font-medium rounded-lg bg-white/80 text-slate-700 hover:bg-white border border-slate-200/80 transition cursor-pointer">От ПАНО</button>
-                </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5">Границы 5 зон ЧСС (уд/мин) <button type="button" data-tip="Выберите способ авторасчёта нижних границ зон Z1–Z5: по процентам от ЧСС макс. (по умолчанию 50–90%) или от порога ПАНО. Готовые цифры Z1–Z5 ниже можно подправить вручную." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-3.5 h-3.5 text-[9px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></span>
               </div>
 
-              <div class="grid grid-cols-1 w-full min-w-0">
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="cab-zone-method" class="text-[11px] font-medium text-slate-500 whitespace-nowrap">Авторасчёт:</label>
+                  <select id="cab-zone-method" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-300 rounded-lg text-slate-800">
+                    <option value="pct">По % от ЧСС макс.</option>
+                    <option value="lthr">От порога ПАНО (уд/мин)</option>
+                  </select>
+                </div>
+
                 <!-- Pane 1: % of HR Max (default) -->
-                <div id="cab-zones-pane-pct" class="col-start-1 row-start-1 z-10 w-full min-w-0 p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-2 transition-opacity">
-                  <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-                    <label for="cab-zone-pcts" class="text-[11px] font-medium text-slate-600 whitespace-nowrap">% от ЧСС макс.:</label>
-                    <input id="cab-zone-pcts" type="text" size="10" value="50, 60, 70, 80, 90" placeholder="50, 60, 70, 80, 90" title="Введите 5 процентов через запятую" class="flex-1 min-w-[110px] w-full px-2 py-1 text-xs bg-white border border-slate-300 rounded-lg" />
-                    <button id="btn-calc-pct-zones" type="button" class="px-2.5 py-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition whitespace-nowrap shrink-0">Рассчитать</button>
-                  </div>
-                  <p class="text-[11px] text-slate-500 leading-snug">Укажите процентное соотношение ваших зон, если вы его знаете, либо оставьте стандартные значения по умолчанию.</p>
+                <div id="cab-zones-pane-pct" class="flex items-center gap-2">
+                  <input id="cab-zone-pcts" type="text" value="50, 60, 70, 80, 90" placeholder="50, 60, 70, 80, 90" title="Введите 5 процентов через запятую" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg" />
+                  <button id="btn-calc-pct-zones" type="button" class="px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition whitespace-nowrap shrink-0">Рассчитать</button>
                 </div>
 
                 <!-- Pane 2: LTHR / ПАНО -->
-                <div id="cab-zones-pane-lthr" class="col-start-1 row-start-1 invisible opacity-0 pointer-events-none w-full min-w-0 p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-2 transition-opacity">
-                  <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-                    <label for="cab-lthr" class="text-[11px] font-medium text-slate-600 whitespace-nowrap">ПАНО (уд/мин):</label>
-                    <input id="cab-lthr" type="number" min="100" max="210" value="" placeholder="напр. 168" class="flex-1 min-w-[84px] max-w-[110px] px-2 py-1 text-xs bg-white border border-slate-300 rounded-lg" />
-                    <button id="btn-calc-lthr-zones" type="button" class="ml-auto px-2.5 py-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition whitespace-nowrap shrink-0">Рассчитать</button>
-                  </div>
-                  <p class="text-[11px] text-slate-500 leading-snug">Порог анаэробного обмена — введите значение, если определяли его по тесту или часам.</p>
+                <div id="cab-zones-pane-lthr" class="hidden flex items-center gap-2">
+                  <input id="cab-lthr" type="number" min="100" max="210" value="" placeholder="ПАНО, напр. 168" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg" />
+                  <button id="btn-calc-lthr-zones" type="button" class="px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition whitespace-nowrap shrink-0">Рассчитать</button>
                 </div>
               </div>
 

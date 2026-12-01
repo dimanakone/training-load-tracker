@@ -4,8 +4,27 @@ const VALID_TABS = ['home', 'workouts', 'recovery', 'load', 'coach', 'profile'];
 const _initialHashTab = (window.location.hash || '').replace(/^#/, '');
 let activeTab = 'home';
 
+function collapseLoadCharts() {
+  [
+    ['btn-toggle-compare-chart', 'compare-chart-body', 'compare-chart-toggle-lbl', 'compare-chart-chevron'],
+    ['btn-toggle-weekly-chart', 'weekly-chart-body', 'weekly-chart-toggle-lbl', 'weekly-chart-chevron'],
+    ['btn-toggle-response-chart', 'response-chart-body', 'response-chart-toggle-lbl', 'response-chart-chevron'],
+    ['btn-toggle-wload-chart', 'wload-chart-body', 'wload-chart-toggle-lbl', 'wload-chart-chevron']
+  ].forEach(([btnId, bodyId, lblId, chevId]) => {
+    const btn = document.getElementById(btnId);
+    const body = document.getElementById(bodyId);
+    const lbl = document.getElementById(lblId);
+    const chev = document.getElementById(chevId);
+    if (body) body.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    if (lbl) lbl.textContent = 'Показать';
+    if (chev) chev.style.transform = '';
+  });
+}
+
 function switchTab(tabName) {
   if (!VALID_TABS.includes(tabName)) tabName = 'home';
+  if (activeTab === 'load' && tabName !== 'load') collapseLoadCharts();
   activeTab = tabName;
   try {
     const targetHash = tabName === 'home' ? '' : `#${tabName}`;
@@ -58,7 +77,7 @@ function switchTab(tabName) {
 const STORAGE_KEY_USER = 'trimp_user_v1';
 const STORAGE_KEY_SYNC = 'trimp_sync_v1';
 let syncIntegrations = { icu: false };
-let currentUser = { name: 'Гость', email: '', role: 'athlete', inviteCode: 'ATH-4829', loggedIn: false };
+let currentUser = { name: 'Гость', email: '', role: 'athlete', loggedIn: false };
 let coachesWithAccess = [];
 let coachAthletes = [
   { id: 'self', name: 'Вы (Личный профиль)', sport: 'Личный профиль', isSelf: true }
@@ -118,13 +137,12 @@ function renderCabinetPanel() {
   const cloudStEl = document.getElementById('cab-cloud-status');
   if (cloudStEl) {
     const cloudOk = Boolean(window.CloudSync && window.CloudSync.isLoggedIn());
-    cloudStEl.textContent = cloudOk ? '● Облако Supabase подключено' : '○ Локальный режим (войдите для синхронизации)';
+    cloudStEl.textContent = cloudOk ? '● База данных подключена' : '○ Локальный режим (войдите для синхронизации)';
     cloudStEl.className = `text-[10px] font-semibold mt-0.5 ${cloudOk ? 'text-emerald-600' : 'text-amber-600'}`;
   }
   document.getElementById('cab-avatar').textContent = (currentUser.name || 'U')[0].toUpperCase();
   const ltCab = getLevelThresholds();
   document.getElementById('cab-role-label').textContent = currentUser.role === 'coach' ? `${ltCab.label} · Тренер` : ltCab.label;
-  document.getElementById('cab-invite-code').textContent = currentUser.inviteCode || 'ATH-4829';
 
   const parts = (currentUser.name || '').trim().split(/\s+/);
   document.getElementById('cab-input-first-name').value = currentUser.firstName || parts[0] || '';
@@ -175,7 +193,7 @@ function renderCabinetPanel() {
   const list = document.getElementById('cab-coaches-list');
   list.innerHTML = '';
   if (coachesWithAccess.length === 0) {
-    list.innerHTML = '<div class="text-xs text-slate-400 py-2">Доступ никому не выдан</div>';
+    list.innerHTML = '<div class="text-xs text-slate-400">Доступ никому не выдан</div>';
   } else {
     coachesWithAccess.forEach((c, idx) => {
       const row = document.createElement('div');
@@ -464,37 +482,37 @@ function updateCheckinReminderDot() {
 
   const hrvCardHtml = hrvPaused
     ? (rhrTodayVal
-        ? `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-            <div class="text-xs font-semibold text-slate-800 flex items-center gap-1.5"><span class="text-emerald-600 font-bold">✓</span><span>Утренний пульс покоя</span></div>
-            <div class="text-[11px] text-slate-500 mt-0.5">${rhrTodayVal} уд/мин (режим без HRV)</div>
+        ? `<div class="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-200/80 min-w-0 flex flex-col justify-between">
+            <div class="text-xs font-semibold text-slate-800 flex items-center gap-1 min-w-0"><span class="text-emerald-600 font-bold shrink-0">✓</span><span class="truncate">Утр. ЧСС</span></div>
+            <div class="text-[11px] text-slate-500 mt-0.5 truncate">${rhrTodayVal} уд/м</div>
           </div>`
-        : `<div class="p-3 rounded-xl bg-white border border-rose-200">
-            <div class="text-xs font-semibold text-slate-900">Утренний пульс покоя</div>
-            <div class="text-[11px] text-rose-600 mt-0.5">Не заполнено</div>
+        : `<div class="p-2.5 sm:p-3 rounded-xl bg-white border border-rose-200 min-w-0 flex flex-col justify-between">
+            <div class="text-xs font-semibold text-slate-900 truncate">Утр. ЧСС</div>
+            <div class="text-[11px] text-rose-600 mt-0.5 truncate">Не заполнено</div>
           </div>`)
     : hrvToday
-      ? `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-          <div class="text-xs font-semibold text-slate-800 flex items-center gap-1.5"><span class="text-emerald-600 font-bold">✓</span><span>Утренний HRV</span></div>
-          <div class="text-[11px] text-slate-500 mt-0.5">${hrvToday.rmssd} мс${hrvToday.hrRest ? ` · ЧСС ${hrvToday.hrRest} уд/м` : ''}</div>
+      ? `<div class="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-200/80 min-w-0 flex flex-col justify-between">
+          <div class="text-xs font-semibold text-slate-800 flex items-center gap-1 min-w-0"><span class="text-emerald-600 font-bold shrink-0">✓</span><span class="truncate">Утренний HRV</span></div>
+          <div class="text-[11px] text-slate-500 mt-0.5 truncate">${hrvToday.rmssd} мс${hrvToday.hrRest ? ` · ЧСС ${hrvToday.hrRest}` : ''}</div>
         </div>`
     : hrvSkippedToday
-      ? `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-          <div class="text-xs font-semibold text-slate-800">HRV пропущен сегодня</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">${rhrTodayVal ? `Утр. ЧСС: ${rhrTodayVal} уд/м · ` : ''}Оценка по Хуперу и нагрузке</div>
+      ? `<div class="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-200/80 min-w-0 flex flex-col justify-between">
+          <div class="text-xs font-semibold text-slate-800 truncate">HRV пропущен</div>
+          <div class="text-[11px] text-slate-500 mt-0.5 truncate">${rhrTodayVal ? `ЧСС ${rhrTodayVal} уд/м` : 'По Хуперу'}</div>
         </div>`
-      : `<div class="p-3 rounded-xl bg-white border border-rose-200">
-          <div class="text-xs font-semibold text-slate-900">Утренний HRV</div>
-          <div class="text-[11px] text-rose-600 mt-0.5">Не заполнено</div>
+      : `<div class="p-2.5 sm:p-3 rounded-xl bg-white border border-rose-200 min-w-0 flex flex-col justify-between">
+          <div class="text-xs font-semibold text-slate-900 truncate">Утренний HRV</div>
+          <div class="text-[11px] text-rose-600 mt-0.5 truncate">Не заполнено</div>
         </div>`;
 
   const hpCardHtml = hooperToday
-    ? `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-        <div class="text-xs font-semibold text-slate-800 flex items-center gap-1.5"><span class="text-emerald-600 font-bold">✓</span><span>Индекс Хупера</span></div>
-        <div class="text-[11px] text-slate-500 mt-0.5">${hooperToday.total} / 28 (Сон ${hooperToday.sleep} · Уст. ${hooperToday.fatigue} · Стр. ${hooperToday.stress} · Мышцы ${hooperToday.soreness})</div>
+    ? `<div class="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-200/80 min-w-0 flex flex-col justify-between">
+        <div class="text-xs font-semibold text-slate-800 flex items-center gap-1 min-w-0"><span class="text-emerald-600 font-bold shrink-0">✓</span><span class="truncate">Индекс Хупера</span></div>
+        <div class="text-[11px] text-slate-500 mt-0.5 truncate">${hooperToday.total} / 28</div>
       </div>`
-    : `<div class="p-3 rounded-xl bg-white border border-rose-200">
-        <div class="text-xs font-semibold text-slate-900">Индекс Хупера</div>
-        <div class="text-[11px] text-rose-600 mt-0.5">Не заполнено</div>
+    : `<div class="p-2.5 sm:p-3 rounded-xl bg-white border border-rose-200 min-w-0 flex flex-col justify-between">
+        <div class="text-xs font-semibold text-slate-900 truncate">Индекс Хупера</div>
+        <div class="text-[11px] text-rose-600 mt-0.5 truncate">Не заполнено</div>
       </div>`;
 
   list.innerHTML = hrvCardHtml + hpCardHtml;
@@ -1209,10 +1227,8 @@ function renderWorkoutsJournal() {
         if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return `${n} отсечки`;
         return `${n} отсечек`;
       };
-      const mobStatusHtml = isPend
-        ? ((hasSegs && ratedSegs > 0)
-          ? `<span class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold rounded-full bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">Отсечки: ${ratedSegs}/${w.segments.length}</span>`
-          : `<span class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold rounded-full bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">Без RPE</span>`)
+      const mobStatusHtml = (isPend && hasSegs && ratedSegs > 0)
+        ? `<span class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold rounded-full bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">Отсечки: ${ratedSegs}/${w.segments.length}</span>`
         : '';
 
       const card = document.createElement('div');

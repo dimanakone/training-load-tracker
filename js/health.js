@@ -595,11 +595,11 @@ function renderHrvPanel(precomputedMetrics) {
     } else if (!latest || !baseline) {
       ansBadge.textContent = 'Нет данных';
       ansBadge.setAttribute('data-tip', 'Внесите утренний замер HRV, чтобы отслеживать восстановление и вегетативный баланс.');
-      ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
+      ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap bg-slate-100 text-slate-600';
     } else if (isHrvCalibrating) {
       ansBadge.textContent = 'Калибровка базы';
       ansBadge.setAttribute('data-tip', 'Нужно минимум 3 утренних замера HRV, чтобы определить ваш индивидуальный вегетативный баланс.');
-      ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800';
+      ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap bg-sky-100 text-sky-800';
     } else {
       const rhrSeriesAns = getCombinedRhrSeries();
       const lastRhrObj = rhrSeriesAns.length ? rhrSeriesAns[rhrSeriesAns.length - 1] : null;
@@ -610,19 +610,19 @@ function renderHrvPanel(precomputedMetrics) {
       if (deltaPct <= -10 || (deltaPct <= -5 && rhrDiffAns >= 4)) {
         ansBadge.textContent = 'Симпатический сдвиг';
         ansBadge.setAttribute('data-tip', 'Преобладает симпатическая нервная система (стресс, напряжение или недовосстановление). HRV ниже вашей нормы — лучше снизить интенсивность.');
-        ansBadge.className = `tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full ${deltaPct <= -12 ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}`;
+        ansBadge.className = `tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap ${deltaPct <= -12 ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}`;
       } else if (deltaPct >= 15 && (isHighHooper || isModHooper || (tsb !== null && tsb < -15))) {
         ansBadge.textContent = 'Парасимпатическая перегрузка';
         ansBadge.setAttribute('data-tip', 'HRV аномально выше нормы на фоне усталости (Хупер или накопленный минус по форме) — организм включает защитное торможение для восстановления.');
-        ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap bg-amber-100 text-amber-800';
       } else if (deltaPct >= 7) {
         ansBadge.textContent = 'Парасимпатика (свежесть)';
         ansBadge.setAttribute('data-tip', 'Преобладает парасимпатический тонус при хорошем самочувствии — нервная система отлично восстановлена и готова к работе.');
-        ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap bg-emerald-100 text-emerald-800';
       } else {
         ansBadge.textContent = 'Вегетативный баланс';
         ansBadge.setAttribute('data-tip', 'HRV в пределах вашего индивидуального коридора нормы — симпатическая и парасимпатическая системы в равновесии.');
-        ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+        ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap bg-emerald-50 text-emerald-700 border border-emerald-200';
       }
     }
   }
