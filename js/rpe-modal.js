@@ -432,8 +432,37 @@ function updateSegmentsDurationBalance(w) {
   }
 }
 
+function updateRpeModalStatusBadge() {
+  const badge = document.getElementById('rpe-modal-status-badge');
+  if (!badge) return;
+  const baseCls = 'inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-full whitespace-nowrap shrink-0';
+  if (rpeModalMode === 'segments' && draftSegments.length > 0) {
+    const total = draftSegments.length;
+    const rated = draftSegments.filter(s => s.rpe !== null && s.rpe !== undefined && s.rpe !== '' && !isNaN(s.rpe)).length;
+    if (rated === total) {
+      badge.textContent = '✓ Оценена';
+      badge.className = `${baseCls} bg-emerald-100 text-emerald-800`;
+    } else if (rated > 0) {
+      badge.textContent = `Отсечки: ${rated}/${total}`;
+      badge.className = `${baseCls} bg-amber-100 text-amber-800`;
+    } else {
+      badge.textContent = 'Ожидает оценки';
+      badge.className = `${baseCls} bg-rose-100 text-rose-800`;
+    }
+  } else {
+    if (selectedRpeValue !== null && selectedRpeValue !== undefined && !isNaN(selectedRpeValue)) {
+      badge.textContent = '✓ Оценена';
+      badge.className = `${baseCls} bg-emerald-100 text-emerald-800`;
+    } else {
+      badge.textContent = 'Ожидает оценки';
+      badge.className = `${baseCls} bg-rose-100 text-rose-800`;
+    }
+  }
+}
+
 function updateRpePreviewSummary(w) {
   const srpeEl = document.getElementById('rpe-preview-srpe');
+  updateRpeModalStatusBadge();
   const weightedEl = document.getElementById('rpe-preview-weighted');
   updateSegmentsDurationBalance(w);
 
