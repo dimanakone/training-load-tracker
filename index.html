@@ -617,12 +617,16 @@
       </section>
 
       <!-- Charts -->
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-        <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center justify-between gap-2">
           <h3 class="text-sm font-semibold text-slate-900 inline-flex items-center gap-1.5">Субъективная vs пульсовая нагрузка <button type="button" data-tip="Сравнение двух оценок каждой тренировки: как тяжело она ощущалась (sRPE, с учётом отсечек) и сколько работы выполнило сердце по пульсу (HR TRIMP). Если субъективная нагрузка регулярно выше пульсовой, возможно, накопилась усталость." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></h3>
+          <button id="btn-toggle-compare-chart" type="button" aria-expanded="false" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition whitespace-nowrap shrink-0">
+            <span id="compare-chart-toggle-lbl">Показать</span>
+            <i id="compare-chart-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200"></i>
+          </button>
         </div>
-        <div class="relative h-72">
+        <div id="compare-chart-body" class="hidden relative h-72 mt-3">
           <canvas id="chart-trimp-compare"></canvas>
         </div>
       </div>
@@ -671,7 +675,7 @@
       </section>
 
       <!-- Bottom 50/50 Row: HR Zones Distribution (Bar / Doughnut) + Weight vs Load -->
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-3.5">
         <div class="space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -705,21 +709,29 @@
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-3">
-        <div class="flex flex-wrap items-start sm:items-center justify-between gap-2">
-          <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
+        <div class="flex items-start sm:items-center justify-between gap-2">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 min-w-0">
             <h3 class="text-sm font-semibold text-slate-900 inline-flex items-center gap-1.5">Вес и нагрузка <button type="button" data-tip="Показывает динамику утреннего веса (и % жира) на фоне дневной тренировочной нагрузки sRPE. Статус оценивает недельную скорость изменения веса по 7-дневному среднему с учётом % жира." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></h3>
             <div class="flex flex-wrap items-center gap-1.5">
               <span id="weight-load-status-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">—</span>
               <span id="weight-load-fat-badge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600"></span>
             </div>
           </div>
-          <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] font-medium shrink-0">
-            <button type="button" data-wload-days="14" class="wload-days-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">14 дн.</button>
-            <button type="button" data-wload-days="30" class="wload-days-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">30 дн.</button>
-          </div>
+          <button id="btn-toggle-wload-chart" type="button" aria-expanded="false" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition whitespace-nowrap shrink-0">
+            <span id="wload-chart-toggle-lbl">Показать</span>
+            <i id="wload-chart-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200"></i>
+          </button>
         </div>
-        <div class="relative h-56">
-          <canvas id="chart-weight-load"></canvas>
+        <div id="wload-chart-body" class="hidden space-y-3">
+          <div class="flex justify-end">
+            <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-[11px] font-medium shrink-0">
+              <button type="button" data-wload-days="14" class="wload-days-btn px-2 py-1 rounded-md bg-white text-slate-900 shadow-sm">14 дн.</button>
+              <button type="button" data-wload-days="30" class="wload-days-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900">30 дн.</button>
+            </div>
+          </div>
+          <div class="relative h-56">
+            <canvas id="chart-weight-load"></canvas>
+          </div>
         </div>
       </div>
     </section>
@@ -834,14 +846,19 @@
 
     <!-- TAB: RECOVERY -->
     <div data-tab-panel="recovery" class="hidden space-y-4 sm:space-y-6">
-      <!-- Missing Today Check-in Notice Banner (soft rose border/tint, dark readable text) -->
-      <section id="recovery-tab-alert" class="hidden px-4 py-3 rounded-2xl border border-rose-300 bg-rose-50/50 shadow-2xs flex items-center gap-3">
-        <div class="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-          <i data-lucide="sun" class="w-4 h-4"></i>
-        </div>
-        <div class="min-w-0">
-          <div class="text-xs sm:text-sm font-semibold text-slate-900">Сегодня ещё не внесены утренние показатели</div>
-          <div id="recovery-tab-alert-text" class="text-xs text-slate-600 mt-0.5"></div>
+      <!-- Today Check-in Status Banner (matches Workouts tab RPE banner) -->
+      <section id="recovery-tab-alert" class="bg-white rounded-2xl border border-slate-200 px-4 py-3.5 sm:px-5 shadow-sm transition">
+        <div class="flex items-start gap-3 min-w-0">
+          <div id="recovery-tab-alert-icon" class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+            <i data-lucide="sun" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="recovery-tab-alert-title" class="text-base font-semibold text-slate-900">Утренний чек-ин заполнен</h2>
+              <span id="recovery-tab-alert-badge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap shrink-0">Готово</span>
+            </div>
+            <p id="recovery-tab-alert-text" class="text-xs text-slate-500 mt-0.5 leading-snug">Все утренние показатели за сегодня внесены — статус готовности актуален.</p>
+          </div>
         </div>
       </section>
       <!-- Hidden Readiness Source Mirror for Home Tab -->
@@ -1457,43 +1474,18 @@
           <h3 class="text-base font-semibold text-slate-900">Синхронизация с сервисами</h3>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <!-- Intervals.icu (Primary Active Integration) -->
-          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-3">
-            <div class="space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-sm font-bold text-slate-900 inline-flex items-center gap-1.5">Intervals.icu <button type="button" data-tip="Подключите Intervals.icu — прошлые и новые тренировки будут подтягиваться автоматически. Если у вас там также ведутся утренний пульс покоя, HRV или вес, они загрузятся дополнительно (не перезаписывая ручные записи)." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></span>
-                <span id="sync-badge-intervals" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-700 whitespace-nowrap">Не подключено</span>
-              </div>
-              <p class="text-xs text-slate-500">Автоматическая загрузка тренировок, пульса и отсечек — а при наличии также утреннего ЧСС, HRV и веса.</p>
+        <!-- Intervals.icu (Primary Active Integration) -->
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm font-bold text-slate-900 inline-flex items-center gap-1.5">Intervals.icu <button type="button" data-tip="Подключите Intervals.icu — прошлые и новые тренировки будут подтягиваться автоматически. Если у вас там также ведутся утренний пульс покоя, HRV или вес, они загрузятся дополнительно (не перезаписывая ручные записи)." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></span>
+              <span id="sync-badge-intervals" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-700 whitespace-nowrap">Не подключено</span>
             </div>
-            <button id="btn-toggle-intervals" type="button" class="w-full px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition">Подключить Intervals.icu</button>
+            <p class="text-xs text-slate-500">Автоматическая загрузка тренировок, пульса и отсечек — а при наличии также утреннего ЧСС, HRV и веса.</p>
           </div>
-
-          <!-- Strava (Coming Soon) -->
-          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between gap-3 opacity-80">
-            <div class="space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-sm font-bold text-slate-800">Strava</span>
-                <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-600 whitespace-nowrap">Скоро</span>
-              </div>
-              <p class="text-xs text-slate-500">Прямая интеграция со Strava станет доступна позже.</p>
-            </div>
-            <button type="button" disabled class="w-full px-3 py-1.5 text-xs font-semibold text-slate-400 bg-slate-100 border border-slate-200 rounded-lg cursor-not-allowed">Доступно позже</button>
-          </div>
-
-          <!-- Health Connect / Apple Health (Coming Soon) -->
-          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between gap-3 opacity-80">
-            <div class="space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-sm font-bold text-slate-800">Health Connect / Apple Health</span>
-                <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-600 whitespace-nowrap">Скоро</span>
-              </div>
-              <p class="text-xs text-slate-500">Автоимпорт тренировок, пульса, HRV и веса с телефона появится позже.</p>
-            </div>
-            <button type="button" disabled class="w-full px-3 py-1.5 text-xs font-semibold text-slate-400 bg-slate-100 border border-slate-200 rounded-lg cursor-not-allowed">Доступно позже</button>
-          </div>
+          <button id="btn-toggle-intervals" type="button" class="w-full sm:w-auto px-4 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition whitespace-nowrap shrink-0">Подключить Intervals.icu</button>
         </div>
+        <p class="text-[11px] text-slate-400">Скоро появятся интеграции: Strava, Health Connect и Apple Health.</p>
       </section>
 
       <!-- JSON Backup & Restore -->

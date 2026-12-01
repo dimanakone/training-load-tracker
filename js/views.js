@@ -401,14 +401,35 @@ function updateCheckinReminderDot() {
       : 'w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition shrink-0 whitespace-nowrap';
   }
   const recTabAlert = document.getElementById('recovery-tab-alert');
+  const recTabAlertIcon = document.getElementById('recovery-tab-alert-icon');
+  const recTabAlertTitle = document.getElementById('recovery-tab-alert-title');
+  const recTabAlertBadge = document.getElementById('recovery-tab-alert-badge');
   const recTabAlertText = document.getElementById('recovery-tab-alert-text');
   if (recTabAlert) {
-    recTabAlert.classList.toggle('hidden', missingCount === 0);
-    if (missingCount > 0 && recTabAlertText) {
-      const missingParts = [];
-      if (!physDoneToday) missingParts.push(hrvPaused ? 'утренний пульс покоя' : 'утренний HRV');
-      if (!hooperToday) missingParts.push('Индекс Хупера');
-      recTabAlertText.textContent = `Осталось отметить: ${missingParts.join(' и ')} — кнопки в нужных блоках подсвечены ниже.`;
+    recTabAlert.classList.remove('hidden');
+    if (missingCount === 0) {
+      recTabAlert.className = 'bg-white rounded-2xl border border-slate-200 px-4 py-3.5 sm:px-5 shadow-sm transition';
+      if (recTabAlertIcon) recTabAlertIcon.className = 'w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0';
+      if (recTabAlertTitle) recTabAlertTitle.textContent = 'Утренний чек-ин заполнен';
+      if (recTabAlertBadge) {
+        recTabAlertBadge.textContent = 'Готово';
+        recTabAlertBadge.className = 'px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap shrink-0';
+      }
+      if (recTabAlertText) recTabAlertText.textContent = 'Все утренние показатели за сегодня внесены — статус готовности актуален.';
+    } else {
+      recTabAlert.className = 'bg-rose-50/60 rounded-2xl border-2 border-rose-300 p-4 sm:p-5 shadow-sm transition';
+      if (recTabAlertIcon) recTabAlertIcon.className = 'w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 mt-0.5';
+      if (recTabAlertTitle) recTabAlertTitle.textContent = 'Сегодня ещё не внесены утренние показатели';
+      if (recTabAlertBadge) {
+        recTabAlertBadge.textContent = `Осталось: ${missingCount}`;
+        recTabAlertBadge.className = 'px-2.5 py-0.5 text-xs font-bold rounded-full bg-rose-600 text-white whitespace-nowrap shrink-0';
+      }
+      if (recTabAlertText) {
+        const missingParts = [];
+        if (!physDoneToday) missingParts.push(hrvPaused ? 'утренний пульс покоя' : 'утренний HRV');
+        if (!hooperToday) missingParts.push('Индекс Хупера');
+        recTabAlertText.textContent = `Осталось отметить: ${missingParts.join(' и ')} — кнопки в нужных блоках подсвечены ниже.`;
+      }
     }
   }
   if (!list) return;
@@ -437,104 +458,42 @@ function updateCheckinReminderDot() {
     if (btnLbl) btnLbl.textContent = 'Пройти чек-ин';
   }
 
-  const rhrToday = morningRhrMap[today];
   const hrvCardHtml = hrvPaused
     ? (rhrTodayVal
-        ? `<div class="flex flex-col justify-between gap-2.5 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
-            <div>
-              <div class="text-xs font-semibold text-emerald-900">✓ Утренний пульс покоя</div>
-              <div class="text-[11px] text-emerald-700 mt-0.5">${rhrTodayVal} уд/мин (режим без HRV)</div>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" data-quick-rec="hrv" class="px-2.5 py-1 text-xs font-medium text-emerald-800 bg-white/80 hover:bg-white border border-emerald-200 rounded-lg transition">Изменить</button>
-            </div>
+        ? `<div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
+            <div class="text-xs font-semibold text-emerald-900">✓ Утренний пульс покоя</div>
+            <div class="text-[11px] text-emerald-700 mt-0.5">${rhrTodayVal} уд/мин (режим без HRV)</div>
           </div>`
-        : `<div class="flex flex-col justify-between gap-2.5 p-3 rounded-xl bg-white border border-rose-200">
-            <div>
-              <div class="text-xs font-semibold text-slate-900">Утренний пульс покоя</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">Введите утренний ЧСС с часов за ${today}</div>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button type="button" data-quick-rec="hrv" class="px-3 py-1 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg whitespace-nowrap transition">Ввести ЧСС</button>
-            </div>
+        : `<div class="p-3 rounded-xl bg-white border border-rose-200">
+            <div class="text-xs font-semibold text-slate-900">Утренний пульс покоя</div>
+            <div class="text-[11px] text-rose-600 mt-0.5">Не заполнено</div>
           </div>`)
     : hrvToday
-      ? `<div class="flex flex-col justify-between gap-2.5 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
-          <div>
-            <div class="text-xs font-semibold text-emerald-900">✓ Утренний HRV</div>
-            <div class="text-[11px] text-emerald-700 mt-0.5">${hrvToday.rmssd} мс${hrvToday.hrRest ? ` · ЧСС ${hrvToday.hrRest} уд/м` : ''}</div>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button type="button" data-quick-rec="hrv" class="px-2.5 py-1 text-xs font-medium text-emerald-800 bg-white/80 hover:bg-white border border-emerald-200 rounded-lg transition">Изменить</button>
-          </div>
+      ? `<div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
+          <div class="text-xs font-semibold text-emerald-900">✓ Утренний HRV</div>
+          <div class="text-[11px] text-emerald-700 mt-0.5">${hrvToday.rmssd} мс${hrvToday.hrRest ? ` · ЧСС ${hrvToday.hrRest} уд/м` : ''}</div>
         </div>`
     : hrvSkippedToday
-      ? `<div class="flex flex-col justify-between gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
-          <div>
-            <div class="text-xs font-semibold text-slate-800">HRV пропущен сегодня</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">${rhrTodayVal ? `Утр. ЧСС: ${rhrTodayVal} уд/м · ` : ''}Оценка идёт по Хуперу и нагрузке</div>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button type="button" data-quick-rec="hrv" class="px-2.5 py-1 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg transition">Ввести</button>
-          </div>
+      ? `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="text-xs font-semibold text-slate-800">HRV пропущен сегодня</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${rhrTodayVal ? `Утр. ЧСС: ${rhrTodayVal} уд/м · ` : ''}Оценка по Хуперу и нагрузке</div>
         </div>`
-      : `<div class="flex flex-col justify-between gap-2.5 p-3 rounded-xl bg-white border border-rose-200">
-          <div>
-            <div class="text-xs font-semibold text-slate-900">Утренний HRV</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Ожидает замера за ${today}</div>
-          </div>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button type="button" data-quick-rec="hrv" class="px-3 py-1 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg whitespace-nowrap transition">Ввести</button>
-            <button type="button" data-quick-rec="skip-hrv" class="px-2.5 py-1 text-xs font-medium text-slate-600 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg whitespace-nowrap transition">Без HRV</button>
-          </div>
+      : `<div class="p-3 rounded-xl bg-white border border-rose-200">
+          <div class="text-xs font-semibold text-slate-900">Утренний HRV</div>
+          <div class="text-[11px] text-rose-600 mt-0.5">Не заполнено</div>
         </div>`;
 
   const hpCardHtml = hooperToday
-    ? `<div class="flex flex-col justify-between gap-2.5 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
-        <div>
-          <div class="text-xs font-semibold text-emerald-900">✓ Индекс Хупера</div>
-          <div class="text-[11px] text-emerald-700 mt-0.5">${hooperToday.total} / 28 (Сон ${hooperToday.sleep} · Уст. ${hooperToday.fatigue} · Стр. ${hooperToday.stress} · Мышцы ${hooperToday.soreness})</div>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <button type="button" data-quick-rec="hooper" class="px-2.5 py-1 text-xs font-medium text-emerald-800 bg-white/80 hover:bg-white border border-emerald-200 rounded-lg transition">Изменить</button>
-        </div>
+    ? `<div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
+        <div class="text-xs font-semibold text-emerald-900">✓ Индекс Хупера</div>
+        <div class="text-[11px] text-emerald-700 mt-0.5">${hooperToday.total} / 28 (Сон ${hooperToday.sleep} · Уст. ${hooperToday.fatigue} · Стр. ${hooperToday.stress} · Мышцы ${hooperToday.soreness})</div>
       </div>`
-    : `<div class="flex flex-col justify-between gap-2.5 p-3 rounded-xl bg-white border border-rose-200">
-        <div>
-          <div class="text-xs font-semibold text-slate-900">Индекс Хупера</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">Сон, усталость, стресс, мышцы за ${today}</div>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <button type="button" data-quick-rec="hooper" class="px-3 py-1 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg whitespace-nowrap transition">Оценить</button>
-        </div>
+    : `<div class="p-3 rounded-xl bg-white border border-rose-200">
+        <div class="text-xs font-semibold text-slate-900">Индекс Хупера</div>
+        <div class="text-[11px] text-rose-600 mt-0.5">Не заполнено</div>
       </div>`;
 
   list.innerHTML = hrvCardHtml + hpCardHtml;
-  list.querySelectorAll('[data-quick-rec="hrv"]').forEach(b => {
-    b.addEventListener('click', () => document.getElementById('btn-add-hrv').click());
-  });
-  list.querySelectorAll('[data-quick-rec="hooper"]').forEach(b => {
-    b.addEventListener('click', () => document.getElementById('btn-add-hooper').click());
-  });
-  list.querySelectorAll('[data-quick-rec="skip-hrv"]').forEach(b => {
-    b.addEventListener('click', () => {
-      if (!skippedHrvDates.includes(today)) skippedHrvDates.push(today);
-      saveState();
-      renderAll();
-      if (!rhrTodayVal) {
-        document.getElementById('h-date').value = today;
-        document.getElementById('h-rmssd-wrap').classList.add('hidden');
-        document.getElementById('hrv-ble-bar')?.classList.add('hidden');
-        document.getElementById('hrv-no-hrv-hint').classList.remove('hidden');
-        document.getElementById('hrv-modal-title').textContent = 'Утренний пульс покоя (без HRV)';
-        document.getElementById('h-rmssd').value = '';
-        document.getElementById('h-hr').value = profile.hrRest || 56;
-        document.getElementById('modal-hrv').classList.remove('hidden');
-      } else {
-        showToast('HRV за сегодня пропущен — учтён утренний ЧСС и Хупер');
-      }
-    });
-  });
 }
 
 function getWorkoutZoneDistribution(w) {
@@ -2474,4 +2433,31 @@ window.addEventListener('hashchange', () => {
   if (t === 'coach' && !(currentUser && currentUser.loggedIn && currentUser.role === 'coach')) return;
   if (t === 'profile' && !(currentUser && currentUser.loggedIn)) return;
   switchTab(t);
+});
+
+// Collapsible secondary charts on Load tab
+document.addEventListener('DOMContentLoaded', () => {
+  const bindChartCollapse = (btnId, bodyId, lblId, chevId, onExpand) => {
+    const btn = document.getElementById(btnId);
+    const body = document.getElementById(bodyId);
+    if (!btn || !body) return;
+    btn.addEventListener('click', () => {
+      const willOpen = body.classList.contains('hidden');
+      body.classList.toggle('hidden', !willOpen);
+      btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      const lbl = document.getElementById(lblId);
+      if (lbl) lbl.textContent = willOpen ? 'Скрыть' : 'Показать';
+      const chev = document.getElementById(chevId);
+      if (chev) chev.style.transform = willOpen ? 'rotate(180deg)' : '';
+      if (willOpen && typeof onExpand === 'function') {
+        requestAnimationFrame(onExpand);
+      }
+    });
+  };
+  bindChartCollapse('btn-toggle-compare-chart', 'compare-chart-body', 'compare-chart-toggle-lbl', 'compare-chart-chevron', () => {
+    renderLoadComparisonChart();
+  });
+  bindChartCollapse('btn-toggle-wload-chart', 'wload-chart-body', 'wload-chart-toggle-lbl', 'wload-chart-chevron', () => {
+    renderWeightLoadChart();
+  });
 });
