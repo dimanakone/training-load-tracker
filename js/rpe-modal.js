@@ -437,9 +437,9 @@ function updateRpePreviewSummary(w) {
   const weightedEl = document.getElementById('rpe-preview-weighted');
   updateSegmentsDurationBalance(w);
 
+  let sum = 0;
+  let durRated = 0;
   if (rpeModalMode === 'segments' && draftSegments.length > 0) {
-    let sum = 0;
-    let durRated = 0;
     for (const s of draftSegments) {
       if (s.rpe !== null && s.rpe !== undefined && !isNaN(s.rpe)) {
         const d = getSegMinutes(s);
