@@ -859,20 +859,18 @@
 
     <!-- TAB: RECOVERY -->
     <div data-tab-panel="recovery" class="hidden space-y-4 sm:space-y-6">
-      <!-- Today Check-in Status Banner (matches Workouts tab RPE banner) -->
+      <!-- Today Check-in Status Banner -->
       <section id="recovery-tab-alert" class="bg-white rounded-2xl border border-slate-200 px-4 py-3.5 sm:px-5 shadow-sm transition">
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
-          <div class="flex items-start gap-3 min-w-0 flex-1">
-            <div id="recovery-tab-alert-icon" class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
-              <i data-lucide="sun" class="w-5 h-5"></i>
+        <div class="flex items-start gap-3 min-w-0">
+          <div id="recovery-tab-alert-icon" class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+            <i data-lucide="sun" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex items-start justify-between gap-2">
+              <h2 id="recovery-tab-alert-title" class="text-[15px] sm:text-base font-semibold text-slate-900 leading-snug">Утренний чек-ин заполнен</h2>
+              <span id="recovery-tab-alert-badge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap shrink-0">Готово</span>
             </div>
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2 flex-nowrap">
-                <h2 id="recovery-tab-alert-title" class="text-base font-semibold text-slate-900 min-w-0">Утренний чек-ин заполнен</h2>
-                <span id="recovery-tab-alert-badge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap shrink-0">Готово</span>
-              </div>
-              <p id="recovery-tab-alert-text" class="text-xs text-slate-500 mt-0.5 leading-snug">Все утренние показатели за сегодня внесены — статус готовности актуален.</p>
-            </div>
+            <p id="recovery-tab-alert-text" class="text-xs text-slate-500 leading-snug">Все утренние показатели за сегодня внесены — статус готовности актуален.</p>
           </div>
         </div>
       </section>
@@ -899,21 +897,20 @@
       <!-- HRV & Readiness Section -->
     <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex items-start gap-3 min-w-0 flex-1">
-          <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0 mt-0.5">
+        <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+          <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
             <i data-lucide="heart-pulse" class="w-5 h-5"></i>
           </div>
-          <div class="min-w-0 flex-1 space-y-1">
-            <h2 class="text-base font-semibold text-slate-900 leading-snug">
-              <span id="hrv-section-title">Вариабельность сердечного ритма (HRV)</span>
-              <button id="hrv-section-tip" type="button" data-tip="Утренний HRV сопоставляется с ACWR и Индексом Хупера для точной оценки утомления. Если у вас нет датчика, режим «Без HRV» можно включить в Личном кабинете." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold cursor-help focus:outline-none align-middle ml-1">?</button>
+          <div class="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5">
+            <h2 class="text-[15px] sm:text-base font-semibold text-slate-900 leading-snug">
+              <span id="hrv-section-title">Вариабельность сердечного ритма (HRV)</span><button id="hrv-section-tip" type="button" data-tip="Утренний HRV сопоставляется с ACWR и Индексом Хупера для точной оценки утомления. Если у вас нет датчика, режим «Без HRV» можно включить в Личном кабинете." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold cursor-help focus:outline-none align-middle ml-1.5 -mt-0.5">?</button>
             </h2>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span id="hrv-ans-badge" class="hidden tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap" data-tip="">—</span>
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <span id="hrv-ans-badge" class="hidden tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap" data-tip="">—</span>
             </div>
           </div>
         </div>
-        <button id="btn-add-hrv" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition shrink-0 whitespace-nowrap">
+        <button id="btn-add-hrv" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition shrink-0 whitespace-nowrap">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i>
           <span id="btn-add-hrv-lbl">Внести утренний HRV</span>
         </button>
@@ -999,18 +996,20 @@
       <!-- Hooper Index (Wellness) Section -->
     <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex items-start gap-3 min-w-0 flex-1">
-          <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+        <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+          <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
             <i data-lucide="clipboard-check" class="w-5 h-5"></i>
           </div>
-          <div class="min-w-0 flex-1 space-y-1">
-            <h2 class="text-base font-semibold text-slate-900 leading-snug">Индекс Хупера <button type="button" data-tip="Оценка сна, усталости, стресса и мышечной боли по шкале 1–7. Сумма от 4 до 28: чем ниже балл, тем лучше восстановление." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold cursor-help focus:outline-none align-middle ml-1">?</button></h2>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span id="hooper-status-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">—</span>
+          <div class="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5">
+            <h2 class="text-[15px] sm:text-base font-semibold text-slate-900 leading-snug">
+              Индекс Хупера<button type="button" data-tip="Оценка сна, усталости, стресса и мышечной боли по шкале 1–7. Сумма от 4 до 28: чем ниже балл, тем лучше восстановление." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold cursor-help focus:outline-none align-middle ml-1.5 -mt-0.5">?</button>
+            </h2>
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <span id="hooper-status-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">—</span>
             </div>
           </div>
         </div>
-        <button id="btn-add-hooper" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition shrink-0 whitespace-nowrap">
+        <button id="btn-add-hooper" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition shrink-0 whitespace-nowrap">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i>
           <span id="btn-add-hooper-lbl">Внести Индекс Хупера</span>
         </button>
@@ -1105,21 +1104,20 @@
     <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
-          <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+          <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
             <i data-lucide="scale" class="w-5 h-5"></i>
           </div>
-          <div class="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
-            <h2 class="text-base font-semibold text-slate-900 inline-flex items-center gap-1.5">
-              Вес и состав тела
-              <button type="button" data-tip="Отслеживание утреннего веса, процента жира и сухой массы тела. Статус рассчитывается по изменению 7-дневного среднего веса (% от массы тела в неделю) и уточняется по динамике % жира." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200/90 text-slate-600 text-[10px] font-bold cursor-help shrink-0 focus:outline-none">?</button>
+          <div class="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5">
+            <h2 class="text-[15px] sm:text-base font-semibold text-slate-900 leading-snug">
+              Вес и состав тела<button type="button" data-tip="Отслеживание утреннего веса, процента жира и сухой массы тела. Статус рассчитывается по изменению 7-дневного среднего веса (% от массы тела в неделю) и уточняется по динамике % жира." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200/90 text-slate-600 text-[10px] font-bold cursor-help focus:outline-none align-middle ml-1.5 -mt-0.5">?</button>
             </h2>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span id="weight-status-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">—</span>
-              <span id="weight-fat-status-badge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap"></span>
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <span id="weight-status-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">—</span>
+              <span id="weight-fat-status-badge" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap"></span>
             </div>
           </div>
         </div>
-        <button id="btn-add-weight" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition shrink-0 whitespace-nowrap">
+        <button id="btn-add-weight" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition shrink-0 whitespace-nowrap">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i>
           <span id="btn-add-weight-lbl">Внести вес</span>
         </button>
@@ -1127,25 +1125,25 @@
 
       <!-- 3 Compact KPI Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+        <div class="p-4 rounded-xl bg-slate-50/80 border border-slate-200/90 flex flex-col justify-between gap-1.5">
           <div class="text-xs text-slate-500">Последний вес</div>
           <div class="flex items-baseline gap-2 flex-wrap">
-            <span id="weight-latest-val" class="text-2xl font-bold text-slate-900">—</span>
-            <span id="weight-delta-text" class="text-xs font-medium text-slate-500">—</span>
+            <span id="weight-latest-val" class="text-2xl font-bold text-slate-900 tracking-tight leading-none">—</span>
+            <span id="weight-delta-text" class="text-xs text-slate-500 leading-snug">—</span>
           </div>
         </div>
-        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+        <div class="p-4 rounded-xl bg-slate-50/80 border border-slate-200/90 flex flex-col justify-between gap-1.5">
           <div class="text-xs text-slate-500">Процент жира</div>
           <div class="flex items-baseline gap-2 flex-wrap">
-            <span id="bodyfat-latest-val" class="text-2xl font-bold text-slate-900">—</span>
-            <span id="bodyfat-delta-text" class="text-xs font-medium text-slate-500">—</span>
+            <span id="bodyfat-latest-val" class="text-2xl font-bold text-slate-900 tracking-tight leading-none">—</span>
+            <span id="bodyfat-delta-text" class="text-xs text-slate-500 leading-snug">—</span>
           </div>
         </div>
-        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+        <div class="p-4 rounded-xl bg-slate-50/80 border border-slate-200/90 flex flex-col justify-between gap-1.5">
           <div class="text-xs text-slate-500">Сухая масса</div>
           <div class="flex items-baseline gap-2 flex-wrap">
-            <span id="leanmass-latest-val" class="text-2xl font-bold text-slate-900">—</span>
-            <span id="leanmass-sub-text" class="text-xs text-slate-500">—</span>
+            <span id="leanmass-latest-val" class="text-2xl font-bold text-slate-900 tracking-tight leading-none">—</span>
+            <span id="leanmass-sub-text" class="text-xs text-slate-500 leading-snug">—</span>
           </div>
         </div>
       </div>
