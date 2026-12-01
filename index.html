@@ -391,14 +391,14 @@
       <!-- KPI Cards: Unified Volume Block with Left-Aligned "За эту неделю" | "Последние 7 дней" Switcher -->
     <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3.5">
       <div class="flex items-center justify-between gap-2">
-        <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-xs font-semibold shrink-0">
-          <button type="button" data-load-vol-mode="week" class="load-vol-mode-btn px-2.5 sm:px-3 py-1 rounded-md bg-white text-slate-900 shadow-sm whitespace-nowrap">За эту неделю</button>
-          <button type="button" data-load-vol-mode="7d" class="load-vol-mode-btn px-2.5 sm:px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 whitespace-nowrap">Последние 7 дней</button>
-        </div>
         <div class="flex items-center gap-2 shrink-0">
+          <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-xs font-semibold shrink-0">
+            <button type="button" data-load-vol-mode="week" class="load-vol-mode-btn px-2.5 sm:px-3 py-1 rounded-md bg-white text-slate-900 shadow-sm whitespace-nowrap">За эту неделю</button>
+            <button type="button" data-load-vol-mode="7d" class="load-vol-mode-btn px-2.5 sm:px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 whitespace-nowrap">Последние 7 дней</button>
+          </div>
           <button type="button" data-tip="«За эту неделю» считает календарную неделю с понедельника по сегодня (и показывает прогресс к недельной цели). «Последние 7 дней» — скользящий объём за последние 7 суток." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold cursor-help shrink-0 focus:outline-none">?</button>
-          <span id="load-week-range-pill" class="text-[11px] sm:text-xs font-medium text-slate-400 whitespace-nowrap"></span>
         </div>
+        <span id="load-week-range-pill" class="text-[11px] sm:text-xs font-medium text-slate-400 whitespace-nowrap"></span>
       </div>
 
       <!-- Mode A: This Calendar Week (Mon–Sun) -->
