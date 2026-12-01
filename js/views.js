@@ -886,21 +886,19 @@ function renderKpis(precomputedMetrics) {
       el.textContent = pct > 0 ? `+${pct}%` : (pct < 0 ? `${pct}%` : '0%');
       el.className = `inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${pct > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : (pct < 0 ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100 text-slate-600 border border-slate-200')}`;
     } else {
-      el.textContent = '';
-      el.className = 'hidden';
+      el.textContent = '0%';
+      el.className = 'invisible inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0';
     }
   };
 
   const setProgressBar = (wrapId, barId, currVal, targetVal) => {
-    const wrap = document.getElementById(wrapId);
     const bar = document.getElementById(barId);
-    if (!wrap || !bar) return;
+    if (!bar) return;
     if (targetVal > 0) {
-      wrap.classList.remove('hidden');
       const pct = Math.round((currVal / targetVal) * 100);
       bar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
     } else {
-      wrap.classList.add('hidden');
+      bar.style.width = '0%';
     }
   };
 
