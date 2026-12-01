@@ -1,9 +1,19 @@
 // === views.js: Рендер вкладок: Главная, Журнал тренировок, Нагрузка, Графики, Кабинет, Тренер, PDF ===
 
+const VALID_TABS = ['home', 'workouts', 'recovery', 'load', 'coach', 'profile'];
+const _initialHashTab = (window.location.hash || '').replace(/^#/, '');
 let activeTab = 'home';
 
 function switchTab(tabName) {
+  if (!VALID_TABS.includes(tabName)) tabName = 'home';
   activeTab = tabName;
+  try {
+    const targetHash = tabName === 'home' ? '' : `#${tabName}`;
+    const targetUrl = window.location.pathname + window.location.search + targetHash;
+    if (window.location.pathname + window.location.search + window.location.hash !== targetUrl) {
+      history.replaceState(null, '', targetUrl);
+    }
+  } catch (e) {}
   window.scrollTo({ top: 0, behavior: 'instant' });
   document.documentElement.scrollTop = 0;
   document.body.scrollTop = 0;
@@ -2446,3 +2456,22 @@ function renderWeeklyChart() {
 }
 
 // RPE Modal Logic (Segments + Overall)
+
+// Restore tab from URL hash on reload (pull-to-refresh)
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    const t = _initialHashTab;
+    if (!t || t === 'home' || !VALID_TABS.includes(t)) return;
+    if (t === 'coach' && !(currentUser && currentUser.loggedIn && currentUser.role === 'coach')) return;
+    if (t === 'profile' && !(currentUser && currentUser.loggedIn)) return;
+    switchTab(t);
+  }, 0);
+});
+
+window.addEventListener('hashchange', () => {
+  const t = (window.location.hash || '').replace(/^#/, '') || 'home';
+  if (!VALID_TABS.includes(t) || t === activeTab) return;
+  if (t === 'coach' && !(currentUser && currentUser.loggedIn && currentUser.role === 'coach')) return;
+  if (t === 'profile' && !(currentUser && currentUser.loggedIn)) return;
+  switchTab(t);
+});
