@@ -382,13 +382,13 @@ function updateCheckinReminderDot() {
   const btnAddHp = document.getElementById('btn-add-hooper');
   if (btnAddHrv) {
     btnAddHrv.className = physDoneToday
-      ? 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition'
-      : 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition';
+      ? 'w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition shrink-0 whitespace-nowrap'
+      : 'w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition shrink-0 whitespace-nowrap';
   }
   if (btnAddHp) {
     btnAddHp.className = hooperToday
-      ? 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition'
-      : 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition';
+      ? 'w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition shrink-0 whitespace-nowrap'
+      : 'w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition shrink-0 whitespace-nowrap';
   }
   const recTabAlert = document.getElementById('recovery-tab-alert');
   const recTabAlertText = document.getElementById('recovery-tab-alert-text');

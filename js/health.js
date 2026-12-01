@@ -492,9 +492,10 @@ function renderHrvPanel(precomputedMetrics) {
   const rhrSeries = getCombinedRhrSeries();
   const latestRhr = rhrSeries.length ? rhrSeries[rhrSeries.length - 1] : null;
   const recentRhrPool = rhrSeries.filter(x => x.date !== todayRef && daysBetweenDates(x.date, todayRef) <= 21).slice(-7);
+  const isRhrCalibrating = recentRhrPool.length < 2;
   const rhrBaseline = recentRhrPool.length >= 2
     ? (recentRhrPool.reduce((a, b) => a + b.hrRest, 0) / recentRhrPool.length)
-    : (profile.hrRest || (latestRhr ? latestRhr.hrRest : 58));
+    : (latestRhr ? latestRhr.hrRest : (profile.hrRest || 58));
 
   // 21-day recency window for HRV baseline (handles 1-month gap & re-calibration cleanly)
   const recentHrvPrev = latest ? sorted.filter(h => h.date !== latest.date && daysBetweenDates(h.date, latest.date) <= 21).slice(-7) : [];
@@ -515,15 +516,22 @@ function renderHrvPanel(precomputedMetrics) {
     if (c1Tip) c1Tip.setAttribute('data-tip', 'Утренний пульс покоя сразу после пробуждения. Рост на +5 и более уд/мин выше вашей 7-дневной нормы указывает на утомление или начало болезни.');
     if (c1Unit) c1Unit.textContent = 'уд/м';
     if (c2Lbl) c2Lbl.textContent = 'База ЧСС (7 дн.)';
-    if (c2Unit) c2Unit.textContent = 'уд/м';
+    if (c2Unit) c2Unit.textContent = isRhrCalibrating ? '' : 'уд/м';
     latestEl.textContent = latestRhr ? latestRhr.hrRest : '—';
     scoreEl.textContent = latestRhr ? `Замер от ${latestRhr.date}` : 'Нет замеров ЧСС';
-    baseEl.textContent = rhrBaseline.toFixed(1);
-    const rDiff = latestRhr ? (latestRhr.hrRest - rhrBaseline) : 0;
-    deltaEl.textContent = latestRhr ? `Отклонение от 7-дневной базы` : '—';
+    baseEl.textContent = isRhrCalibrating ? 'Калибр.' : rhrBaseline.toFixed(1);
+    const rDiff = (!isRhrCalibrating && latestRhr) ? (latestRhr.hrRest - rhrBaseline) : 0;
+    deltaEl.textContent = !latestRhr
+      ? '—'
+      : isRhrCalibrating
+        ? `Калибровка базы ЧСС (${recentRhrPool.length + 1}/3 замеров)`
+        : 'Отклонение от 7-дневной базы';
     const dPill = document.getElementById('hrv-delta-pill');
     if (dPill) {
-      if (latestRhr) {
+      if (latestRhr && isRhrCalibrating) {
+        dPill.textContent = `${recentRhrPool.length + 1}/3`;
+        dPill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800';
+      } else if (latestRhr) {
         dPill.textContent = `${rDiff >= 0 ? '+' : ''}${rDiff.toFixed(1)} уд/м`;
         dPill.className = `text-[11px] font-semibold px-2 py-0.5 rounded-full ${rDiff >= 6.5 ? 'bg-rose-100 text-rose-800' : rDiff >= 3.5 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`;
       } else {
@@ -535,7 +543,7 @@ function renderHrvPanel(precomputedMetrics) {
     if (c1Tip) c1Tip.setAttribute('data-tip', 'Вариабельность сердечного ритма (показатель RMSSD в миллисекундах). Чем выше относительно вашей 7-дневной нормы, тем лучше восстановлена нервная система.');
     if (c1Unit) c1Unit.textContent = 'мс';
     if (c2Lbl) c2Lbl.textContent = 'База (7 дн. ср.)';
-    if (c2Unit) c2Unit.textContent = 'мс';
+    if (c2Unit) c2Unit.textContent = isHrvCalibrating ? '' : 'мс';
     latestEl.textContent = latest.rmssd.toFixed(1);
     const ageRef = getAgeRmssdRef(getProfileAge(profile));
     scoreEl.textContent = `${latest.hrRest ? `Утр. ЧСС: ${latest.hrRest} уд/м` : 'Утр. ЧСС: —'}${ageRef ? ` · Норма: ${ageRef}` : ''}`;
@@ -628,7 +636,7 @@ function renderHrvPanel(precomputedMetrics) {
     ? rhrSeries.filter(x => daysBetweenDates(x.date, todayStr) >= 1 && daysBetweenDates(x.date, todayStr) <= 2)
     : [];
   const rhrEvalVal = hasFreshRhr ? rhrTodayVal : (recentRhr12.length ? (recentRhr12.reduce((a, b) => a + b.hrRest, 0) / recentRhr12.length) : null);
-  const rhrDelta = (!hasFreshHrv && rhrEvalVal && rhrBaseline) ? Math.round((rhrEvalVal - rhrBaseline) * 10) / 10 : null;
+  const rhrDelta = (!hasFreshHrv && !isRhrCalibrating && rhrEvalVal && rhrBaseline) ? Math.round((rhrEvalVal - rhrBaseline) * 10) / 10 : null;
   // Physiologically aligned RHR thresholds (+3.5 bpm moderate, +6.5 bpm high when fresh)
   const isHighRhr = hasFreshRhr && rhrDelta !== null && rhrDelta >= 6.5;
   const isModRhr = !isHighRhr && rhrDelta !== null && rhrDelta >= 3.5;
@@ -644,10 +652,14 @@ function renderHrvPanel(precomputedMetrics) {
   if (rPill) rPill.textContent = `${rScore}%`;
 
   const noHrvNote = isHrvCalibrating
-    ? ' (идёт калибровка базы HRV после паузы — оценка по Хуперу, ЧСС покоя и нагрузке)'
-    : hasRecentHrv
-      ? ' (сегодня без замера: учтён недавний фон HRV за 1–2 дн., Хупер и нагрузка)'
-      : (!hasFreshHrv ? ` (расчёт без HRV: по Хуперу${rhrDelta !== null ? ', ЧСС покоя' : ''} и нагрузке)` : '');
+    ? (isRhrCalibrating
+        ? ' (идёт калибровка базы HRV и ЧСС покоя — оценка по Хуперу и нагрузке)'
+        : ' (идёт калибровка базы HRV — оценка по Хуперу, ЧСС покоя и нагрузке)')
+    : (profile.hrvPaused && isRhrCalibrating)
+      ? ' (идёт калибровка базы ЧСС покоя — оценка по Хуперу и нагрузке)'
+      : hasRecentHrv
+        ? ' (сегодня без замера: учтён недавний фон HRV за 1–2 дн., Хупер и нагрузка)'
+        : (!hasFreshHrv ? ` (расчёт без HRV: по Хуперу${rhrDelta !== null ? ', ЧСС покоя' : ''} и нагрузке)` : '');
   if (isHighAll) {
     badgeEl.textContent = 'Высокое утомление';
     badgeEl.className = 'px-2 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-800';

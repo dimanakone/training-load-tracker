@@ -865,23 +865,23 @@
       </section>
       </div>
       <!-- HRV & Readiness Section -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="flex items-start gap-3 min-w-0 flex-1">
           <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0 mt-0.5">
             <i data-lucide="heart-pulse" class="w-5 h-5"></i>
           </div>
-          <div class="min-w-0 space-y-1">
+          <div class="min-w-0 flex-1 space-y-1">
             <h2 class="text-base font-semibold text-slate-900 leading-snug">
               <span id="hrv-section-title">Вариабельность сердечного ритма (HRV)</span>
               <button id="hrv-section-tip" type="button" data-tip="Утренний HRV сопоставляется с ACWR и Индексом Хупера для точной оценки утомления. Если у вас нет датчика, режим «Без HRV» можно включить в Личном кабинете." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold cursor-help focus:outline-none align-middle ml-1">?</button>
             </h2>
             <div class="flex flex-wrap items-center gap-1.5">
-              <span id="hrv-ans-badge" class="hidden tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600" data-tip="">—</span>
+              <span id="hrv-ans-badge" class="hidden tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap" data-tip="">—</span>
             </div>
           </div>
         </div>
-        <button id="btn-add-hrv" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition">
+        <button id="btn-add-hrv" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition shrink-0 whitespace-nowrap">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i>
           <span id="btn-add-hrv-lbl">Внести утренний HRV</span>
         </button>
@@ -980,20 +980,20 @@
     </section>
 
       <!-- Hooper Index (Wellness) Section -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="flex items-start gap-3 min-w-0 flex-1">
           <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
             <i data-lucide="clipboard-check" class="w-5 h-5"></i>
           </div>
-          <div class="min-w-0 space-y-1">
+          <div class="min-w-0 flex-1 space-y-1">
             <h2 class="text-base font-semibold text-slate-900 leading-snug">Индекс Хупера <button type="button" data-tip="Оценка сна, усталости, стресса и мышечной боли по шкале 1–7. Сумма от 4 до 28: чем ниже балл, тем лучше восстановление." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold cursor-help focus:outline-none align-middle ml-1">?</button></h2>
             <div class="flex flex-wrap items-center gap-1.5">
-              <span id="hooper-status-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">—</span>
+              <span id="hooper-status-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">—</span>
             </div>
           </div>
         </div>
-        <button id="btn-add-hooper" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition">
+        <button id="btn-add-hooper" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition shrink-0 whitespace-nowrap">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i>
           <span id="btn-add-hooper-lbl">Внести Индекс Хупера</span>
         </button>
@@ -1085,24 +1085,24 @@
     </section>
 
     <!-- Weight & Body Composition Section -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+          <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
             <i data-lucide="scale" class="w-5 h-5"></i>
           </div>
-          <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
+          <div class="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
             <h2 class="text-base font-semibold text-slate-900 inline-flex items-center gap-1.5">
               Вес и состав тела
               <button type="button" data-tip="Отслеживание утреннего веса, процента жира и сухой массы тела. Статус рассчитывается по изменению 7-дневного среднего веса (% от массы тела в неделю) и уточняется по динамике % жира." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200/90 text-slate-600 text-[10px] font-bold cursor-help shrink-0 focus:outline-none">?</button>
             </h2>
             <div class="flex flex-wrap items-center gap-1.5">
-              <span id="weight-status-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">—</span>
-              <span id="weight-fat-status-badge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600"></span>
+              <span id="weight-status-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">—</span>
+              <span id="weight-fat-status-badge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap"></span>
             </div>
           </div>
         </div>
-        <button id="btn-add-weight" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition">
+        <button id="btn-add-weight" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition shrink-0 whitespace-nowrap">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i>
           <span id="btn-add-weight-lbl">Внести вес</span>
         </button>
