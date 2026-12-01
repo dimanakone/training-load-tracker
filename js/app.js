@@ -1255,9 +1255,16 @@ document.addEventListener('DOMContentLoaded', () => {
   window.updateSyncBadges();
   document.getElementById('btn-toggle-intervals')?.addEventListener('click', async () => {
     if (syncIntegrations.icu) {
-      await window.CloudSync.disconnectIntervals();
-      window.updateSyncBadges();
-      showToast('Intervals.icu отключён', 'info');
+      openConfirmModal(
+        'Отключить Intervals.icu?',
+        'Автоматическая загрузка новых тренировок и утренних метрик из Intervals.icu остановится. Уже загруженные данные в журнале сохранятся.',
+        'Отключить',
+        async () => {
+          await window.CloudSync.disconnectIntervals();
+          window.updateSyncBadges();
+          showToast('Intervals.icu отключён', 'info');
+        }
+      );
     } else {
       await window.CloudSync.connectIntervals();
     }

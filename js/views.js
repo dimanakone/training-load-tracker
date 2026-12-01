@@ -1313,20 +1313,27 @@ function renderWorkoutsJournal() {
     pop.style.left = `${left}px`;
     pop.style.top = `${top}px`;
 
+    const openedAt = Date.now();
     const closePop = () => {
       pop.classList.add('hidden');
-      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('pointerdown', onDocPointerDown);
       document.removeEventListener('keydown', onEsc);
-      window.removeEventListener('scroll', closePop, true);
+      window.removeEventListener('scroll', onScrollClose, true);
     };
-    const onDocClick = (ev) => {
+    const onDocPointerDown = (ev) => {
+      if (Date.now() - openedAt < 250) return;
       if (!pop.contains(ev.target) && !triggerEl.contains(ev.target)) closePop();
+    };
+    const onScrollClose = (ev) => {
+      if (Date.now() - openedAt < 350) return;
+      if (ev && ev.target && (pop.contains(ev.target) || ev.target === pop)) return;
+      closePop();
     };
     const onEsc = (ev) => { if (ev.key === 'Escape') closePop(); };
     setTimeout(() => {
-      document.addEventListener('mousedown', onDocClick);
+      document.addEventListener('pointerdown', onDocPointerDown);
       document.addEventListener('keydown', onEsc);
-      window.addEventListener('scroll', closePop, true);
+      window.addEventListener('scroll', onScrollClose, true);
     }, 0);
 
     pop.querySelectorAll('[data-pop-rpe]').forEach(btn => {
