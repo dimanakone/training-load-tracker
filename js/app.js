@@ -162,6 +162,7 @@ document.addEventListener('DOMContentLoaded', () => {
         `Тренировка «${w.sport}» от ${formatDateDMY(w.date)} (${w.durationMin} мин) будет удалена из журнала и всех расчётов нагрузки.`,
         'Удалить',
         () => {
+          if (typeof recordDeletedIcuWorkout === 'function') recordDeletedIcuWorkout(w);
           workouts = workouts.filter(x => x.id !== w.id);
           saveState();
           renderAll();
@@ -1547,6 +1548,7 @@ document.addEventListener('DOMContentLoaded', () => {
         morningRhrMap = {};
         skippedHrvDates = [];
         profile.workoutsClearedAt = null;
+        profile.deletedIcuIds = [];
         if (icuOn && window.CloudSync && typeof window.CloudSync.disconnectIntervals === 'function') {
           await window.CloudSync.disconnectIntervals();
           if (typeof window.updateSyncBadges === 'function') window.updateSyncBadges();

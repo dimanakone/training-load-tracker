@@ -304,8 +304,9 @@ const CloudSync = (() => {
               if (rawD !== null) pendingDays = Math.min(90, Math.max(0, parseInt(rawD, 10) || 0));
               localStorage.removeItem('trimp_icu_pending_days_v1');
             } catch (e) {}
-            if (profile && profile.workoutsClearedAt) {
+            if (profile && (profile.workoutsClearedAt || (Array.isArray(profile.deletedIcuIds) && profile.deletedIcuIds.length))) {
               profile.workoutsClearedAt = null;
+              profile.deletedIcuIds = [];
               saveState();
             }
             await syncIntervalsAuto({ force: true, days: pendingDays });
@@ -576,8 +577,9 @@ const CloudSync = (() => {
     if (!resp.ok) return { error: data.error || 'Не удалось подключить' };
     syncIntegrations.icu = true;
     saveUserAuth();
-    if (profile && profile.workoutsClearedAt) {
+    if (profile && (profile.workoutsClearedAt || (Array.isArray(profile.deletedIcuIds) && profile.deletedIcuIds.length))) {
       profile.workoutsClearedAt = null;
+      profile.deletedIcuIds = [];
       saveState();
     }
     await syncIntervalsAuto({ force: true, days: safeDays });
@@ -665,6 +667,10 @@ const CloudSync = (() => {
       localStorage.setItem('trimp_icu_last_sync_v1', String(Date.now()));
 
       let incomingWorkouts = Array.isArray(data.workouts) ? data.workouts : [];
+      const deletedSet = new Set(Array.isArray(profile && profile.deletedIcuIds) ? profile.deletedIcuIds.map(String) : []);
+      if (deletedSet.size > 0 && incomingWorkouts.length > 0) {
+        incomingWorkouts = incomingWorkouts.filter(w => w && w.id && !deletedSet.has(String(w.id)));
+      }
       if (clearedAtIso && !isNaN(clearedMs) && incomingWorkouts.length > 0) {
         incomingWorkouts = incomingWorkouts.filter(w => {
           if (!w || !w.date) return false;

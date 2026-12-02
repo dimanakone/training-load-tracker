@@ -202,7 +202,7 @@ function extractFitSegmentsFromBuffer(rawBuf, actId, zoneThresholds = [94, 113, 
 
   const extractedLaps = [];
   laps.forEach((lap) => {
-    const tSec = ((lap[7] || lap[8] || 0) / 1000);
+    const tSec = ((lap[8] || lap[7] || 0) / 1000);
     const dMeters = (lap[9] || 0) / 100;
     if (tSec <= 0) return;
     let lapHr = (lap[15] && lap[15] > 30 && lap[15] < 230) ? lap[15] : null;

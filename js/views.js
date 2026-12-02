@@ -1434,6 +1434,7 @@ function renderWorkoutsJournal() {
           `Вы действительно хотите удалить тренировку «${label}»? Это действие нельзя отменить.`,
           'Да, удалить',
           () => {
+            if (typeof recordDeletedIcuWorkout === 'function') recordDeletedIcuWorkout(wObj);
             workouts = workouts.filter(w => w.id !== id);
             saveState();
             renderAll();
@@ -1453,6 +1454,7 @@ function renderWorkoutsJournal() {
         `Вы действительно хотите удалить тренировку «${label}»? Это действие нельзя отменить.`,
         'Да, удалить',
         () => {
+          if (typeof recordDeletedIcuWorkout === 'function') recordDeletedIcuWorkout(wObj);
           workouts = workouts.filter(w => w.id !== id);
           saveState();
           renderAll();

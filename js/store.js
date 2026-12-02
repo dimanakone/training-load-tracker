@@ -178,6 +178,20 @@ function loadState() {
   sortWorkoutsChrono(workouts);
 }
 
+
+function recordDeletedIcuWorkout(w) {
+  if (!w || !w.id) return;
+  const idStr = String(w.id);
+  if (w.source !== 'Intervals.icu' && !idStr.startsWith('icu_')) return;
+  if (!Array.isArray(profile.deletedIcuIds)) profile.deletedIcuIds = [];
+  if (!profile.deletedIcuIds.includes(idStr)) {
+    profile.deletedIcuIds.push(idStr);
+    if (profile.deletedIcuIds.length > 300) {
+      profile.deletedIcuIds = profile.deletedIcuIds.slice(-300);
+    }
+  }
+}
+
 function saveState() {
   DataStore.set(STORAGE_KEY_PROFILE, profile);
   DataStore.set(STORAGE_KEY_WORKOUTS, workouts);
