@@ -517,16 +517,16 @@ function renderHome(precomputedMetrics) {
       metaEl.textContent = 'Добавьте тренировку вручную или загрузите файл с часов';
       if (dateEl) dateEl.classList.add('hidden');
     } else {
-      const srpe = calcSessionRpe(lastW);
-      const needsRpe = isWorkoutPending(lastW);
       if (dateEl) {
         dateEl.textContent = `${lastW.date} · ${extractStartTime(lastW)}`;
         dateEl.classList.remove('hidden');
       }
       infoEl.textContent = `${lastW.sport} · ${lastW.durationMin} мин${lastW.distanceKm ? ` · ${lastW.distanceKm} км` : ''}`;
       const metaParts = [];
+      const paceStr = formatSegmentPace(getWorkoutSec(lastW), lastW.distanceKm, lastW.sport);
+      if (paceStr) metaParts.push(`Темп ${paceStr}`);
       if (lastW.hrAvg) metaParts.push(`ЧСС ср. ${lastW.hrAvg} уд/м`);
-      if (!needsRpe && srpe !== null) metaParts.push(`sRPE ${srpe}`);
+      if (lastW.hrMax) metaParts.push(`ЧСС макс. ${lastW.hrMax} уд/м`);
       metaEl.textContent = metaParts.length ? `· ${metaParts.join(' · ')}` : '';
     }
   }

@@ -1186,7 +1186,19 @@ document.addEventListener('DOMContentLoaded', () => {
     showToast('Доступ тренеру открыт', 'success');
   });
   document.getElementById('btn-cab-logout').addEventListener('click', async () => {
-    await window.CloudSync.signOut();
+    const res = await window.CloudSync.signOut();
+    if (res && res.ok === false) {
+      openConfirmModal(
+        'Не удалось синхронизировать данные',
+        'Последние изменения ещё не отправлены в облако (нет сети или ошибка сервера). Вы можете остаться в аккаунте и повторить позже, либо выйти сейчас — локальная копия сохранится на этом устройстве.',
+        'Выйти, сохранив локально',
+        async () => {
+          await window.CloudSync.signOut({ forceKeepLocal: true });
+          showToast('Вы вышли из аккаунта. Локальная копия данных сохранена', 'info');
+        }
+      );
+      return;
+    }
     showToast('Вы вышли из аккаунта');
   });
 

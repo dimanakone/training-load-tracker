@@ -23,40 +23,66 @@ const CloudSync = (() => {
   let useWorkoutsTable = true;
   let explicitSignOut = false;
   const lastSyncedWorkoutsMap = new Map();
-  const STORAGE_KEY_DIRTY_KEYS = 'trimp_cloud_dirty_keys_v1';
+  let lastSyncedWorkoutsUserId = null;
+  const STORAGE_KEY_DIRTY_PREFIX = 'trimp_cloud_dirty_keys_v1:';
 
-  function getDirtyKeys() {
+  function getDirtyStorageKey(userId) {
+    const uid = userId || (activeUser && activeUser.id) || null;
+    return uid ? `${STORAGE_KEY_DIRTY_PREFIX}${uid}` : null;
+  }
+
+  function getDirtyKeys(userId) {
+    const sk = getDirtyStorageKey(userId);
+    if (!sk) return new Set();
     try {
-      const raw = localStorage.getItem(STORAGE_KEY_DIRTY_KEYS);
+      const raw = localStorage.getItem(sk);
       const arr = raw ? JSON.parse(raw) : [];
       return new Set(Array.isArray(arr) ? arr.filter(k => SYNC_DATA_KEYS.includes(k)) : []);
     } catch (e) { return new Set(); }
   }
 
-  function saveDirtyKeys(setObj) {
+  function saveDirtyKeys(setObj, userId) {
+    const sk = getDirtyStorageKey(userId);
+    if (!sk) return;
     try {
       const arr = Array.from(setObj).filter(k => SYNC_DATA_KEYS.includes(k));
-      if (arr.length) localStorage.setItem(STORAGE_KEY_DIRTY_KEYS, JSON.stringify(arr));
-      else localStorage.removeItem(STORAGE_KEY_DIRTY_KEYS);
+      if (arr.length) localStorage.setItem(sk, JSON.stringify(arr));
+      else localStorage.removeItem(sk);
     } catch (e) {}
   }
 
-  function markDirtyKey(key) {
+  function markDirtyKey(key, userId) {
     if (!SYNC_DATA_KEYS.includes(key)) return;
-    const s = getDirtyKeys();
+    const sk = getDirtyStorageKey(userId);
+    if (!sk) return;
+    const s = getDirtyKeys(userId);
     if (!s.has(key)) {
       s.add(key);
-      saveDirtyKeys(s);
+      saveDirtyKeys(s, userId);
     }
   }
 
-  function unmarkDirtyKey(key) {
-    const s = getDirtyKeys();
-    if (s.delete(key)) saveDirtyKeys(s);
+  function unmarkDirtyKey(key, userId) {
+    const sk = getDirtyStorageKey(userId);
+    if (!sk) return;
+    const s = getDirtyKeys(userId);
+    if (s.delete(key)) saveDirtyKeys(s, userId);
   }
 
-  function clearDirtyKeys() {
-    try { localStorage.removeItem(STORAGE_KEY_DIRTY_KEYS); } catch (e) {}
+  function clearDirtyKeys(userId) {
+    const sk = getDirtyStorageKey(userId);
+    if (!sk) return;
+    try { localStorage.removeItem(sk); } catch (e) {}
+  }
+
+  function clearInMemoryPushQueue() {
+    Object.keys(pushTimers).forEach(k => {
+      clearTimeout(pushTimers[k]);
+      delete pushTimers[k];
+    });
+    Object.keys(pendingValues).forEach(k => {
+      delete pendingValues[k];
+    });
   }
 
   function getClient() {
@@ -66,14 +92,11 @@ const CloudSync = (() => {
     return client;
   }
 
-  function resetLocalSessionData() {
-    Object.keys(pushTimers).forEach(k => {
-      clearTimeout(pushTimers[k]);
-      delete pushTimers[k];
-      delete pendingValues[k];
-    });
+  function resetLocalSessionData(prevUserId) {
+    clearInMemoryPushQueue();
     lastSyncedWorkoutsMap.clear();
-    clearDirtyKeys();
+    lastSyncedWorkoutsUserId = null;
+    clearDirtyKeys(prevUserId);
     SYNC_DATA_KEYS.forEach(k => {
       try { localStorage.removeItem(k); } catch (e) {}
     });
@@ -101,6 +124,13 @@ const CloudSync = (() => {
   }
 
   function applySupabaseUser(sbUser) {
+    const prevUserId = activeUser && activeUser.id ? activeUser.id : null;
+    const nextUserId = sbUser && sbUser.id ? sbUser.id : null;
+    if (prevUserId && nextUserId && prevUserId !== nextUserId) {
+      clearInMemoryPushQueue();
+      lastSyncedWorkoutsMap.clear();
+      lastSyncedWorkoutsUserId = null;
+    }
     activeUser = sbUser || null;
     if (activeUser) {
       const meta = activeUser.user_metadata || {};
@@ -126,6 +156,7 @@ const CloudSync = (() => {
 
   function indexSyncedWorkouts(list) {
     lastSyncedWorkoutsMap.clear();
+    lastSyncedWorkoutsUserId = activeUser && activeUser.id ? activeUser.id : null;
     if (!Array.isArray(list)) return;
     for (const w of list) {
       if (w && w.id) lastSyncedWorkoutsMap.set(String(w.id), JSON.stringify(w));
@@ -135,6 +166,10 @@ const CloudSync = (() => {
   async function syncWorkoutsDiff(list) {
     const sb = getClient();
     if (!sb || !activeUser || !Array.isArray(list)) return;
+    if (lastSyncedWorkoutsUserId && lastSyncedWorkoutsUserId !== activeUser.id) {
+      lastSyncedWorkoutsMap.clear();
+    }
+    lastSyncedWorkoutsUserId = activeUser.id;
     const nowIso = new Date().toISOString();
     const currentIds = new Set();
     const toUpsert = [];
@@ -303,9 +338,10 @@ const CloudSync = (() => {
 
   function schedulePush(key, val) {
     if (!SYNC_DATA_KEYS.includes(key)) return;
-    markDirtyKey(key);
-    pendingValues[key] = val;
     if (!activeUser) return;
+    const ownerId = activeUser.id;
+    markDirtyKey(key, ownerId);
+    pendingValues[key] = val;
     if (pushTimers[key]) clearTimeout(pushTimers[key]);
     pushTimers[key] = setTimeout(async () => {
       delete pushTimers[key];
@@ -318,14 +354,16 @@ const CloudSync = (() => {
   }
 
   async function flushPendingPushes() {
-    if (!activeUser) return;
+    if (!activeUser) return { ok: true, failedKeys: [] };
+    const ownerId = activeUser.id;
     const keySet = new Set([
       ...Object.keys(pushTimers),
       ...Object.keys(pendingValues),
-      ...Array.from(getDirtyKeys())
+      ...Array.from(getDirtyKeys(ownerId))
     ]);
     const keys = Array.from(keySet).filter(k => SYNC_DATA_KEYS.includes(k));
-    if (!keys.length) return;
+    if (!keys.length) return { ok: true, failedKeys: [] };
+    const failedKeys = [];
     await Promise.all(keys.map(async (k) => {
       if (pushTimers[k]) {
         clearTimeout(pushTimers[k]);
@@ -334,17 +372,21 @@ const CloudSync = (() => {
       const hasMem = Object.prototype.hasOwnProperty.call(pendingValues, k);
       const val = hasMem ? pendingValues[k] : DataStore.get(k, null);
       if (val === null || val === undefined) {
-        unmarkDirtyKey(k);
+        unmarkDirtyKey(k, ownerId);
         if (hasMem) delete pendingValues[k];
         return;
       }
       const ok = await pushKey(k, val);
       if (ok && (!hasMem || pendingValues[k] === val)) {
         delete pendingValues[k];
-      } else if (!ok && !Object.prototype.hasOwnProperty.call(pendingValues, k)) {
-        pendingValues[k] = val;
+      } else if (!ok) {
+        failedKeys.push(k);
+        if (!Object.prototype.hasOwnProperty.call(pendingValues, k)) {
+          pendingValues[k] = val;
+        }
       }
     }));
+    return { ok: failedKeys.length === 0, failedKeys };
   }
 
   async function pushAll() {
@@ -462,18 +504,31 @@ const CloudSync = (() => {
     return { data, error };
   }
 
-  async function signOut() {
-    await flushPendingPushes();
-    explicitSignOut = true;
+  async function signOut(options = {}) {
+    const forceKeepLocal = Boolean(options && options.forceKeepLocal);
+    const prevUserId = activeUser && activeUser.id ? activeUser.id : null;
+    const flushRes = await flushPendingPushes();
+    if (!flushRes.ok && !forceKeepLocal) {
+      return { ok: false, unsyncedKeys: flushRes.failedKeys };
+    }
+    const keepLocal = !flushRes.ok && forceKeepLocal;
+    explicitSignOut = !keepLocal;
     const sb = getClient();
     if (sb) {
       try { await sb.auth.signOut(); } catch (e) {}
     }
     applySupabaseUser(null);
+    if (keepLocal) {
+      clearInMemoryPushQueue();
+      lastSyncedWorkoutsMap.clear();
+      lastSyncedWorkoutsUserId = null;
+      return { ok: true, keptLocal: true, unsyncedKeys: flushRes.failedKeys };
+    }
     if (explicitSignOut) {
       explicitSignOut = false;
-      resetLocalSessionData();
+      resetLocalSessionData(prevUserId);
     }
+    return { ok: true, keptLocal: false, unsyncedKeys: [] };
   }
 
   async function updateUserMetadata(meta = {}) {
