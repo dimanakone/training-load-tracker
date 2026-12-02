@@ -130,11 +130,19 @@ const CloudSync = (() => {
       batch.forEach(r => lastSyncedWorkoutsMap.set(r.id, JSON.stringify(r.data)));
     }
 
-    for (let i = 0; i < toDelete.length; i += 100) {
-      const batch = toDelete.slice(i, i + 100);
-      const { error } = await sb.from('workouts').delete().eq('user_id', activeUser.id).in('id', batch);
+    if (list.length === 0) {
+      const { error } = await sb.from('workouts').delete().eq('user_id', activeUser.id);
       if (error) throw error;
-      batch.forEach(id => lastSyncedWorkoutsMap.delete(id));
+      lastSyncedWorkoutsMap.clear();
+      // Also remove legacy trimp_workouts_v2 row in user_data so old workouts never resurrect on next pullAll
+      await sb.from('user_data').delete().eq('user_id', activeUser.id).eq('data_key', STORAGE_KEY_WORKOUTS).catch(() => {});
+    } else {
+      for (let i = 0; i < toDelete.length; i += 100) {
+        const batch = toDelete.slice(i, i + 100);
+        const { error } = await sb.from('workouts').delete().eq('user_id', activeUser.id).in('id', batch);
+        if (error) throw error;
+        batch.forEach(id => lastSyncedWorkoutsMap.delete(id));
+      }
     }
   }
 
@@ -177,6 +185,7 @@ const CloudSync = (() => {
               DataStore.setLocalOnly(STORAGE_KEY_WORKOUTS, legacyWorkouts);
               lastSyncedWorkoutsMap.clear();
               await syncWorkoutsDiff(legacyWorkouts).catch(e => console.warn('Workouts migration warn:', e));
+              await sb.from('user_data').delete().eq('user_id', activeUser.id).eq('data_key', STORAGE_KEY_WORKOUTS).catch(() => {});
             } else {
               DataStore.setLocalOnly(STORAGE_KEY_WORKOUTS, []);
               lastSyncedWorkoutsMap.clear();
