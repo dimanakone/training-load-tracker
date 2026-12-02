@@ -1,9 +1,9 @@
 # PROJECT CONTEXT — «Трекер нагрузки»
 
 ## 1. Обзор и деплой
-- **Актуальная версия:** `v0.33-fix51` (кэш Service Worker: `treker-nagruzki-v0.33-fix51`).
-- **Последний релиз (`fix51`):**
-  - Добавлен GitHub Actions workflow `.github/workflows/tests.yml`: автоматический запуск `node tests/metrics.test.js` на Node.js 20 при каждом `push` и `pull_request` в ветку `main`.
+- **Актуальная версия:** `v0.33-fix52` (кэш Service Worker: `treker-nagruzki-v0.33-fix52`).
+- **Последний релиз (`fix52`):**
+  - Закрыты замечания повторного аудита: сохранение очереди неотправленных ключей `dirtyKeys` в `localStorage` с автоповтором при восстановлении сети/входе (`js/cloud.js`), возврат `502` при частичном/полном сбое Intervals.icu без ложного `200` (`api/intervals-sync.js`), проверка ответа `DELETE` при отключении Intervals.icu (`api/intervals-auth.js`, `js/app.js`), экранирование `id` в HTML-атрибутах (`js/views-workouts.js`, `js/views-core.js`).
 - **Название:** «Трекер нагрузки — контроль тренировок и восстановления» (закрыт от индексации: `robots.txt` + `noindex, nofollow`).
 - **Продакшн-домен:** `https://trload.vercel.app` (Vercel, репозиторий `dimanakone/training-load-tracker`).
 - **Стек:** модульный zero-build PWA (HTML + Tailwind CDN + Chart.js + Lucide + 12 JS-модулей + Service Worker) + серверные функции Vercel (`/api/*`) + Supabase (Auth + PostgreSQL JSONB + RLS).
@@ -39,7 +39,7 @@
 
 ## 4. Процесс работы и деплоя
 - **Всегда полный архив:** при каждой доработке ассистент собирает и передаёт **полный `.zip`-архив всего проекта целиком** (все файлы репозитория с правильной структурой `api/`, `css/`, `js/`, `tests/`), а не частичные патчи.
-- **Версионирование:** ассистент ведёт сквозную нумерацию сборок (`v0.33-fix51`, `fix52` и т. д.), обновляет `CACHE_NAME` в `sw.js` и фиксирует в `PROJECT_CONTEXT.md` (внутри архива) только актуальную версию и последний релиз, удаляя старые записи. Отдельным файлом в чат `PROJECT_CONTEXT.md` при сборке не прикладывается (только по запросу).
+- **Версионирование:** ассистент ведёт сквозную нумерацию сборок (`v0.33-fix52`, `fix53` и т. д.), обновляет `CACHE_NAME` в `sw.js` и фиксирует в `PROJECT_CONTEXT.md` (внутри архива) только актуальную версию и последний релиз, удаляя старые записи. Отдельным файлом в чат `PROJECT_CONTEXT.md` при сборке не прикладывается (только по запросу).
 - **Работа с телефона (Termux):** ассистент выдаёт полный `.zip`-архив + готовую команду для консоли Termux (`cd ~/training-load-tracker && git pull origin main && unzip -o /storage/emulated/0/Download/<имя_архива>.zip -d . && git add -A && git commit -m "..." && git push origin main`).
 - **Работа с компьютера (GitHub Desktop):** ассистент выдаёт полный `.zip`-архив + короткий заголовок коммита (1 строка).
 - **Смена устройства (ПК ↔ телефон):** если пользователь переходит с одного устройства на другое, ассистент обязательно напоминает сначала подтянуть свежие коммиты из ветки `main` (`Fetch origin → Pull origin` в GitHub Desktop или `git pull origin main` в Termux) до распаковки архива.

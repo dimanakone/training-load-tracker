@@ -466,7 +466,7 @@ function renderHome() {
             <div class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(w.sport)} · ${w.durationMin} мин${w.distanceKm ? ` · ${w.distanceKm} км` : ''}</div>
             <div class="text-[11px] text-slate-500">${formatDateDMY(w.date)} · ${extractStartTime(w)}${Array.isArray(w.segments) && w.segments.length ? ` · ${w.segments.length} отсечек` : ''}</div>
           </div>
-          <button type="button" data-home-rate="${w.id}" class="px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg whitespace-nowrap shrink-0">Оценить</button>
+          <button type="button" data-home-rate="${escapeHtml(w.id)}" class="px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg whitespace-nowrap shrink-0">Оценить</button>
         </div>
       `).join('') + (homeRest > 0 ? `<div class="text-[11px] text-rose-700 font-medium px-1">И ещё ${homeRest} ${homeRestWord} в разделе «Тренировки»</div>` : '');
       rpeList.querySelectorAll('[data-home-rate]').forEach(btn => {
@@ -577,7 +577,7 @@ function renderPendingRpe() {
       <div class="text-xs font-semibold text-slate-900 truncate">${escapeHtml(latest.sport)} · ${latest.durationMin} мин${segInfo}</div>
       <div class="text-[11px] text-slate-500">${formatDateDMY(latest.date)}${latest.hrAvg ? ` · ${latest.hrAvg} уд/мин` : ''}</div>
     </div>
-    <button type="button" data-rate-id="${latest.id}" class="shrink-0 px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition">Оценить</button>
+    <button type="button" data-rate-id="${escapeHtml(latest.id)}" class="shrink-0 px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition">Оценить</button>
   `;
   container.appendChild(row);
 

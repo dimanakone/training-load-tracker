@@ -112,10 +112,15 @@ module.exports = async (req, res) => {
     const user = await getSupabaseUser(token, supabaseUrl, serviceKey);
     if (!user || !user.id) return res.status(401).json({ error: 'Unauthorized' });
 
-    await fetch(`${supabaseUrl}/rest/v1/user_integrations?user_id=eq.${encodeURIComponent(user.id)}&provider=eq.intervals`, {
+    const delResp = await fetch(`${supabaseUrl}/rest/v1/user_integrations?user_id=eq.${encodeURIComponent(user.id)}&provider=eq.intervals`, {
       method: 'DELETE',
       headers: buildServiceHeaders(serviceKey)
     });
+    if (!delResp.ok) {
+      const errTxt = await delResp.text().catch(() => '');
+      console.error('Intervals.icu disconnect error:', delResp.status, errTxt);
+      return res.status(500).json({ error: 'Не удалось отключить Intervals.icu' });
+    }
     return res.status(200).json({ ok: true });
   }
 

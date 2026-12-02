@@ -23,6 +23,41 @@ const CloudSync = (() => {
   let useWorkoutsTable = true;
   let explicitSignOut = false;
   const lastSyncedWorkoutsMap = new Map();
+  const STORAGE_KEY_DIRTY_KEYS = 'trimp_cloud_dirty_keys_v1';
+
+  function getDirtyKeys() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_DIRTY_KEYS);
+      const arr = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(arr) ? arr.filter(k => SYNC_DATA_KEYS.includes(k)) : []);
+    } catch (e) { return new Set(); }
+  }
+
+  function saveDirtyKeys(setObj) {
+    try {
+      const arr = Array.from(setObj).filter(k => SYNC_DATA_KEYS.includes(k));
+      if (arr.length) localStorage.setItem(STORAGE_KEY_DIRTY_KEYS, JSON.stringify(arr));
+      else localStorage.removeItem(STORAGE_KEY_DIRTY_KEYS);
+    } catch (e) {}
+  }
+
+  function markDirtyKey(key) {
+    if (!SYNC_DATA_KEYS.includes(key)) return;
+    const s = getDirtyKeys();
+    if (!s.has(key)) {
+      s.add(key);
+      saveDirtyKeys(s);
+    }
+  }
+
+  function unmarkDirtyKey(key) {
+    const s = getDirtyKeys();
+    if (s.delete(key)) saveDirtyKeys(s);
+  }
+
+  function clearDirtyKeys() {
+    try { localStorage.removeItem(STORAGE_KEY_DIRTY_KEYS); } catch (e) {}
+  }
 
   function getClient() {
     if (!client && window.supabase && typeof window.supabase.createClient === 'function') {
@@ -38,6 +73,7 @@ const CloudSync = (() => {
       delete pendingValues[k];
     });
     lastSyncedWorkoutsMap.clear();
+    clearDirtyKeys();
     SYNC_DATA_KEYS.forEach(k => {
       try { localStorage.removeItem(k); } catch (e) {}
     });
@@ -168,7 +204,8 @@ const CloudSync = (() => {
 
         if (data.length > 0 || tableWorkouts.length > 0) {
           let legacyWorkouts = null;
-          const hasPendingKey = (k) => Boolean(pushTimers[k]) || Object.prototype.hasOwnProperty.call(pendingValues, k);
+          const dirtySet = getDirtyKeys();
+          const hasPendingKey = (k) => Boolean(pushTimers[k]) || Object.prototype.hasOwnProperty.call(pendingValues, k) || dirtySet.has(k);
           data.forEach(row => {
             if (row.data_key === STORAGE_KEY_WORKOUTS) {
               legacyWorkouts = Array.isArray(row.data_value) ? row.data_value : [];
@@ -197,6 +234,9 @@ const CloudSync = (() => {
           }
 
           loadState();
+          if (dirtySet.size > 0 || Object.keys(pendingValues).length > 0) {
+            await flushPendingPushes();
+          }
           await fetchMyCoachLinks();
           if (currentUser.role === 'coach') await fetchCoachAthletes();
           renderAll();
@@ -228,11 +268,12 @@ const CloudSync = (() => {
 
   async function pushKey(key, val) {
     const sb = getClient();
-    if (!sb || !activeUser || !SYNC_DATA_KEYS.includes(key)) return;
+    if (!sb || !activeUser || !SYNC_DATA_KEYS.includes(key)) return false;
     try {
       if (key === STORAGE_KEY_WORKOUTS && useWorkoutsTable) {
         await syncWorkoutsDiff(val);
-        return;
+        unmarkDirtyKey(key);
+        return true;
       }
       const { error } = await sb
         .from('user_data')
@@ -246,37 +287,63 @@ const CloudSync = (() => {
           window._cloudErrShown = true;
           showToast(`Ошибка облака Supabase: ${error.message}`, 'error');
         }
+        return false;
       }
+      unmarkDirtyKey(key);
+      return true;
     } catch (err) {
       console.warn('Cloud push exception:', err);
       if (key === STORAGE_KEY_WORKOUTS && useWorkoutsTable) {
         useWorkoutsTable = false;
-        await pushKey(key, val);
+        return await pushKey(key, val);
       }
+      return false;
     }
   }
 
   function schedulePush(key, val) {
-    if (!activeUser || !SYNC_DATA_KEYS.includes(key)) return;
+    if (!SYNC_DATA_KEYS.includes(key)) return;
+    markDirtyKey(key);
     pendingValues[key] = val;
+    if (!activeUser) return;
     if (pushTimers[key]) clearTimeout(pushTimers[key]);
-    pushTimers[key] = setTimeout(() => {
+    pushTimers[key] = setTimeout(async () => {
       delete pushTimers[key];
       const latestVal = pendingValues[key];
-      delete pendingValues[key];
-      pushKey(key, latestVal);
+      const ok = await pushKey(key, latestVal);
+      if (ok && pendingValues[key] === latestVal) {
+        delete pendingValues[key];
+      }
     }, 350);
   }
 
   async function flushPendingPushes() {
-    const keys = Object.keys(pushTimers);
-    if (!keys.length || !activeUser) return;
-    await Promise.all(keys.map(k => {
-      clearTimeout(pushTimers[k]);
-      delete pushTimers[k];
-      const val = pendingValues[k];
-      delete pendingValues[k];
-      return pushKey(k, val);
+    if (!activeUser) return;
+    const keySet = new Set([
+      ...Object.keys(pushTimers),
+      ...Object.keys(pendingValues),
+      ...Array.from(getDirtyKeys())
+    ]);
+    const keys = Array.from(keySet).filter(k => SYNC_DATA_KEYS.includes(k));
+    if (!keys.length) return;
+    await Promise.all(keys.map(async (k) => {
+      if (pushTimers[k]) {
+        clearTimeout(pushTimers[k]);
+        delete pushTimers[k];
+      }
+      const hasMem = Object.prototype.hasOwnProperty.call(pendingValues, k);
+      const val = hasMem ? pendingValues[k] : DataStore.get(k, null);
+      if (val === null || val === undefined) {
+        unmarkDirtyKey(k);
+        if (hasMem) delete pendingValues[k];
+        return;
+      }
+      const ok = await pushKey(k, val);
+      if (ok && (!hasMem || pendingValues[k] === val)) {
+        delete pendingValues[k];
+      } else if (!ok && !Object.prototype.hasOwnProperty.call(pendingValues, k)) {
+        pendingValues[k] = val;
+      }
     }));
   }
 
@@ -359,6 +426,7 @@ const CloudSync = (() => {
           }
         }
       });
+      window.addEventListener('online', () => { if (activeUser) flushPendingPushes(); });
       window.addEventListener('pagehide', () => { flushPendingPushes(); });
     } catch (err) {
       console.warn('Supabase init error:', err);
@@ -602,14 +670,23 @@ const CloudSync = (() => {
   async function disconnectIntervals() {
     const token = await getAccessToken();
     if (token) {
-      await fetch('/api/intervals-auth?action=disconnect', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` }
-      }).catch(() => {});
+      try {
+        const resp = await fetch('/api/intervals-auth?action=disconnect', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!resp.ok) {
+          const errData = await resp.json().catch(() => ({}));
+          return { ok: false, error: errData.error || 'Не удалось отключить Intervals.icu' };
+        }
+      } catch (e) {
+        return { ok: false, error: 'Ошибка сети при отключении Intervals.icu' };
+      }
     }
     syncIntegrations.icu = false;
     saveUserAuth();
     try { localStorage.removeItem('trimp_icu_last_sync_v1'); } catch (e) {}
+    return { ok: true };
   }
 
   async function checkIntervalsStatusAndSync() {

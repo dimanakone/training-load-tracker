@@ -56,7 +56,7 @@ function renderWorkoutsJournal() {
 
     const rpeBadge = (!isPend && effRpe !== null)
       ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-800 whitespace-nowrap">${effRpe} / 10${hasSegs ? (w.rpeMode === 'overall' ? ' (общий)' : ' (взвеш.)') : ''}</span>`
-      : `<button type="button" data-rpe-pick-workout="${w.id}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer whitespace-nowrap text-rose-800 bg-rose-100 hover:bg-rose-200 border border-rose-200"><span>${hasSegs && ratedSegs > 0 ? `Дооценить (${ratedSegs}/${w.segments.length})` : 'Оценить RPE'}</span><i data-lucide="chevron-down" class="w-3 h-3 opacity-70"></i></button>`;
+      : `<button type="button" data-rpe-pick-workout="${escapeHtml(w.id)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer whitespace-nowrap text-rose-800 bg-rose-100 hover:bg-rose-200 border border-rose-200"><span>${hasSegs && ratedSegs > 0 ? `Дооценить (${ratedSegs}/${w.segments.length})` : 'Оценить RPE'}</span><i data-lucide="chevron-down" class="w-3 h-3 opacity-70"></i></button>`;
 
     const isExpanded = hasSegs && expandedWorkoutSegId === w.id;
     if (isExpanded) tr.className = 'bg-slate-50/80 transition';
@@ -76,7 +76,7 @@ function renderWorkoutsJournal() {
           <td class="py-1.5 px-2 text-xs text-slate-600 whitespace-nowrap">${formatSegDuration(s)}</td>
           ${showSegDist ? `<td class="py-1.5 px-2 text-xs text-slate-600 whitespace-nowrap">${segDist}</td><td class="py-1.5 px-2 text-xs text-slate-600 whitespace-nowrap">${segPace}</td>` : ''}
           <td class="py-1.5 px-2 text-xs text-slate-600 whitespace-nowrap">${s.hrAvg ? `${s.hrAvg}` : '—'}</td>
-          <td class="py-1.5 px-2.5 text-xs font-semibold text-slate-800 text-right whitespace-nowrap">${isPend ? `<button type="button" data-rpe-pick-seg="${w.id}" data-seg-idx="${idx}" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md transition cursor-pointer ${s.rpe ? 'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200' : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200'}"><span>${s.rpe ? s.rpe : 'нет'}</span><i data-lucide="chevron-down" class="w-3 h-3 opacity-60"></i></button>` : (s.rpe ? `${s.rpe}` : '<span class="text-slate-400">—</span>')}</td>
+          <td class="py-1.5 px-2.5 text-xs font-semibold text-slate-800 text-right whitespace-nowrap">${isPend ? `<button type="button" data-rpe-pick-seg="${escapeHtml(w.id)}" data-seg-idx="${idx}" class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-md transition cursor-pointer ${s.rpe ? 'bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200' : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200'}"><span>${s.rpe ? s.rpe : 'нет'}</span><i data-lucide="chevron-down" class="w-3 h-3 opacity-60"></i></button>` : (s.rpe ? `${s.rpe}` : '<span class="text-slate-400">—</span>')}</td>
         </tr>
       `;
     }).join('') : '';
@@ -96,7 +96,7 @@ function renderWorkoutsJournal() {
             <span class="px-1.5 py-0.5 rounded text-[10px] font-medium ${st.badge} shrink-0">${st.label}</span>
           </div>
           <div class="shrink-0">
-            ${isPend ? `<button type="button" data-rpe-pick-seg="${w.id}" data-seg-idx="${idx}" class="inline-flex items-center gap-0.5 px-2 py-0.5 text-[11px] font-semibold rounded-md border ${s.rpe ? 'bg-white text-slate-800 border-slate-200' : 'bg-rose-50 text-rose-700 border-rose-200'}"><span>${s.rpe ? `RPE ${s.rpe}` : 'RPE —'}</span><i data-lucide="chevron-down" class="w-2.5 h-2.5 opacity-60"></i></button>` : `<span class="font-semibold text-slate-800">${s.rpe ? `RPE ${s.rpe}` : '—'}</span>`}
+            ${isPend ? `<button type="button" data-rpe-pick-seg="${escapeHtml(w.id)}" data-seg-idx="${idx}" class="inline-flex items-center gap-0.5 px-2 py-0.5 text-[11px] font-semibold rounded-md border ${s.rpe ? 'bg-white text-slate-800 border-slate-200' : 'bg-rose-50 text-rose-700 border-rose-200'}"><span>${s.rpe ? `RPE ${s.rpe}` : 'RPE —'}</span><i data-lucide="chevron-down" class="w-2.5 h-2.5 opacity-60"></i></button>` : `<span class="font-semibold text-slate-800">${s.rpe ? `RPE ${s.rpe}` : '—'}</span>`}
           </div>
         </div>
         <div class="text-[11px] text-slate-500 pl-4">${metaParts}</div>
@@ -115,8 +115,8 @@ function renderWorkoutsJournal() {
       </td>
       <td class="py-3 px-2 lg:px-3 align-top overflow-hidden">
         <div class="flex items-center gap-1.5 flex-wrap">
-          <button type="button" data-action="rate" data-id="${w.id}" class="font-medium text-slate-900 text-left cursor-pointer">${escapeHtml(w.sport)}</button>
-          ${hasSegs ? `<button type="button" data-toggle-seg="${w.id}" class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition cursor-pointer shrink-0" title="Показать отсечки">${w.segments.length} отсечек <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3 h-3"></i></button>` : ''}
+          <button type="button" data-action="rate" data-id="${escapeHtml(w.id)}" class="font-medium text-slate-900 text-left cursor-pointer">${escapeHtml(w.sport)}</button>
+          ${hasSegs ? `<button type="button" data-toggle-seg="${escapeHtml(w.id)}" class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition cursor-pointer shrink-0" title="Показать отсечки">${w.segments.length} отсечек <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3 h-3"></i></button>` : ''}
         </div>
         ${w.note ? `<div class="text-xs text-slate-500 mt-0.5 break-words whitespace-normal">${escapeHtml(w.note)}</div>` : ''}
       </td>
@@ -129,8 +129,8 @@ function renderWorkoutsJournal() {
       <td class="py-3 px-2 lg:px-3 whitespace-nowrap text-sky-700 font-medium align-top">${hrTrimp !== null ? `${hrTrimp}` : '—'}</td>
       <td class="py-3 px-2 lg:px-3 text-right align-top">
         <div class="inline-flex flex-wrap items-center justify-end gap-1">
-          <button type="button" data-action="rate" data-id="${w.id}" class="text-xs font-medium text-slate-600 hover:text-emerald-700 px-2 py-1 rounded hover:bg-slate-100 transition">Редактировать</button>
-          <button type="button" data-action="delete" data-id="${w.id}" class="text-xs font-medium text-rose-600 hover:text-rose-800 px-2 py-1 rounded hover:bg-rose-50 transition">Удалить</button>
+          <button type="button" data-action="rate" data-id="${escapeHtml(w.id)}" class="text-xs font-medium text-slate-600 hover:text-emerald-700 px-2 py-1 rounded hover:bg-slate-100 transition">Редактировать</button>
+          <button type="button" data-action="delete" data-id="${escapeHtml(w.id)}" class="text-xs font-medium text-rose-600 hover:text-rose-800 px-2 py-1 rounded hover:bg-rose-50 transition">Удалить</button>
         </div>
       </td>
     `;
@@ -176,7 +176,7 @@ function renderWorkoutsJournal() {
       card.innerHTML = `
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
-            <button type="button" data-action="rate" data-id="${w.id}" class="font-semibold text-[15px] text-slate-900 leading-snug text-left cursor-pointer">${escapeHtml(w.sport)}</button>
+            <button type="button" data-action="rate" data-id="${escapeHtml(w.id)}" class="font-semibold text-[15px] text-slate-900 leading-snug text-left cursor-pointer">${escapeHtml(w.sport)}</button>
             ${w.note ? `<div class="text-xs text-slate-500 mt-0.5 line-clamp-2 break-words" title="${escapeHtml(w.note)}">${escapeHtml(w.note)}</div>` : ''}
           </div>
           <div class="text-right shrink-0 flex flex-col items-end gap-1">
@@ -196,7 +196,7 @@ function renderWorkoutsJournal() {
             <div class="text-sm font-bold ${srpe !== null ? 'text-emerald-700' : 'text-slate-400'} mt-0.5">${srpe !== null ? srpe : '—'}</div>
           </div>
           ${isPend
-            ? `<button type="button" data-rpe-pick-workout="${w.id}" class="text-left rounded-xl bg-rose-50/70 border-rose-200 border px-3 py-2 transition hover:border-rose-300">
+            ? `<button type="button" data-rpe-pick-workout="${escapeHtml(w.id)}" class="text-left rounded-xl bg-rose-50/70 border-rose-200 border px-3 py-2 transition hover:border-rose-300">
                 <div class="text-[10px] font-medium text-rose-600 flex items-center justify-between"><span>RPE</span><i data-lucide="chevron-down" class="w-3 h-3 opacity-70"></i></div>
                 <div class="text-sm font-bold text-rose-700 mt-0.5">Оценить</div>
               </button>`
@@ -212,14 +212,14 @@ function renderWorkoutsJournal() {
         ${isExpanded ? `<div class="space-y-1.5">${allSegPillsHtml}</div>` : ''}
         <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           <div>
-            ${hasSegs ? `<button type="button" data-toggle-seg="${w.id}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">
+            ${hasSegs ? `<button type="button" data-toggle-seg="${escapeHtml(w.id)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">
               <span>${pluralSegs(w.segments.length)}</span>
               <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i>
             </button>` : ''}
           </div>
           <div class="flex items-center gap-1 ml-auto">
-            <button type="button" data-action="rate" data-id="${w.id}" class="${isPend ? 'px-2.5 py-1 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg' : 'text-xs font-medium text-slate-600 hover:text-emerald-700 px-2 py-1 rounded hover:bg-slate-100'} transition">${isPend ? (hasSegs && ratedSegs > 0 ? 'Дооценить' : 'Оценить') : 'Редактировать'}</button>
-            <button type="button" data-action="delete" data-id="${w.id}" class="text-xs font-medium text-rose-600 hover:text-rose-800 px-2 py-1 rounded hover:bg-rose-50 transition">Удалить</button>
+            <button type="button" data-action="rate" data-id="${escapeHtml(w.id)}" class="${isPend ? 'px-2.5 py-1 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg' : 'text-xs font-medium text-slate-600 hover:text-emerald-700 px-2 py-1 rounded hover:bg-slate-100'} transition">${isPend ? (hasSegs && ratedSegs > 0 ? 'Дооценить' : 'Оценить') : 'Редактировать'}</button>
+            <button type="button" data-action="delete" data-id="${escapeHtml(w.id)}" class="text-xs font-medium text-rose-600 hover:text-rose-800 px-2 py-1 rounded hover:bg-rose-50 transition">Удалить</button>
           </div>
         </div>
       `;

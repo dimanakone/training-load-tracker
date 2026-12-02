@@ -359,12 +359,24 @@ module.exports = async (req, res) => {
       fetch(`https://intervals.icu/api/v1/athlete/0/activities?oldest=${oldest}&newest=${newest}`, { headers: { Authorization: icuAuth } }),
       fetch(`https://intervals.icu/api/v1/athlete/0/wellness?oldest=${oldest}&newest=${newest}`, { headers: { Authorization: icuAuth } })
     ]);
-    if (actResp.status === 401 || actResp.status === 403) {
+    if (actResp.status === 401 || actResp.status === 403 || wellResp.status === 401 || wellResp.status === 403) {
       return res.status(401).json({ connected: false, error: 'Intervals.icu authorization expired or revoked' });
     }
 
-    const activities = actResp.ok ? await actResp.json() : [];
-    const wellnessRaw = wellResp.ok ? await wellResp.json() : [];
+    const failedParts = [];
+    if (!actResp.ok) failedParts.push(`activities (${actResp.status})`);
+    if (!wellResp.ok) failedParts.push(`wellness (${wellResp.status})`);
+    if (failedParts.length > 0) {
+      console.error('Intervals.icu upstream error:', failedParts.join(', '));
+      return res.status(502).json({
+        connected: true,
+        error: `Ошибка загрузки из Intervals.icu: ${failedParts.join(', ')}`,
+        failedParts
+      });
+    }
+
+    const activities = await actResp.json();
+    const wellnessRaw = await wellResp.json();
 
     const mergeAutoLaps = (segs) => {
       if (!Array.isArray(segs) || segs.length <= 1) return segs || [];

@@ -1238,8 +1238,12 @@ document.addEventListener('DOMContentLoaded', () => {
         'Автоматическая загрузка новых тренировок и утренних метрик из Intervals.icu остановится. Уже загруженные данные в журнале сохранятся.',
         'Отключить',
         async () => {
-          await window.CloudSync.disconnectIntervals();
+          const res = await window.CloudSync.disconnectIntervals();
           window.updateSyncBadges();
+          if (res && !res.ok) {
+            showToast(res.error || 'Не удалось отключить Intervals.icu', 'error');
+            return;
+          }
           showToast('Intervals.icu отключён', 'info');
         }
       );
