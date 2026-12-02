@@ -14,11 +14,14 @@ function signState(userId, secret) {
 }
 
 function verifyState(state, secret) {
-  const parts = String(state || '').split('.');
-  if (parts.length !== 2) return null;
-  const [userId, sig] = parts;
+  const raw = String(state || '');
+  if (!/^[^.]+\.[a-f0-9]{24}$/i.test(raw)) return null;
+  const [userId, sig] = raw.split('.');
   const expected = crypto.createHmac('sha256', secret).update(userId).digest('hex').slice(0, 24);
-  return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected)) ? userId : null;
+  const sigBuf = Buffer.from(sig.toLowerCase(), 'utf8');
+  const expBuf = Buffer.from(expected, 'utf8');
+  if (sigBuf.length !== expBuf.length) return null;
+  return crypto.timingSafeEqual(sigBuf, expBuf) ? userId : null;
 }
 
 async function getSupabaseUser(accessToken, supabaseUrl, serviceKey) {
@@ -60,9 +63,18 @@ module.exports = async (req, res) => {
     const user = await getSupabaseUser(token, supabaseUrl, serviceKey);
     if (!user || !user.id) return res.status(401).json({ error: 'Unauthorized' });
 
-    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    let body = {};
+    if (typeof req.body === 'string') {
+      try {
+        body = JSON.parse(req.body || '{}');
+      } catch (e) {
+        return res.status(400).json({ error: 'Некорректный формат JSON' });
+      }
+    } else if (req.body && typeof req.body === 'object') {
+      body = req.body;
+    }
     const apiKey = String(body.apiKey || '').trim();
-    if (!apiKey) return res.status(400).json({ error: 'API ключ не указан' });
+    if (!apiKey || apiKey.length > 256) return res.status(400).json({ error: 'API ключ не указан или слишком длинный' });
 
     const basic = Buffer.from(`API_KEY:${apiKey}`).toString('base64');
     const testResp = await fetch('https://intervals.icu/api/v1/athlete/0', {

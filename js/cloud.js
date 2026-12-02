@@ -21,6 +21,7 @@ const CloudSync = (() => {
   const pendingValues = {};
   let pullPromise = null;
   let useWorkoutsTable = true;
+  let explicitSignOut = false;
   const lastSyncedWorkoutsMap = new Map();
 
   function getClient() {
@@ -167,16 +168,19 @@ const CloudSync = (() => {
 
         if (data.length > 0 || tableWorkouts.length > 0) {
           let legacyWorkouts = null;
+          const hasPendingKey = (k) => Boolean(pushTimers[k]) || Object.prototype.hasOwnProperty.call(pendingValues, k);
           data.forEach(row => {
             if (row.data_key === STORAGE_KEY_WORKOUTS) {
               legacyWorkouts = Array.isArray(row.data_value) ? row.data_value : [];
-              if (!hasDedicatedTable) DataStore.setLocalOnly(STORAGE_KEY_WORKOUTS, legacyWorkouts);
-            } else if (SYNC_DATA_KEYS.includes(row.data_key)) {
+              if (!hasDedicatedTable && !hasPendingKey(STORAGE_KEY_WORKOUTS)) {
+                DataStore.setLocalOnly(STORAGE_KEY_WORKOUTS, legacyWorkouts);
+              }
+            } else if (SYNC_DATA_KEYS.includes(row.data_key) && !hasPendingKey(row.data_key)) {
               DataStore.setLocalOnly(row.data_key, row.data_value);
             }
           });
 
-          if (hasDedicatedTable) {
+          if (hasDedicatedTable && !hasPendingKey(STORAGE_KEY_WORKOUTS)) {
             if (tableWorkouts.length > 0) {
               DataStore.setLocalOnly(STORAGE_KEY_WORKOUTS, tableWorkouts);
               indexSyncedWorkouts(tableWorkouts);
@@ -331,7 +335,12 @@ const CloudSync = (() => {
           await checkIntervalsStatusAndSync();
         } else if (event === 'SIGNED_OUT') {
           applySupabaseUser(null);
-          resetLocalSessionData();
+          if (explicitSignOut) {
+            explicitSignOut = false;
+            resetLocalSessionData();
+          } else if (typeof showToast === 'function') {
+            showToast('Сессия завершена — локальные данные сохранены, войдите снова для синхронизации', 'info');
+          }
         }
       });
 
@@ -387,12 +396,16 @@ const CloudSync = (() => {
 
   async function signOut() {
     await flushPendingPushes();
+    explicitSignOut = true;
     const sb = getClient();
     if (sb) {
       try { await sb.auth.signOut(); } catch (e) {}
     }
     applySupabaseUser(null);
-    resetLocalSessionData();
+    if (explicitSignOut) {
+      explicitSignOut = false;
+      resetLocalSessionData();
+    }
   }
 
   async function updateUserMetadata(meta = {}) {

@@ -9,7 +9,15 @@ const DataStore = {
     } catch (e) { return fallback; }
   },
   setLocalOnly(key, val) {
-    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch (e) {
+      console.warn('localStorage write failed:', e);
+      if (!window._storageErrShown && typeof showToast === 'function') {
+        window._storageErrShown = true;
+        showToast('Не удалось сохранить данные в браузере (переполнено хранилище или приватный режим)', 'error');
+      }
+    }
   },
   set(key, val) {
     this.setLocalOnly(key, val);

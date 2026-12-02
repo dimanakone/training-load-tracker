@@ -340,7 +340,14 @@ module.exports = async (req, res) => {
     const zonesRaw = String(req.query.zones || '').split(',').map(v => parseInt(v, 10)).filter(n => !isNaN(n) && n > 30 && n < 230);
     const zoneThresholds = zonesRaw.length === 5 ? zonesRaw : [94, 113, 132, 150, 169];
     const newest = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-    const oldest = req.query.oldest || new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+    let oldest = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+    if (req.query.oldest !== undefined && req.query.oldest !== '') {
+      const rawOldest = String(req.query.oldest).trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(rawOldest) || isNaN(Date.parse(rawOldest + 'T00:00:00Z'))) {
+        return res.status(400).json({ error: 'Invalid oldest date format (expected YYYY-MM-DD)' });
+      }
+      oldest = rawOldest;
+    }
     const knownSet = new Set(
       String(req.query.known || '')
         .split(',')
@@ -482,6 +489,7 @@ module.exports = async (req, res) => {
 
     return res.status(200).json({ connected: true, workouts: mappedWorkouts, wellness: mappedWellness });
   } catch (err) {
-    return res.status(500).json({ error: err.message || 'Intervals.icu sync error' });
+    console.error('Intervals.icu sync error:', err);
+    return res.status(500).json({ error: 'Intervals.icu sync error' });
   }
 };
