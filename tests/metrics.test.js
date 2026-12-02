@@ -1,0 +1,177 @@
+// Лёгкий скрипт проверки формул нагрузки и восстановления (zero-dependency Node.js)
+// Запуск: node tests/metrics.test.js
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+const root = path.resolve(__dirname, '..');
+
+function loadAppContext() {
+  const sandbox = {
+    console,
+    Date,
+    Math,
+    JSON,
+    Array,
+    Object,
+    Number,
+    String,
+    Boolean,
+    Set,
+    Map,
+    RegExp,
+    isNaN,
+    parseFloat,
+    parseInt,
+    window: {},
+    document: {
+      getElementById: () => null,
+      querySelectorAll: () => [],
+      createElement: () => ({})
+    },
+    localStorage: {
+      getItem: () => null,
+      setItem: () => {},
+      removeItem: () => {}
+    },
+    profile: {
+      hrRest: 58,
+      hrMax: 188,
+      sex: 'male',
+      level: 'amateur',
+      age: 30,
+      hrvPaused: false,
+      zoneThresholds: [94, 113, 132, 150, 169]
+    },
+    workouts: [],
+    loadSportFilter: 'all',
+    getLevelThresholds: () => ({ acwrOptMax: 1.30, acwrHigh: 1.50, tsbFatigue: -25, hrvMod: -5, hrvHigh: -12 })
+  };
+  vm.createContext(sandbox);
+  for (const rel of ['js/utils.js', 'js/metrics.js', 'js/health.js']) {
+    const code = fs.readFileSync(path.join(root, rel), 'utf8');
+    vm.runInContext(code, sandbox, { filename: rel });
+  }
+  return sandbox;
+}
+
+const ctx = loadAppContext();
+let passed = 0;
+
+function test(name, fn) {
+  fn();
+  passed++;
+  console.log(`✓ ${name}`);
+}
+
+// 1. sRPE & Effective RPE
+test('sRPE для обычной тренировки (overall)', () => {
+  const w = { durationMin: 60, rpe: 5, segments: [] };
+  assert.strictEqual(ctx.calcSessionRpe(w), 300);
+  assert.strictEqual(ctx.calcEffectiveRpe(w), 5);
+});
+
+test('sRPE по отсечкам (взвешенный RPE)', () => {
+  const w = {
+    durationMin: 40,
+    rpe: null,
+    rpeMode: 'segments',
+    segments: [
+      { durationMin: 10, rpe: 3 },
+      { durationMin: 20, rpe: 8 },
+      { durationMin: 10, rpe: 2 }
+    ]
+  };
+  // 10*3 + 20*8 + 10*2 = 30 + 160 + 20 = 210; eff = 210/40 = 5.25 -> 5.3
+  assert.strictEqual(ctx.calcSessionRpe(w), 210);
+  assert.strictEqual(ctx.calcEffectiveRpe(w), 5.3);
+});
+
+test('sRPE при режиме overall игнорирует отсечки', () => {
+  const w = {
+    durationMin: 50,
+    rpe: 6,
+    rpeMode: 'overall',
+    segments: [{ durationMin: 50, rpe: 9 }]
+  };
+  assert.strictEqual(ctx.calcSessionRpe(w), 300);
+  assert.strictEqual(ctx.calcEffectiveRpe(w), 6);
+});
+
+// 2. Banister HR TRIMP
+test('Banister HR TRIMP (мужчина и женщина)', () => {
+  ctx.profile.hrRest = 58;
+  ctx.profile.hrMax = 188;
+  ctx.profile.sex = 'male';
+  const maleTrimp = ctx.calcBanisterTrimp({ durationMin: 60, hrAvg: 150, segments: [] });
+  assert.ok(maleTrimp > 80 && maleTrimp < 150, `Expected reasonable male TRIMP, got ${maleTrimp}`);
+
+  ctx.profile.sex = 'female';
+  const femaleTrimp = ctx.calcBanisterTrimp({ durationMin: 60, hrAvg: 150, segments: [] });
+  assert.ok(femaleTrimp > 80 && femaleTrimp < 160, `Expected reasonable female TRIMP, got ${femaleTrimp}`);
+  ctx.profile.sex = 'male';
+});
+
+test('Banister HR TRIMP возвращает null без пульса или при ЧСС <= ЧСС покоя', () => {
+  assert.strictEqual(ctx.calcBanisterTrimp({ durationMin: 45, hrAvg: null, segments: [] }), null);
+  assert.strictEqual(ctx.calcBanisterTrimp({ durationMin: 45, hrAvg: 55, segments: [] }), null);
+});
+
+// 3. Зоны ЧСС
+test('Распределение по зонам ЧСС (Z1–Z5)', () => {
+  ctx.profile.zoneThresholds = [100, 120, 140, 160, 180];
+  assert.strictEqual(ctx.getHrZoneNumber(95), 0);
+  assert.strictEqual(ctx.getHrZoneNumber(105), 1);
+  assert.strictEqual(ctx.getHrZoneNumber(125), 2);
+  assert.strictEqual(ctx.getHrZoneNumber(145), 3);
+  assert.strictEqual(ctx.getHrZoneNumber(165), 4);
+  assert.strictEqual(ctx.getHrZoneNumber(185), 5);
+
+  const zones = ctx.calcHrZonesFromSamples([105, 125, 145, 165, 185], 50);
+  assert.deepStrictEqual(zones, [10, 10, 10, 10, 10]);
+});
+
+// 4. HRV (RMSSD из R-R интервалов)
+test('Расчёт RMSSD и ЧСС покоя из R-R интервалов (с фильтрацией артефактов)', () => {
+  const rr = [1000, 1020, 980, 1010, 990, 1030, 970, 1005, 995, 1015, 985, 1000, 3000]; // 3000 — артефакт
+  const res = ctx.computeRmssdFromRr(rr, false);
+  assert.ok(res !== null);
+  assert.strictEqual(res.hrRest, 60);
+  assert.ok(res.rmssd > 20 && res.rmssd < 60, `Unexpected RMSSD: ${res.rmssd}`);
+});
+
+// 5. ACWR, Monotony, TSB (computeMetrics)
+test('computeMetrics: ACWR = 1.0 при ровной нагрузке за 28 дней', () => {
+  const list = [];
+  for (let i = 0; i < 28; i++) {
+    list.push({
+      id: `t_${i}`,
+      date: ctx.isoDaysAgo(i),
+      sport: 'Бег',
+      durationMin: 50,
+      distanceKm: 8,
+      hrAvg: 145,
+      rpe: 4, // 200 sRPE в день
+      segments: []
+    });
+  }
+  ctx.workouts = list;
+  const m = ctx.computeMetrics();
+  assert.strictEqual(m.weeklyLoad, 1400);
+  assert.ok(Math.abs(m.acwr - 1.0) < 0.001, `Expected ACWR ~1.0, got ${m.acwr}`);
+  assert.strictEqual(m.weeklyTimeMin, 350);
+  assert.strictEqual(m.weeklyDistKm, 56);
+});
+
+// 6. Readiness Score
+test('calcReadinessScore: высокий балл при свежести и ограничение при высоком утомлении', () => {
+  const fresh = ctx.calcReadinessScore(5, 1.05, 8, 0, 5, false, false, 'full', null);
+  assert.ok(fresh >= 80 && fresh <= 100, `Expected high readiness, got ${fresh}`);
+
+  const fatigued = ctx.calcReadinessScore(-15, 1.55, 20, 6, -30, true, false, 'full', null);
+  assert.ok(fatigued <= 54, `Expected capped readiness <= 54, got ${fatigued}`);
+});
+
+console.log(`\nВсе тесты пройдены (${passed}/${passed}).`);

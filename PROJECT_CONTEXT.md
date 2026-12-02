@@ -1,29 +1,34 @@
 # PROJECT CONTEXT — «Трекер нагрузки»
 
 ## 1. Обзор и деплой
-- **Актуальная версия:** `v0.33-fix49` (кэш Service Worker: `treker-nagruzki-v0.33-fix49`).
-- **Последний релиз (`fix49`):**
-  - Повышена устойчивость API и синхронизации по итогам аудита: безопасная проверка длины `state` в `verifyState()` (`api/intervals-auth.js`), валидация `JSON.parse` / `apiKey` и формата даты `oldest` с возвратом `400` и безопасными ответами `500` (`api/intervals-sync.js`); защита локальных данных при случайном `SIGNED_OUT` и защита отложенных `pendingValues` в `pullAll()` (`js/cloud.js`); уведомление при ошибке записи в `localStorage` (`js/store.js`).
+- **Актуальная версия:** `v0.33-fix50` (кэш Service Worker: `treker-nagruzki-v0.33-fix50`).
+- **Последний релиз (`fix50`):**
+  - Монолитный `js/views.js` (125 КБ) разделён на 4 модуля без изменения логики: `js/views-core.js`, `js/views-cabinet.js`, `js/views-workouts.js`, `js/views-load.js`; обновлены подключения в `index.html` и `STATIC_ASSETS` в `sw.js`.
+  - Добавлен zero-dependency тест-скрипт `tests/metrics.test.js` (запуск: `node tests/metrics.test.js`) для проверки формул `sRPE`, `Banister HR TRIMP`, зон ЧСС, `RMSSD`, `ACWR`/`TSB` и готовности.
 - **Название:** «Трекер нагрузки — контроль тренировок и восстановления» (закрыт от индексации: `robots.txt` + `noindex, nofollow`).
 - **Продакшн-домен:** `https://trload.vercel.app` (Vercel, репозиторий `dimanakone/training-load-tracker`).
-- **Стек:** модульный zero-build PWA (HTML + Tailwind CDN + Chart.js + Lucide + 9 JS-модулей + Service Worker) + серверные функции Vercel (`/api/*`) + Supabase (Auth + PostgreSQL JSONB + RLS).
+- **Стек:** модульный zero-build PWA (HTML + Tailwind CDN + Chart.js + Lucide + 12 JS-модулей + Service Worker) + серверные функции Vercel (`/api/*`) + Supabase (Auth + PostgreSQL JSONB + RLS).
 - **Supabase:** `https://xfjkddggepfgjtlceuvj.supabase.co`. Основные таблицы:
   - `public.workouts` — отдельная таблица тренировок (по строке на тренировку, индекс по `(user_id, date desc)`, точечный `upsert`/`delete` без конфликтов между устройствами; при «Очистить журнал» удаляются все строки пользователя и legacy-ключ `trimp_workouts_v2` в `user_data`).
   - `public.user_data` — прочие личные данные пользователя (`hrv`, `hooper`, `weight`, `profile`, `dayTags`, `morningRhr`, `skippedHrv`).
   - `public.coach_links` — связи «спортсмен → тренер» с доступом тренера только на чтение (`SELECT`) данных подключённых учеников.
   - `public.user_integrations` — токены / API-ключи внешних сервисов (управляются серверными функциями Vercel через `SUPABASE_SERVICE_ROLE_KEY`).
 
-## 2. Структура файлов (18 файлов)
+## 2. Структура файлов (22 файла)
 - `index.html` — разметка всех вкладок (`home`, `workouts`, `recovery`, `load`, `coach`, `profile`) и модальных окон.
 - `css/styles.css` — тёмная тема, печатный лист отчёта, мобильная адаптация (`touch-action`, `overflow-x: clip`, `#inline-rpe-popover`, увеличенный правый отступ у `select`).
-- `js/store.js` — `DataStore` (локальный кэш + отложенная синхронизация в Supabase), `SyncAdapter` (`mergeWorkouts` без затирания ручных RPE), `recordDeletedIcuWorkout` (фиксация удалённых ID из Intervals.icu в `profile.deletedIcuIds`).
-- `js/cloud.js` — `CloudSync`: Auth (`signIn`/`signUp`/`signOut`), `pullAll`/`pushKey`/`flushPendingPushes`, управление `coach_links`, автосинхронизация **Intervals.icu** (API Key + OAuth2 fallback, глубина истории 0–90 дней, фильтрация `profile.workoutsClearedAt` и `profile.deletedIcuIds`, сброс этих фильтров при переподключении, слияние wellness-метрик без перезаписи ручных записей, тост при добавлении новых тренировок).
+- `js/store.js` — `DataStore` (локальный кэш с уведомлением при ошибке записи в `localStorage` + отложенная синхронизация в Supabase), `SyncAdapter` (`mergeWorkouts` без затирания ручных RPE), `recordDeletedIcuWorkout` (фиксация удалённых ID из Intervals.icu в `profile.deletedIcuIds`).
+- `js/cloud.js` — `CloudSync`: Auth (`signIn`/`signUp`/`signOut` с защитой локальных данных при случайном `SIGNED_OUT`), `pullAll` (с защитой отложенных `pendingValues`), `pushKey`/`flushPendingPushes`, управление `coach_links`, автосинхронизация **Intervals.icu** (API Key + OAuth2 fallback, глубина истории 0–90 дней, фильтрация `profile.workoutsClearedAt` и `profile.deletedIcuIds`, сброс этих фильтров при переподключении, слияние wellness-метрик без перезаписи ручных записей, тост при добавлении новых тренировок).
 - `js/utils.js`, `js/metrics.js`, `js/parsers.js` — форматирование дат (`ДД-ММ-ГГГГ`) и времени (`мм:сс`), `sRPE`, **Banister HR TRIMP**, зоны ЧСС (Z1–Z5), бинарный `.fit`-парсер (приоритет `total_timer_time` без пауз, `lap_trigger` для склейки автокругов и сохранения ручных отсечек, автоподхват RPE из поля 193), `.tcx`/`.gpx`/`.csv`.
 - `js/health.js` — `computeMetrics` (`ACWR`, `CTL/ATL/TSB`, `Monotony`, `Strain`), HRV (автономный баланс), калибровка базы утреннего ЧСС покоя (минимум 2 предыдущих замера за 21 день), Индекс Хупера, вес, Web Bluetooth (датчики ЧСС и весы).
-- `js/views.js` — рендер всех экранов (на Главной — карточки «На сегодня» одинаковой высоты, без избыточных бейджей «Готово»; в «Нагрузке» — 4 раскрываемых графика `lg:h-[336px]`, которые сворачиваются при уходе со вкладки), журнал тренировок с раскрывающейся таблицей отсечек, быстрая оценка RPE (`#inline-rpe-popover`), кабинет (упрощённый авторасчёт 5 зон ЧСС) и панель тренера.
+- `js/views-core.js` — навигация по вкладкам, Главная (`renderHome`, карточки «На сегодня» одинаковой высоты), `renderAll`, модалка дня и общие хелперы рендера.
+- `js/views-cabinet.js` — авторизация, Личный кабинет (упрощённый авторасчёт 5 зон ЧСС) и панель тренера.
+- `js/views-workouts.js` — журнал тренировок с раскрывающейся таблицей отсечек и быстрая оценка RPE (`#inline-rpe-popover`).
+- `js/views-load.js` — KPI нагрузки, календарь 28 дней, зоны ЧСС, 4 раскрываемых графика (`lg:h-[336px]`, сворачиваются при уходе со вкладки) и PDF-сводка.
 - `js/rpe-modal.js` — модальное окно редактирования и оценки тренировки (`#modal-rpe`), предупреждение при частичной оценке отсечек или расхождении длительности.
 - `js/app.js` — инициализация, события UI, формы, импорт/экспорт JSON, сброс `trimp_icu_last_sync_v1` и установка `workoutsClearedAt` при очистке журнала, автоотключение Intervals.icu при «Начать с чистого листа».
-- `api/intervals-auth.js`, `api/intervals-sync.js` — серверные функции Vercel для Intervals.icu: хранение API-ключа / OAuth2-токена и загрузка тренировок напрямую из оригинального `.fit`-файла (приоритет `recording_time` / `sess[8]` / `lap[8]` без пауз, ручные отсечки по `lap_trigger`, `hrAvg`/`hrMax`, зоны Z1–Z5 по границам пользователя, `icu_rpe` / поле 193) + утренние wellness-данные.
+- `api/intervals-auth.js`, `api/intervals-sync.js` — серверные функции Vercel для Intervals.icu: безопасная проверка `state` в `verifyState()`, валидация `JSON.parse` / `apiKey` / `oldest` (400) и безопасные ответы `500`, загрузка тренировок напрямую из оригинального `.fit`-файла (приоритет `recording_time` / `sess[8]` / `lap[8]` без пауз, ручные отсечки по `lap_trigger`, `hrAvg`/`hrMax`, зоны Z1–Z5 по границам пользователя, `icu_rpe` / поле 193) + утренние wellness-данные.
+- `tests/metrics.test.js` — автономные unit-тесты формул нагрузки и восстановления (`node tests/metrics.test.js`).
 - `manifest.json`, `sw.js`, `robots.txt`, `README.md`, `PROJECT_CONTEXT.md`.
 
 ## 3. Ключевые правила продукта
@@ -34,8 +39,8 @@
 - **Синхронизация:** основной активный сервис — **Intervals.icu** (автосинхронизация без ручной кнопки), **Strava** и **Health Connect / Apple Health** отображаются со статусом «Скоро / Доступно позже».
 
 ## 4. Процесс работы и деплоя
-- **Всегда полный архив:** при каждой доработке ассистент собирает и передаёт **полный `.zip`-архив всего проекта целиком** (все файлы репозитория с правильной структурой `api/`, `css/`, `js/`), а не частичные патчи.
-- **Версионирование:** ассистент ведёт сквозную нумерацию сборок (`v0.33-fix49`, `fix50` и т. д.), обновляет `CACHE_NAME` в `sw.js` и фиксирует в `PROJECT_CONTEXT.md` (внутри архива) только актуальную версию и последний релиз, удаляя старые записи. Отдельным файлом в чат `PROJECT_CONTEXT.md` при сборке не прикладывается (только по запросу).
+- **Всегда полный архив:** при каждой доработке ассистент собирает и передаёт **полный `.zip`-архив всего проекта целиком** (все файлы репозитория с правильной структурой `api/`, `css/`, `js/`, `tests/`), а не частичные патчи.
+- **Версионирование:** ассистент ведёт сквозную нумерацию сборок (`v0.33-fix50`, `fix51` и т. д.), обновляет `CACHE_NAME` в `sw.js` и фиксирует в `PROJECT_CONTEXT.md` (внутри архива) только актуальную версию и последний релиз, удаляя старые записи. Отдельным файлом в чат `PROJECT_CONTEXT.md` при сборке не прикладывается (только по запросу).
 - **Работа с телефона (Termux):** ассистент выдаёт полный `.zip`-архив + готовую команду для консоли Termux (`cd ~/training-load-tracker && git pull origin main && unzip -o /storage/emulated/0/Download/<имя_архива>.zip -d . && git add -A && git commit -m "..." && git push origin main`).
 - **Работа с компьютера (GitHub Desktop):** ассистент выдаёт полный `.zip`-архив + короткий заголовок коммита (1 строка).
 - **Смена устройства (ПК ↔ телефон):** если пользователь переходит с одного устройства на другое, ассистент обязательно напоминает сначала подтянуть свежие коммиты из ветки `main` (`Fetch origin → Pull origin` в GitHub Desktop или `git pull origin main` в Termux) до распаковки архива.
