@@ -460,6 +460,124 @@ function getCombinedRhrSeries() {
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
+function computeReadinessState(precomputedMetrics) {
+  const allSorted = [...hrvLogs].sort((a, b) => a.date.localeCompare(b.date));
+  const sorted = allSorted.filter(h => h.rmssd !== null && h.rmssd !== undefined);
+  const latest = sorted[sorted.length - 1];
+  const rhrSeries = getCombinedRhrSeries();
+
+  if ((!latest && !profile.hrvPaused) || (profile.hrvPaused && rhrSeries.length === 0)) {
+    return {
+      scoreText: '—%',
+      badgeText: 'Нет данных',
+      badgeClass: 'px-2 py-0.5 text-xs font-bold rounded-full bg-slate-200 text-slate-800',
+      bannerClass: 'p-4 sm:p-5 rounded-2xl border bg-slate-50 border-slate-200 shadow-sm',
+      adviceText: 'Добавьте утренний замер с датчика ЧСС (BLE) или внесите данные вручную.'
+    };
+  }
+
+  const todayStr = isoDaysAgo(0);
+  const latestRhr = rhrSeries.length ? rhrSeries[rhrSeries.length - 1] : null;
+  const recentRhrPool = rhrSeries.filter(x => x.date !== todayStr && daysBetweenDates(x.date, todayStr) <= 21).slice(-7);
+  const isRhrCalibrating = recentRhrPool.length < 2;
+  const rhrBaseline = !isRhrCalibrating
+    ? (recentRhrPool.reduce((a, b) => a + b.hrRest, 0) / recentRhrPool.length)
+    : (latestRhr ? latestRhr.hrRest : (profile.hrRest || 58));
+
+  const recentHrvPrev = latest ? sorted.filter(h => h.date !== latest.date && daysBetweenDates(h.date, latest.date) <= 21).slice(-7) : [];
+  const isHrvCalibrating = !profile.hrvPaused && latest && recentHrvPrev.length < 2;
+  const baseline = recentHrvPrev.length >= 2
+    ? (recentHrvPrev.reduce((a, b) => a + b.rmssd, 0) / recentHrvPrev.length)
+    : (latest ? latest.rmssd : 0);
+  const deltaPct = (!isHrvCalibrating && baseline > 0) ? ((latest.rmssd - baseline) / baseline) * 100 : 0;
+
+  const { acwr, tsb } = precomputedMetrics || computeMetrics();
+  const hpSorted = [...hooperLogs].sort((a, b) => a.date.localeCompare(b.date));
+  const latestHooper = hpSorted.length ? hpSorted[hpSorted.length - 1] : null;
+  const hpPrev7 = hpSorted.slice(-8, -1);
+  const hpBasePool = hpPrev7.length >= 2 ? hpPrev7 : hpSorted;
+  const hpBase = hpBasePool.length ? hpBasePool.reduce((a, b) => a + b.total, 0) / hpBasePool.length : null;
+  const hpDelta = (latestHooper && hpBase !== null) ? (latestHooper.total - hpBase) : 0;
+  const hpPeak = latestHooper ? Math.max(latestHooper.sleep, latestHooper.fatigue, latestHooper.stress, latestHooper.soreness) : 0;
+
+  const isHighHooper = latestHooper && (latestHooper.total >= 18 || hpDelta >= 5);
+  const isModHooper = latestHooper && (latestHooper.total >= 13 || hpDelta >= 3 || hpPeak >= 5);
+
+  const hasFreshHrv = !profile.hrvPaused && !isHrvCalibrating && !skippedHrvDates.includes(todayStr) && latest && latest.date === todayStr;
+  const recentHrv = (!hasFreshHrv && !profile.hrvPaused && !isHrvCalibrating)
+    ? sorted.filter(h => daysBetweenDates(h.date, todayStr) >= 1 && daysBetweenDates(h.date, todayStr) <= 2)
+    : [];
+  const hasRecentHrv = recentHrv.length > 0 && baseline > 0;
+  const recentAvg = hasRecentHrv ? (recentHrv.reduce((a, b) => a + b.rmssd, 0) / recentHrv.length) : 0;
+  const recentDeltaPct = hasRecentHrv ? ((recentAvg - baseline) / baseline) * 100 : 0;
+  const activeHrvDelta = hasFreshHrv ? deltaPct : (hasRecentHrv ? recentDeltaPct : 0);
+  const hrvMode = hasFreshHrv ? 'full' : (hasRecentHrv ? 'recent' : 'none');
+
+  const todayAllRow = allSorted.find(h => h.date === todayStr);
+  const rhrTodayVal = morningRhrMap[todayStr] || (todayAllRow && todayAllRow.hrRest ? todayAllRow.hrRest : null);
+  const hasFreshRhr = !isRhrCalibrating && rhrTodayVal !== null;
+  const recentRhr12 = (!isRhrCalibrating && !hasFreshRhr && rhrSeries.length)
+    ? rhrSeries.filter(x => daysBetweenDates(x.date, todayStr) >= 1 && daysBetweenDates(x.date, todayStr) <= 2)
+    : [];
+  const rhrEvalVal = hasFreshRhr ? rhrTodayVal : (recentRhr12.length ? (recentRhr12.reduce((a, b) => a + b.hrRest, 0) / recentRhr12.length) : null);
+  const rhrDelta = (!isRhrCalibrating && !hasFreshHrv && rhrEvalVal && rhrBaseline) ? Math.round((rhrEvalVal - rhrBaseline) * 10) / 10 : null;
+  const isHighRhr = hasFreshRhr && rhrDelta !== null && rhrDelta >= 6.5;
+  const isModRhr = !isHighRhr && rhrDelta !== null && rhrDelta >= 3.5;
+
+  const lt = getLevelThresholds();
+  const isHighHrv = hasFreshHrv && (activeHrvDelta <= lt.hrvHigh || (activeHrvDelta <= (lt.hrvMod - 2) && acwr !== null && acwr > lt.acwrOptMax));
+  const isModHrv = (hasFreshHrv && !isHighHrv && activeHrvDelta < lt.hrvMod) || (hasRecentHrv && activeHrvDelta < lt.hrvMod);
+
+  const isHighAll = isHighHrv || isHighHooper || isHighRhr;
+  const isModAll = !isHighAll && (isModHrv || (acwr !== null && acwr > lt.acwrOptMax + 0.05) || isModHooper || isModRhr);
+  const rScore = calcReadinessScore(activeHrvDelta, acwr, latestHooper ? latestHooper.total : null, hpDelta, tsb, isHighAll, isModAll, hrvMode, rhrDelta);
+
+  const calParts = [];
+  if (isHrvCalibrating && !profile.hrvPaused) calParts.push('базы HRV');
+  if (isRhrCalibrating && rhrTodayVal !== null) calParts.push('базы ЧСС покоя');
+  const noHrvNote = calParts.length > 0
+    ? ` (идёт калибровка ${calParts.join(' и ')} — оценка по Хуперу и нагрузке)`
+    : hasRecentHrv
+      ? ' (сегодня без замера: учтён недавний фон HRV за 1–2 дн., Хупер и нагрузка)'
+      : (!hasFreshHrv ? ` (расчёт без HRV: по Хуперу${rhrDelta !== null ? ', ЧСС покоя' : ''} и нагрузке)` : '');
+
+  if (isHighAll) {
+    return {
+      scoreText: `${rScore}%`,
+      badgeText: 'Высокое утомление',
+      badgeClass: 'px-2 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-800',
+      bannerClass: 'p-4 sm:p-5 rounded-2xl border bg-rose-50/70 border-rose-200 shadow-sm',
+      adviceText: isHighHooper
+        ? `Рекомендация на сегодня: день отдыха или лёгкая прогулка 20–30 мин (RPE 2–3) — самочувствие по Хуперу (${latestHooper.total}/28) указывает на накопленную усталость${noHrvNote}.`
+        : isHighRhr
+          ? `Рекомендация на сегодня: отдых или спокойная восстановительная сессия в Z1 — утренний пульс покоя выше нормы на +${rhrDelta} уд/мин${noHrvNote}.`
+          : 'Рекомендация на сегодня: день отдыха или лёгкая восстановительная активность в Z1 (RPE 2–3) — утренний HRV заметно ниже вашей 7-дневной нормы.'
+    };
+  }
+  if (isModAll) {
+    return {
+      scoreText: `${rScore}%`,
+      badgeText: 'Умеренное утомление',
+      badgeClass: 'px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800',
+      bannerClass: 'p-4 sm:p-5 rounded-2xl border bg-amber-50/70 border-amber-200 shadow-sm',
+      adviceText: isModHooper
+        ? `Рекомендация на сегодня: спокойная аэробная тренировка в Z1–Z2 до 45 мин без интервалов — субъективное восстановление снижено (Хупер ${latestHooper.total}/28)${noHrvNote}.`
+        : isModRhr
+          ? `Рекомендация на сегодня: ровный аэробный объём в Z1–Z2 без ускорений — утренний пульс покоя выше нормы на +${rhrDelta} уд/мин${noHrvNote}.`
+          : `Рекомендация на сегодня: ровная аэробная работа в Z1–Z2 без предельных интервалов — умеренная просадка восстановления или повышенный темп роста нагрузки${noHrvNote}.`
+    };
+  }
+  return {
+    scoreText: `${rScore}%`,
+    badgeText: 'Готов к нагрузке',
+    badgeClass: 'px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800',
+    bannerClass: 'p-4 sm:p-5 rounded-2xl border bg-emerald-50/70 border-emerald-200 shadow-sm',
+    adviceText: rScore >= 82
+      ? `Рекомендация на сегодня: отличный день для ключевой работы — интервалы, пороговая тренировка или силовая${noHrvNote}.`
+      : `Рекомендация на сегодня: можно спокойно тренироваться по плану — восстановление и баланс нагрузки в норме${noHrvNote}.`
+  };
+}
+
 function renderHrvPanel(precomputedMetrics) {
   const allSorted = [...hrvLogs].sort((a, b) => a.date.localeCompare(b.date));
   const sorted = allSorted.filter(h => h.rmssd !== null && h.rmssd !== undefined);
@@ -468,22 +586,14 @@ function renderHrvPanel(precomputedMetrics) {
   const scoreEl = document.getElementById('hrv-latest-score');
   const baseEl = document.getElementById('hrv-baseline-rmssd');
   const deltaEl = document.getElementById('hrv-delta-text');
-  const badgeEl = document.getElementById('readiness-badge');
-  const adviceEl = document.getElementById('readiness-advice');
-  const bannerEl = document.getElementById('readiness-banner');
 
   renderHrvHistoryTable(allSorted);
   const rhrSeriesCheck = getCombinedRhrSeries();
   if ((!latest && !profile.hrvPaused) || (profile.hrvPaused && rhrSeriesCheck.length === 0)) {
-    latestEl.textContent = '—';
-    scoreEl.textContent = 'Утр. ЧСС: —';
-    baseEl.textContent = '—';
-    deltaEl.textContent = 'Нет замеров';
-    badgeEl.textContent = 'Нет данных';
-    badgeEl.className = 'px-2 py-0.5 text-xs font-bold rounded-full bg-slate-200 text-slate-800';
-    const rPill = document.getElementById('readiness-score-pill');
-    if (rPill) rPill.textContent = '—%';
-    adviceEl.textContent = 'Добавьте утренний замер с датчика ЧСС (BLE) или внесите данные вручную.';
+    if (latestEl) latestEl.textContent = '—';
+    if (scoreEl) scoreEl.textContent = 'Утр. ЧСС: —';
+    if (baseEl) baseEl.textContent = '—';
+    if (deltaEl) deltaEl.textContent = 'Нет замеров';
     if (chartHrv) { chartHrv.destroy(); chartHrv = null; }
     return;
   }
@@ -575,17 +685,7 @@ function renderHrvPanel(precomputedMetrics) {
   const isHighHooper = latestHooper && (latestHooper.total >= 18 || hpDelta >= 5);
   const isModHooper = latestHooper && (latestHooper.total >= 13 || hpDelta >= 3 || hpPeak >= 5);
 
-  const todayStr = isoDaysAgo(0);
-  const hasFreshHrv = !profile.hrvPaused && !isHrvCalibrating && !skippedHrvDates.includes(todayStr) && latest && latest.date === todayStr;
-  // Recent 1-2 day HRV inertia (never older than 2 days, and stale inertia alone caps at Moderate, never High fatigue)
-  const recentHrv = (!hasFreshHrv && !profile.hrvPaused && !isHrvCalibrating)
-    ? sorted.filter(h => daysBetweenDates(h.date, todayStr) >= 1 && daysBetweenDates(h.date, todayStr) <= 2)
-    : [];
-  const hasRecentHrv = recentHrv.length > 0 && baseline > 0;
-  const recentAvg = hasRecentHrv ? (recentHrv.reduce((a, b) => a + b.rmssd, 0) / recentHrv.length) : 0;
-  const recentDeltaPct = hasRecentHrv ? ((recentAvg - baseline) / baseline) * 100 : 0;
 
-  const activeHrvDelta = hasFreshHrv ? deltaPct : (hasRecentHrv ? recentDeltaPct : 0);
 
   // Autonomic Nervous System (Sympathetic vs Parasympathetic) status badge next to HRV title
   const ansBadge = document.getElementById('hrv-ans-badge');
@@ -626,65 +726,7 @@ function renderHrvPanel(precomputedMetrics) {
       }
     }
   }
-  const hrvMode = hasFreshHrv ? 'full' : (hasRecentHrv ? 'recent' : 'none');
 
-  // Dynamic 7-day RHR: use today's RHR if present, or 1-2 day recent RHR inertia (only after calibration!)
-  const todayAllRow = allSorted.find(h => h.date === todayStr);
-  const rhrTodayVal = morningRhrMap[todayStr] || (todayAllRow && todayAllRow.hrRest ? todayAllRow.hrRest : null);
-  const hasFreshRhr = !isRhrCalibrating && rhrTodayVal !== null;
-  const recentRhr12 = (!isRhrCalibrating && !hasFreshRhr && rhrSeries.length)
-    ? rhrSeries.filter(x => daysBetweenDates(x.date, todayStr) >= 1 && daysBetweenDates(x.date, todayStr) <= 2)
-    : [];
-  const rhrEvalVal = hasFreshRhr ? rhrTodayVal : (recentRhr12.length ? (recentRhr12.reduce((a, b) => a + b.hrRest, 0) / recentRhr12.length) : null);
-  const rhrDelta = (!isRhrCalibrating && !hasFreshHrv && rhrEvalVal && rhrBaseline) ? Math.round((rhrEvalVal - rhrBaseline) * 10) / 10 : null;
-  // Physiologically aligned RHR thresholds (+3.5 bpm moderate, +6.5 bpm high when fresh)
-  const isHighRhr = hasFreshRhr && rhrDelta !== null && rhrDelta >= 6.5;
-  const isModRhr = !isHighRhr && rhrDelta !== null && rhrDelta >= 3.5;
-
-  const lt = getLevelThresholds();
-  const isHighHrv = hasFreshHrv && (activeHrvDelta <= lt.hrvHigh || (activeHrvDelta <= (lt.hrvMod - 2) && acwr !== null && acwr > lt.acwrOptMax));
-  const isModHrv = (hasFreshHrv && !isHighHrv && activeHrvDelta < lt.hrvMod) || (hasRecentHrv && activeHrvDelta < lt.hrvMod);
-
-  const isHighAll = isHighHrv || isHighHooper || isHighRhr;
-  const isModAll = !isHighAll && (isModHrv || (acwr !== null && acwr > lt.acwrOptMax + 0.05) || isModHooper || isModRhr);
-  const rScore = calcReadinessScore(activeHrvDelta, acwr, latestHooper ? latestHooper.total : null, hpDelta, tsb, isHighAll, isModAll, hrvMode, rhrDelta);
-  const rPill = document.getElementById('readiness-score-pill');
-  if (rPill) rPill.textContent = `${rScore}%`;
-
-  const calParts = [];
-  if (isHrvCalibrating && !profile.hrvPaused) calParts.push('базы HRV');
-  if (isRhrCalibrating && rhrTodayVal !== null) calParts.push('базы ЧСС покоя');
-  const noHrvNote = calParts.length > 0
-    ? ` (идёт калибровка ${calParts.join(' и ')} — оценка по Хуперу и нагрузке)`
-    : hasRecentHrv
-      ? ' (сегодня без замера: учтён недавний фон HRV за 1–2 дн., Хупер и нагрузка)'
-      : (!hasFreshHrv ? ` (расчёт без HRV: по Хуперу${rhrDelta !== null ? ', ЧСС покоя' : ''} и нагрузке)` : '');
-  if (isHighAll) {
-    badgeEl.textContent = 'Высокое утомление';
-    badgeEl.className = 'px-2 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-800';
-    bannerEl.className = 'p-4 sm:p-5 rounded-2xl border bg-rose-50/70 border-rose-200 shadow-sm';
-    adviceEl.textContent = isHighHooper
-      ? `Рекомендация на сегодня: день отдыха или лёгкая прогулка 20–30 мин (RPE 2–3) — самочувствие по Хуперу (${latestHooper.total}/28) указывает на накопленную усталость${noHrvNote}.`
-      : isHighRhr
-        ? `Рекомендация на сегодня: отдых или спокойная восстановительная сессия в Z1 — утренний пульс покоя выше нормы на +${rhrDelta} уд/мин${noHrvNote}.`
-        : 'Рекомендация на сегодня: день отдыха или лёгкая восстановительная активность в Z1 (RPE 2–3) — утренний HRV заметно ниже вашей 7-дневной нормы.';
-  } else if (isModAll) {
-    badgeEl.textContent = 'Умеренное утомление';
-    badgeEl.className = 'px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800';
-    bannerEl.className = 'p-4 sm:p-5 rounded-2xl border bg-amber-50/70 border-amber-200 shadow-sm';
-    adviceEl.textContent = isModHooper
-      ? `Рекомендация на сегодня: спокойная аэробная тренировка в Z1–Z2 до 45 мин без интервалов — субъективное восстановление снижено (Хупер ${latestHooper.total}/28)${noHrvNote}.`
-      : isModRhr
-        ? `Рекомендация на сегодня: ровный аэробный объём в Z1–Z2 без ускорений — утренний пульс покоя выше нормы на +${rhrDelta} уд/мин${noHrvNote}.`
-        : `Рекомендация на сегодня: ровная аэробная работа в Z1–Z2 без предельных интервалов — умеренная просадка восстановления или повышенный темп роста нагрузки${noHrvNote}.`;
-  } else {
-    badgeEl.textContent = 'Готов к нагрузке';
-    badgeEl.className = 'px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800';
-    bannerEl.className = 'p-4 sm:p-5 rounded-2xl border bg-emerald-50/70 border-emerald-200 shadow-sm';
-    adviceEl.textContent = rScore >= 82
-      ? `Рекомендация на сегодня: отличный день для ключевой работы — интервалы, пороговая тренировка или силовая${noHrvNote}.`
-      : `Рекомендация на сегодня: можно спокойно тренироваться по плану — восстановление и баланс нагрузки в норме${noHrvNote}.`;
-  }
 
   // Render HRV Chart lazily only when Recovery tab is visible
   if (activeTab !== 'recovery') return;

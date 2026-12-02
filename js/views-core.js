@@ -4,6 +4,18 @@ const VALID_TABS = ['home', 'workouts', 'recovery', 'load', 'coach', 'profile'];
 const _initialHashTab = (window.location.hash || '').replace(/^#/, '');
 let activeTab = 'home';
 
+function upsertChart(existingChart, canvas, config) {
+  if (!canvas) return existingChart || null;
+  if (existingChart && existingChart.canvas === canvas && existingChart.config && existingChart.config.type === config.type) {
+    existingChart.data = config.data;
+    existingChart.options = config.options;
+    existingChart.update('none');
+    return existingChart;
+  }
+  if (existingChart) existingChart.destroy();
+  return new Chart(canvas, config);
+}
+
 function collapseLoadCharts() {
   [
     ['btn-toggle-compare-chart', 'compare-chart-body', 'compare-chart-toggle-lbl', 'compare-chart-chevron'],
@@ -51,8 +63,14 @@ function switchTab(tabName) {
       ? 'bottom-tab-btn relative flex flex-col items-center justify-center py-1 rounded-lg text-emerald-700 font-semibold text-[10px]'
       : 'bottom-tab-btn relative flex flex-col items-center justify-center py-1 rounded-lg text-slate-500 font-medium text-[10px]';
   });
-  // Resize Chart.js canvases when their tab becomes visible
-  if (tabName === 'load') {
+  // Render newly active tab lazily & update Chart.js canvases when visible
+  if (tabName === 'home') {
+    renderHome();
+  } else if (tabName === 'workouts') {
+    renderPendingRpe();
+    renderWorkoutsJournal();
+  } else if (tabName === 'load') {
+    populateSportFilterOptions();
     renderKpis();
     renderLoadHeatmap();
     renderZonesSummary();
@@ -324,27 +342,36 @@ function getAgeRmssdRef(age) {
 }
 
 function renderAll() {
-  const sharedMetrics = computeMetrics();
-  populateSportFilterOptions();
   renderPendingRpe();
   updateCheckinReminderDot();
-  renderKpis(sharedMetrics);
-  renderHrvPanel(sharedMetrics);
-  renderHooperPanel();
-  renderWeightPanel();
-  renderWorkoutsJournal();
-  if (activeTab === 'load') {
-    renderLoadComparisonChart();
-    renderLoadResponseChart();
+  const needMetrics = activeTab === 'home' || activeTab === 'load' || activeTab === 'recovery';
+  const sharedMetrics = needMetrics ? computeMetrics() : null;
+
+  if (activeTab === 'home') {
+    renderHome(sharedMetrics);
+  } else if (activeTab === 'workouts') {
+    renderWorkoutsJournal();
+  } else if (activeTab === 'recovery') {
+    renderHrvPanel(sharedMetrics);
+    renderHooperPanel();
+    renderWeightPanel();
+  } else if (activeTab === 'load') {
+    populateSportFilterOptions();
+    renderKpis(sharedMetrics);
     renderLoadHeatmap();
     renderZonesSummary();
+    renderLoadComparisonChart();
+    renderLoadResponseChart();
     renderWeightLoadChart();
+  } else if (activeTab === 'coach') {
+    renderCoachPanel();
+  } else if (activeTab === 'profile') {
+    renderCabinetPanel();
   }
-  renderHome();
   refreshIcons();
 }
 
-function renderHome() {
+function renderHome(precomputedMetrics) {
   const isEmptyState = workouts.length === 0 && hrvLogs.length === 0 && hooperLogs.length === 0 && weightLogs.length === 0;
   const isLogged = Boolean(currentUser && currentUser.loggedIn);
   const demoActive = hasDemoRecords();
@@ -367,24 +394,19 @@ function renderHome() {
         : 'Создайте аккаунт, чтобы начать свой чистый дневник.';
     }
   }
-  // 1. Mirror Readiness Banner from Recovery
-  const srcBanner = document.getElementById('readiness-banner');
+  // 1. Render Readiness Banner directly from single computed state
+  const readinessState = computeReadinessState(precomputedMetrics);
   const dstBanner = document.getElementById('home-readiness-banner');
-  if (srcBanner && dstBanner) {
-    dstBanner.className = srcBanner.className;
+  const dstScore = document.getElementById('home-readiness-score-pill');
+  const dstBadge = document.getElementById('home-readiness-badge');
+  const dstAdvice = document.getElementById('home-readiness-advice');
+  if (dstBanner) dstBanner.className = readinessState.bannerClass;
+  if (dstScore) dstScore.textContent = readinessState.scoreText;
+  if (dstBadge) {
+    dstBadge.textContent = readinessState.badgeText;
+    dstBadge.className = readinessState.badgeClass;
   }
-  [
-    ['readiness-score-pill', 'home-readiness-score-pill'],
-    ['readiness-badge', 'home-readiness-badge'],
-    ['readiness-advice', 'home-readiness-advice']
-  ].forEach(([sId, dId]) => {
-    const s = document.getElementById(sId);
-    const d = document.getElementById(dId);
-    if (s && d) {
-      d.textContent = s.textContent;
-      if (sId !== 'readiness-advice') d.className = s.className;
-    }
-  });
+  if (dstAdvice) dstAdvice.textContent = readinessState.adviceText;
 
   // 2. Pending RPE Card on Home + Preliminary Readiness Disclaimer
   const pending = workouts.filter(isWorkoutPending);
@@ -417,14 +439,12 @@ function renderHome() {
   } else if (checkinIncomplete) {
     prelimText = 'Предварительная оценка: не заполнен утренний чек-ин за сегодня — после внесения данных итог может измениться.';
   }
-  [['home-readiness-pending-note', 'home-readiness-pending-text'], ['readiness-pending-note', 'readiness-pending-text']].forEach(([boxId, txtId]) => {
-    const box = document.getElementById(boxId);
-    const txt = document.getElementById(txtId);
-    if (box && txt) {
-      box.classList.toggle('hidden', !prelimText);
-      txt.textContent = prelimText;
-    }
-  });
+  const prelimBox = document.getElementById('home-readiness-pending-note');
+  const prelimTxt = document.getElementById('home-readiness-pending-text');
+  if (prelimBox && prelimTxt) {
+    prelimBox.classList.toggle('hidden', !prelimText);
+    prelimTxt.textContent = prelimText;
+  }
   const rpeCard = document.getElementById('home-rpe-card');
   const rpeIcon = document.getElementById('home-rpe-icon');
   const rpeBadge = document.getElementById('home-rpe-badge');

@@ -400,8 +400,7 @@ function renderZonesSummary() {
 
   const doughnutCanvas = document.getElementById('chart-zones-doughnut');
   if (doughnutCanvas && zonesViewMode === 'chart') {
-    if (chartZonesDoughnut) chartZonesDoughnut.destroy();
-    chartZonesDoughnut = new Chart(doughnutCanvas, {
+    chartZonesDoughnut = upsertChart(chartZonesDoughnut, doughnutCanvas, {
       type: 'doughnut',
       data: {
         labels: totals.map((v, i) => `Z${i + 1} (${pcts[i]}%)`),
@@ -471,8 +470,7 @@ function renderWeightLoadChart() {
   const fMin = validF.length ? Math.max(0, Math.floor(Math.min(...validF) - 1)) : 8;
   const fMax = validF.length ? Math.ceil(Math.max(...validF) + 1) : 25;
 
-  if (chartWeightLoad) chartWeightLoad.destroy();
-  chartWeightLoad = new Chart(canvas, {
+  chartWeightLoad = upsertChart(chartWeightLoad, canvas, {
     type: 'bar',
     data: {
       labels: dates.map(ds => ds.slice(5)),
@@ -606,8 +604,7 @@ function renderLoadResponseChart() {
   const physMin = validPhys.length ? Math.max(0, Math.floor(Math.min(...validPhys) - 4)) : 40;
   const physMax = validPhys.length ? Math.ceil(Math.max(...validPhys) + 4) : 90;
 
-  if (chartLoadResponse) chartLoadResponse.destroy();
-  chartLoadResponse = new Chart(canvas, {
+  chartLoadResponse = upsertChart(chartLoadResponse, canvas, {
     type: 'bar',
     data: {
       labels: dates.map(ds => ds.slice(5)),
@@ -770,8 +767,7 @@ function renderLoadComparisonChart() {
   const dataSrpe = rated.map(w => calcSessionRpe(w));
   const dataHrTrimp = rated.map(w => calcBanisterTrimp(w) || 0);
 
-  if (chartCompare) chartCompare.destroy();
-  chartCompare = new Chart(document.getElementById('chart-trimp-compare'), {
+  chartCompare = upsertChart(chartCompare, document.getElementById('chart-trimp-compare'), {
     type: 'line',
     data: {
       labels: labels1,
@@ -840,7 +836,6 @@ function renderWeeklyChart() {
     weekTimes.push(timeSum);
   }
 
-  if (chartWeekly) chartWeekly.destroy();
   const wkCfgMap = {
     time:  { label: 'Время (мин)', data: weekTimes, color: '#0d9488', fill: 'rgba(13, 148, 136, 0.18)', axis: 'мин' },
     dist:  { label: 'Объём (км)',  data: weekDists, color: '#0284c7', fill: 'rgba(2, 132, 199, 0.18)',  axis: 'км' },
@@ -848,7 +843,7 @@ function renderWeeklyChart() {
     trimp: { label: 'HR TRIMP', data: weekTrimp, color: '#2563eb', fill: 'rgba(37, 99, 235, 0.18)', axis: 'HR TRIMP' }
   };
   const wkCfg = wkCfgMap[weeklyChartMode] || wkCfgMap.time;
-  chartWeekly = new Chart(document.getElementById('chart-weekly-load'), {
+  chartWeekly = upsertChart(chartWeekly, document.getElementById('chart-weekly-load'), {
     type: 'line',
     data: {
       labels: weekLabels,

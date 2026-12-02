@@ -1716,10 +1716,18 @@ document.addEventListener('DOMContentLoaded', () => {
     if (icon) icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
     refreshIcons();
     if (workouts.length || hrvLogs.length || hooperLogs.length) {
-      renderLoadComparisonChart();
-      renderLoadResponseChart();
-      if (activeTab === 'recovery') { renderHrvPanel(); renderHooperPanel(); }
-      if (activeTab === 'coach') renderCoachPanel();
+      if (activeTab === 'load') {
+        renderLoadComparisonChart();
+        renderLoadResponseChart();
+        renderWeightLoadChart();
+        if (zonesViewMode === 'chart') renderZonesSummary();
+      } else if (activeTab === 'recovery') {
+        renderHrvPanel();
+        renderHooperPanel();
+        renderWeightPanel();
+      } else if (activeTab === 'coach') {
+        renderCoachPanel();
+      }
     }
   };
 
