@@ -295,6 +295,10 @@ const CloudSync = (() => {
               if (rawD !== null) pendingDays = Math.min(90, Math.max(0, parseInt(rawD, 10) || 0));
               localStorage.removeItem('trimp_icu_pending_days_v1');
             } catch (e) {}
+            if (profile && profile.workoutsClearedAt) {
+              profile.workoutsClearedAt = null;
+              saveState();
+            }
             await syncIntervalsAuto({ force: true, days: pendingDays });
             if (typeof updateSyncBadges === 'function') updateSyncBadges();
           } else if (icuParam === 'need_key') {
@@ -563,6 +567,10 @@ const CloudSync = (() => {
     if (!resp.ok) return { error: data.error || 'Не удалось подключить' };
     syncIntegrations.icu = true;
     saveUserAuth();
+    if (profile && profile.workoutsClearedAt) {
+      profile.workoutsClearedAt = null;
+      saveState();
+    }
     await syncIntervalsAuto({ force: true, days: safeDays });
     return { ok: true };
   }
@@ -612,11 +620,21 @@ const CloudSync = (() => {
       }
       const icuWorkouts = workouts.filter(w => w.source === 'Intervals.icu' && w.date);
       const zParam = typeof getZoneThresholds === 'function' ? `&zones=${encodeURIComponent(getZoneThresholds().join(','))}` : '';
+      const clearedAtIso = (!force && profile && profile.workoutsClearedAt) ? profile.workoutsClearedAt : null;
+      const clearedMs = clearedAtIso ? Date.parse(clearedAtIso) : NaN;
+      const clearedDateStr = (!isNaN(clearedMs) && typeof toLocalDateStr === 'function')
+        ? toLocalDateStr(new Date(clearedMs))
+        : (clearedAtIso ? String(clearedAtIso).slice(0, 10) : null);
+
       let url = `/api/intervals-sync?days=${days}${zParam}`;
       let oldestDate = null;
       if (!force && icuWorkouts.length > 0) {
         const latestDt = icuWorkouts.map(w => w.date).sort().pop();
         oldestDate = new Date(new Date(latestDt + 'T00:00:00').getTime() - 86400000).toISOString().slice(0, 10);
+        url = `/api/intervals-sync?oldest=${oldestDate}${zParam}`;
+      }
+      if (clearedDateStr && (!oldestDate || clearedDateStr > oldestDate)) {
+        oldestDate = clearedDateStr;
         url = `/api/intervals-sync?oldest=${oldestDate}${zParam}`;
       }
       if (!force && icuWorkouts.length > 0) {
@@ -637,9 +655,20 @@ const CloudSync = (() => {
       if (!data.connected) return { connected: false, added: 0 };
       localStorage.setItem('trimp_icu_last_sync_v1', String(Date.now()));
 
+      let incomingWorkouts = Array.isArray(data.workouts) ? data.workouts : [];
+      if (clearedAtIso && !isNaN(clearedMs) && incomingWorkouts.length > 0) {
+        incomingWorkouts = incomingWorkouts.filter(w => {
+          if (!w || !w.date) return false;
+          const tStr = (w.startTime && /^\d{2}:\d{2}$/.test(w.startTime)) ? w.startTime : '00:00';
+          const wMs = w.startedAt ? Date.parse(w.startedAt) : Date.parse(`${w.date}T${tStr}:00`);
+          if (!isNaN(wMs)) return wMs > clearedMs;
+          return clearedDateStr ? w.date > clearedDateStr : true;
+        });
+      }
+
       let addedW = 0;
-      if (Array.isArray(data.workouts) && data.workouts.length && window.TrainingTrackerSync) {
-        const res = window.TrainingTrackerSync.mergeWorkouts(data.workouts);
+      if (incomingWorkouts.length && window.TrainingTrackerSync) {
+        const res = window.TrainingTrackerSync.mergeWorkouts(incomingWorkouts);
         addedW = res.added || 0;
       }
       if (Array.isArray(data.wellness) && data.wellness.length) {

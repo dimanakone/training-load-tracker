@@ -608,13 +608,22 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast('Журнал тренировок уже пуст');
       return;
     }
+    const icuOn = Boolean(syncIntegrations && syncIntegrations.icu);
+    const clearMsg = icuOn
+      ? `Будут удалены все записи тренировок (${workouts.length} шт.). Синхронизация с Intervals.icu продолжит загружать только новые тренировки после очистки — старые не вернутся (историю можно вернуть, переподключив Intervals.icu в Личном кабинете).`
+      : `Будут удалены все записи тренировок (${workouts.length} шт.). Это действие нельзя отменить (советуем сначала скачать бэкап JSON в Кабинете).`;
     openConfirmModal(
       'Очистить журнал тренировок?',
-      `Будут удалены все записи тренировок (${workouts.length} шт.). Это действие нельзя отменить (советуем сначала скачать бэкап JSON в Кабинете).`,
+      clearMsg,
       'Очистить журнал',
-      () => {
+      async () => {
         workouts = [];
+        profile.workoutsClearedAt = new Date().toISOString();
+        try { localStorage.removeItem('trimp_icu_last_sync_v1'); } catch (e) {}
         saveState();
+        if (window.CloudSync && typeof window.CloudSync.flushPendingPushes === 'function') {
+          await window.CloudSync.flushPendingPushes();
+        }
         renderAll();
         showToast('Журнал тренировок очищен');
       }
@@ -1521,11 +1530,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Clean start (with confirmation)
   document.getElementById('btn-clean-start').addEventListener('click', () => {
+    const icuOn = Boolean(syncIntegrations && syncIntegrations.icu);
+    const cleanMsg = icuOn
+      ? 'Будут удалены все текущие тренировки, замеры HRV, оценки Хупера, вес и теги дня, а синхронизация с Intervals.icu будет отключена, чтобы старые данные не загрузились обратно. Профиль ЧСС и зоны сохранятся.'
+      : 'Будут удалены все текущие тренировки, замеры HRV, оценки Хупера, вес и теги дня. Профиль ЧСС и зоны сохранятся.';
     openConfirmModal(
       'Начать с чистого листа?',
-      'Будут удалены все текущие тренировки, замеры HRV, оценки Хупера и теги дня. Профиль ЧСС и зоны сохранятся.',
+      cleanMsg,
       'Очистить всё',
-      () => {
+      async () => {
         workouts = [];
         hrvLogs = [];
         hooperLogs = [];
@@ -1533,12 +1546,20 @@ document.addEventListener('DOMContentLoaded', () => {
         dayTagsMap = {};
         morningRhrMap = {};
         skippedHrvDates = [];
+        profile.workoutsClearedAt = null;
+        if (icuOn && window.CloudSync && typeof window.CloudSync.disconnectIntervals === 'function') {
+          await window.CloudSync.disconnectIntervals();
+          if (typeof window.updateSyncBadges === 'function') window.updateSyncBadges();
+        }
         saveState();
+        if (window.CloudSync && typeof window.CloudSync.flushPendingPushes === 'function') {
+          await window.CloudSync.flushPendingPushes();
+        }
         renderAll();
         renderLoadHeatmap();
         renderLoadResponseChart();
         switchTab('workouts');
-        showToast('Данные очищены — можно начинать с чистого листа!', 'success');
+        showToast(icuOn ? 'Данные очищены, Intervals.icu отключён — можно начинать с чистого листа!' : 'Данные очищены — можно начинать с чистого листа!', 'success');
       }
     );
   });
