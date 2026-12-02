@@ -1,10 +1,9 @@
 # PROJECT CONTEXT — «Трекер нагрузки»
 
 ## 1. Обзор и деплой
-- **Актуальная версия:** `v0.33-fix50` (кэш Service Worker: `treker-nagruzki-v0.33-fix50`).
-- **Последний релиз (`fix50`):**
-  - Монолитный `js/views.js` (125 КБ) разделён на 4 модуля без изменения логики: `js/views-core.js`, `js/views-cabinet.js`, `js/views-workouts.js`, `js/views-load.js`; обновлены подключения в `index.html` и `STATIC_ASSETS` в `sw.js`.
-  - Добавлен zero-dependency тест-скрипт `tests/metrics.test.js` (запуск: `node tests/metrics.test.js`) для проверки формул `sRPE`, `Banister HR TRIMP`, зон ЧСС, `RMSSD`, `ACWR`/`TSB` и готовности.
+- **Актуальная версия:** `v0.33-fix51` (кэш Service Worker: `treker-nagruzki-v0.33-fix51`).
+- **Последний релиз (`fix51`):**
+  - Добавлен GitHub Actions workflow `.github/workflows/tests.yml`: автоматический запуск `node tests/metrics.test.js` на Node.js 20 при каждом `push` и `pull_request` в ветку `main`.
 - **Название:** «Трекер нагрузки — контроль тренировок и восстановления» (закрыт от индексации: `robots.txt` + `noindex, nofollow`).
 - **Продакшн-домен:** `https://trload.vercel.app` (Vercel, репозиторий `dimanakone/training-load-tracker`).
 - **Стек:** модульный zero-build PWA (HTML + Tailwind CDN + Chart.js + Lucide + 12 JS-модулей + Service Worker) + серверные функции Vercel (`/api/*`) + Supabase (Auth + PostgreSQL JSONB + RLS).
@@ -14,7 +13,7 @@
   - `public.coach_links` — связи «спортсмен → тренер» с доступом тренера только на чтение (`SELECT`) данных подключённых учеников.
   - `public.user_integrations` — токены / API-ключи внешних сервисов (управляются серверными функциями Vercel через `SUPABASE_SERVICE_ROLE_KEY`).
 
-## 2. Структура файлов (22 файла)
+## 2. Структура файлов (23 файла)
 - `index.html` — разметка всех вкладок (`home`, `workouts`, `recovery`, `load`, `coach`, `profile`) и модальных окон.
 - `css/styles.css` — тёмная тема, печатный лист отчёта, мобильная адаптация (`touch-action`, `overflow-x: clip`, `#inline-rpe-popover`, увеличенный правый отступ у `select`).
 - `js/store.js` — `DataStore` (локальный кэш с уведомлением при ошибке записи в `localStorage` + отложенная синхронизация в Supabase), `SyncAdapter` (`mergeWorkouts` без затирания ручных RPE), `recordDeletedIcuWorkout` (фиксация удалённых ID из Intervals.icu в `profile.deletedIcuIds`).
@@ -28,7 +27,7 @@
 - `js/rpe-modal.js` — модальное окно редактирования и оценки тренировки (`#modal-rpe`), предупреждение при частичной оценке отсечек или расхождении длительности.
 - `js/app.js` — инициализация, события UI, формы, импорт/экспорт JSON, сброс `trimp_icu_last_sync_v1` и установка `workoutsClearedAt` при очистке журнала, автоотключение Intervals.icu при «Начать с чистого листа».
 - `api/intervals-auth.js`, `api/intervals-sync.js` — серверные функции Vercel для Intervals.icu: безопасная проверка `state` в `verifyState()`, валидация `JSON.parse` / `apiKey` / `oldest` (400) и безопасные ответы `500`, загрузка тренировок напрямую из оригинального `.fit`-файла (приоритет `recording_time` / `sess[8]` / `lap[8]` без пауз, ручные отсечки по `lap_trigger`, `hrAvg`/`hrMax`, зоны Z1–Z5 по границам пользователя, `icu_rpe` / поле 193) + утренние wellness-данные.
-- `tests/metrics.test.js` — автономные unit-тесты формул нагрузки и восстановления (`node tests/metrics.test.js`).
+- `tests/metrics.test.js`, `.github/workflows/tests.yml` — автономные unit-тесты формул нагрузки и восстановления (`node tests/metrics.test.js`) и их автозапуск в GitHub Actions при каждом `push` в `main`.
 - `manifest.json`, `sw.js`, `robots.txt`, `README.md`, `PROJECT_CONTEXT.md`.
 
 ## 3. Ключевые правила продукта
@@ -40,7 +39,7 @@
 
 ## 4. Процесс работы и деплоя
 - **Всегда полный архив:** при каждой доработке ассистент собирает и передаёт **полный `.zip`-архив всего проекта целиком** (все файлы репозитория с правильной структурой `api/`, `css/`, `js/`, `tests/`), а не частичные патчи.
-- **Версионирование:** ассистент ведёт сквозную нумерацию сборок (`v0.33-fix50`, `fix51` и т. д.), обновляет `CACHE_NAME` в `sw.js` и фиксирует в `PROJECT_CONTEXT.md` (внутри архива) только актуальную версию и последний релиз, удаляя старые записи. Отдельным файлом в чат `PROJECT_CONTEXT.md` при сборке не прикладывается (только по запросу).
+- **Версионирование:** ассистент ведёт сквозную нумерацию сборок (`v0.33-fix51`, `fix52` и т. д.), обновляет `CACHE_NAME` в `sw.js` и фиксирует в `PROJECT_CONTEXT.md` (внутри архива) только актуальную версию и последний релиз, удаляя старые записи. Отдельным файлом в чат `PROJECT_CONTEXT.md` при сборке не прикладывается (только по запросу).
 - **Работа с телефона (Termux):** ассистент выдаёт полный `.zip`-архив + готовую команду для консоли Termux (`cd ~/training-load-tracker && git pull origin main && unzip -o /storage/emulated/0/Download/<имя_архива>.zip -d . && git add -A && git commit -m "..." && git push origin main`).
 - **Работа с компьютера (GitHub Desktop):** ассистент выдаёт полный `.zip`-архив + короткий заголовок коммита (1 строка).
 - **Смена устройства (ПК ↔ телефон):** если пользователь переходит с одного устройства на другое, ассистент обязательно напоминает сначала подтянуть свежие коммиты из ветки `main` (`Fetch origin → Pull origin` в GitHub Desktop или `git pull origin main` в Termux) до распаковки архива.
