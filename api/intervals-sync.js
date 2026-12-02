@@ -182,8 +182,8 @@ function extractFitSegmentsFromBuffer(rawBuf, actId, zoneThresholds = [94, 113, 
     return counts.map(c => Math.round((c / allHrs.length) * durMinVal * 10) / 10);
   };
 
-  const sessTimerSec = Math.round((sess[7] || 0) / 1000);
-  const sessElapsedSec = Math.round((sess[8] || 0) / 1000);
+  const sessTimerSec = Math.round((sess[8] || 0) / 1000);
+  const sessElapsedSec = Math.round((sess[7] || 0) / 1000);
   const sessDurationSec = sessTimerSec > 0 ? sessTimerSec : sessElapsedSec;
   const sessDistKm = Math.round(((sess[9] || 0) / 100000) * 100) / 100;
 
@@ -390,7 +390,7 @@ module.exports = async (req, res) => {
         const idxGlobal = start + offset;
         const dtLocal = String(a.start_date_local || '').slice(0, 10);
         const timeLocal = String(a.start_date_local || '').slice(11, 16);
-        const durSec = Math.round(Number(a.moving_time || a.elapsed_time || 0));
+        const durSec = Math.round(Number(a.recording_time || a.moving_time || a.elapsed_time || 0));
         const durMin = Math.max(1, Math.round(durSec / 60));
         const distKm = a.distance ? Math.round((Number(a.distance) / 1000) * 100) / 100 : 0;
 
