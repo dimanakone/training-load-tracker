@@ -66,6 +66,15 @@ function formatAgeLabel(age) {
   return `${age} ${word}`;
 }
 
+function formatPluralRu(n, one, few, many) {
+  const num = Math.abs(Math.round(Number(n) || 0));
+  const m10 = num % 10;
+  const m100 = num % 100;
+  if (m10 === 1 && m100 !== 11) return `${num} ${one}`;
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return `${num} ${few}`;
+  return `${num} ${many}`;
+}
+
 function formatDateDMY(iso) {
   if (!iso || typeof iso !== 'string') return '';
   const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);

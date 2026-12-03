@@ -161,12 +161,7 @@ function renderWorkoutsJournal() {
       tbody.appendChild(segTr);
     }
     if (mobCards) {
-      const pluralSegs = (n) => {
-        const m10 = n % 10, m100 = n % 100;
-        if (m10 === 1 && m100 !== 11) return `${n} отсечка`;
-        if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return `${n} отсечки`;
-        return `${n} отсечек`;
-      };
+
       const mobStatusHtml = (isPend && hasSegs && ratedSegs > 0)
         ? `<span class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold rounded-full bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">Отсечки: ${ratedSegs}/${w.segments.length}</span>`
         : '';
@@ -213,7 +208,7 @@ function renderWorkoutsJournal() {
         <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           <div>
             ${hasSegs ? `<button type="button" data-toggle-seg="${escapeHtml(w.id)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">
-              <span>${pluralSegs(w.segments.length)}</span>
+              <span>${formatPluralRu(w.segments.length, 'отсечка', 'отсечки', 'отсечек')}</span>
               <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i>
             </button>` : ''}
           </div>
@@ -360,11 +355,12 @@ function renderWorkoutsJournal() {
   tbody.querySelectorAll('[data-action="rate"]').forEach(btn => {
     btn.addEventListener('click', () => openRpeModal(btn.getAttribute('data-id')));
   });
-  if (mobCards) {
-    mobCards.querySelectorAll('[data-action="rate"]').forEach(btn => {
+  const bindWorkoutActions = (root) => {
+    if (!root) return;
+    root.querySelectorAll('[data-action="rate"]').forEach(btn => {
       btn.addEventListener('click', () => openRpeModal(btn.getAttribute('data-id')));
     });
-    mobCards.querySelectorAll('[data-action="delete"]').forEach(btn => {
+    root.querySelectorAll('[data-action="delete"]').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-id');
         const wObj = workouts.find(w => w.id === id);
@@ -383,25 +379,7 @@ function renderWorkoutsJournal() {
         );
       });
     });
-  }
-  tbody.querySelectorAll('[data-action="delete"]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-id');
-      const wObj = workouts.find(w => w.id === id);
-      const label = wObj ? `${wObj.sport} (${formatDateDMY(wObj.date)} · ${extractStartTime(wObj)})` : 'тренировку';
-      openConfirmModal(
-        'Удалить тренировку?',
-        `Вы действительно хотите удалить тренировку «${label}»? Это действие нельзя отменить.`,
-        'Да, удалить',
-        () => {
-          if (typeof recordDeletedIcuWorkout === 'function') recordDeletedIcuWorkout(wObj);
-          workouts = workouts.filter(w => w.id !== id);
-          saveState();
-          renderAll();
-          showToast('Тренировка удалена');
-        }
-      );
-    });
-  });
+  };
+  bindWorkoutActions(mobCards);
 }
 

@@ -481,9 +481,6 @@ function renderHome(precomputedMetrics) {
       rpeBadge.className = 'ml-0.5 -mt-1.5 self-start inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] leading-none font-bold rounded-full bg-rose-600 text-white whitespace-nowrap shrink-0';
       if (rpeSub) rpeSub.textContent = 'Проставьте субъективную тяжесть тренировки в баллах RPE от 1 до 10 после занятия для точного расчёта вашей тренировочной нагрузки.';
       const homeRest = pending.length - 1;
-      const homeRestWord = (homeRest % 10 === 1 && homeRest % 100 !== 11)
-        ? 'тренировка'
-        : ([2, 3, 4].includes(homeRest % 10) && ![12, 13, 14].includes(homeRest % 100) ? 'тренировки' : 'тренировок');
       rpeList.innerHTML = pending.slice(0, 1).map(w => `
         <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-rose-200">
           <div class="min-w-0">
@@ -492,7 +489,7 @@ function renderHome(precomputedMetrics) {
           </div>
           <button type="button" data-home-rate="${escapeHtml(w.id)}" class="px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg whitespace-nowrap shrink-0">Оценить</button>
         </div>
-      `).join('') + (homeRest > 0 ? `<div class="text-[11px] text-rose-700 font-medium px-1">И ещё ${homeRest} ${homeRestWord} в разделе «Тренировки»</div>` : '');
+      `).join('') + (homeRest > 0 ? `<div class="text-[11px] text-rose-700 font-medium px-1">И ещё ${formatPluralRu(homeRest, 'тренировка', 'тренировки', 'тренировок')} в разделе «Тренировки»</div>` : '');
       rpeList.querySelectorAll('[data-home-rate]').forEach(btn => {
         btn.addEventListener('click', () => openRpeModal(btn.getAttribute('data-home-rate')));
       });
@@ -607,12 +604,9 @@ function renderPendingRpe() {
 
   if (pending.length > 1) {
     const rest = pending.length - 1;
-    const word = (rest % 10 === 1 && rest % 100 !== 11)
-      ? 'тренировка'
-      : ([2, 3, 4].includes(rest % 10) && ![12, 13, 14].includes(rest % 100) ? 'тренировки' : 'тренировок');
     const more = document.createElement('div');
     more.className = 'text-[11px] text-slate-500 px-0.5';
-    more.textContent = `Ещё ${rest} ${word} без оценки — появятся здесь по очереди или ниже в журнале`;
+    more.textContent = `Ещё ${formatPluralRu(rest, 'тренировка', 'тренировки', 'тренировок')} без оценки — появятся здесь по очереди или ниже в журнале`;
     container.appendChild(more);
   }
 

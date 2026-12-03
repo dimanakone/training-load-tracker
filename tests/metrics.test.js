@@ -46,6 +46,10 @@ function loadAppContext() {
       zoneThresholds: [94, 113, 132, 150, 169]
     },
     workouts: [],
+    hrvLogs: [],
+    hooperLogs: [],
+    morningRhrMap: {},
+    skippedHrvDates: [],
     loadSportFilter: 'all',
     getLevelThresholds: () => ({ acwrOptMax: 1.30, acwrHigh: 1.50, tsbFatigue: -25, hrvMod: -5, hrvHigh: -12 })
   };
@@ -192,6 +196,60 @@ test('calcReadinessScore: подводка (5 дн. отдыха с высоко
     ctl: 30, daysSinceLastWorkout: 10, hooperMode: 'full', noMorningData: false
   });
   assert.ok(pause10 <= 84, `Expected 10-day pause capped below Peak (<= 84), got ${pause10}`);
+});
+
+
+test('computeReadinessState: протухший Индекс Хупера (>2 дн.) не учитывается при оценке готовности', () => {
+  ctx.workouts = [{
+    id: 'w_rec_1',
+    date: ctx.isoDaysAgo(1),
+    sport: 'Бег',
+    durationMin: 45,
+    distanceKm: 7.5,
+    hrAvg: 142,
+    rpe: 4,
+    segments: []
+  }];
+  ctx.hrvLogs = [];
+  ctx.hooperLogs = [{
+    id: 'hp_old',
+    date: ctx.isoDaysAgo(5),
+    sleep: 6,
+    fatigue: 6,
+    stress: 5,
+    soreness: 6,
+    total: 23
+  }];
+  const st = ctx.computeReadinessState();
+  assert.strictEqual(st.noMorningData, true);
+  assert.strictEqual(st.badgeText, 'Готов к нагрузке');
+  assert.ok(parseInt(st.scoreText, 10) <= 84);
+});
+
+test('computeReadinessState: свежий Индекс Хупера с высоким утомлением даёт «Высокое утомление» (< 55%)', () => {
+  ctx.workouts = [{
+    id: 'w_rec_2',
+    date: ctx.isoDaysAgo(1),
+    sport: 'Бег',
+    durationMin: 50,
+    distanceKm: 8.5,
+    hrAvg: 155,
+    rpe: 7,
+    segments: []
+  }];
+  ctx.hrvLogs = [];
+  ctx.hooperLogs = [{
+    id: 'hp_today',
+    date: ctx.isoDaysAgo(0),
+    sleep: 5,
+    fatigue: 6,
+    stress: 4,
+    soreness: 5,
+    total: 20
+  }];
+  const st = ctx.computeReadinessState();
+  assert.strictEqual(st.badgeText, 'Высокое утомление');
+  assert.ok(parseInt(st.scoreText, 10) <= 54);
 });
 
 console.log(`\nВсе тесты пройдены (${passed}/${passed}).`);

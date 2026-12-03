@@ -1044,7 +1044,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('btn-demo-athlete')?.addEventListener('click', () => {
     currentUser = { name: 'Атлет (Демо)', email: 'athlete@example.com', role: 'athlete', loggedIn: true };
-    loadDemoData();
+    loadSampleDemoData();
     saveUserAuth();
     updateHeaderAuthUI();
     modalAuth.classList.add('hidden');
@@ -1583,26 +1583,35 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const resetHealthAccordionState = (panelId) => {
-    const p = document.getElementById(panelId);
-    if (panelId === 'hrv-history-panel') {
-      hrvPeriod = '14';
-      hrvVisibleLimit = 14;
-      const sel = document.getElementById('hrv-period-filter');
+    const map = {
+      'hrv-history-panel': {
+        setP: (v) => { hrvPeriod = v; },
+        setL: (v) => { hrvVisibleLimit = v; },
+        selId: 'hrv-period-filter',
+        render: () => renderHrvHistoryTable([...hrvLogs].sort((a, b) => a.date.localeCompare(b.date)))
+      },
+      'hooper-history-panel': {
+        setP: (v) => { hooperPeriod = v; },
+        setL: (v) => { hooperVisibleLimit = v; },
+        selId: 'hooper-period-filter',
+        render: () => renderHooperHistoryTable([...hooperLogs].sort((a, b) => a.date.localeCompare(b.date)))
+      },
+      'weight-history-panel': {
+        setP: (v) => { weightHistoryPeriod = v; },
+        setL: (v) => { weightVisibleLimit = v; },
+        selId: 'weight-period-filter',
+        render: () => renderWeightHistoryTable([...weightLogs].sort((a, b) => a.date.localeCompare(b.date)))
+      }
+    };
+    const cfg = map[panelId];
+    if (cfg) {
+      cfg.setP('14');
+      cfg.setL(14);
+      const sel = document.getElementById(cfg.selId);
       if (sel) sel.value = '14';
-      renderHrvHistoryTable([...hrvLogs].sort((a, b) => a.date.localeCompare(b.date)));
-    } else if (panelId === 'hooper-history-panel') {
-      hooperPeriod = '14';
-      hooperVisibleLimit = 14;
-      const sel = document.getElementById('hooper-period-filter');
-      if (sel) sel.value = '14';
-      renderHooperHistoryTable([...hooperLogs].sort((a, b) => a.date.localeCompare(b.date)));
-    } else if (panelId === 'weight-history-panel') {
-      weightHistoryPeriod = '14';
-      weightVisibleLimit = 14;
-      const sel = document.getElementById('weight-period-filter');
-      if (sel) sel.value = '14';
-      renderWeightHistoryTable([...weightLogs].sort((a, b) => a.date.localeCompare(b.date)));
+      cfg.render();
     }
+    const p = document.getElementById(panelId);
     if (p) {
       p.querySelectorAll('.overflow-y-auto').forEach(el => { el.scrollTop = 0; });
     }
