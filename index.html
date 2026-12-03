@@ -645,8 +645,8 @@
     </section>
 
       <!-- Workouts Table -->
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm">
-      <div class="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 rounded-t-2xl">
+    <section class="lg:bg-white lg:rounded-2xl lg:border lg:border-slate-200 lg:shadow-sm">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm lg:rounded-none lg:border-0 lg:shadow-none p-4 sm:p-5 lg:border-b lg:border-slate-200 flex flex-wrap items-center justify-between gap-3 lg:rounded-t-2xl">
         <div class="flex flex-wrap items-center justify-between sm:justify-start gap-3 w-full sm:w-auto">
           <h2 class="text-base font-semibold text-slate-900 inline-flex items-center gap-1.5">Журнал тренировок <button type="button" data-tip="Все ваши тренировки с поиском и фильтрами по виду спорта и датам. Нажмите на бейдж отсечек, чтобы раскрыть отрезки, быстро выставите RPE прямо в таблице или откройте «Редактировать» для полной настройки." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold cursor-help focus:outline-none">?</button></h2>
           <button id="btn-workouts-add" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition whitespace-nowrap">
@@ -692,11 +692,11 @@
         </div>
       </div>
 
-      <!-- Mobile Workout Cards (<md) -->
-      <div id="workouts-mobile-cards" class="md:hidden p-3 space-y-2.5 bg-slate-50/60"></div>
+      <!-- Mobile Workout Cards (<lg) -->
+      <div id="workouts-mobile-cards" class="lg:hidden mt-3 space-y-2.5"></div>
 
-      <!-- Desktop Table (md+) -->
-      <div class="hidden md:block overflow-x-auto">
+      <!-- Desktop Table (lg+) -->
+      <div class="hidden lg:block overflow-x-auto">
         <table class="w-full table-fixed text-left border-collapse text-sm">
           <thead>
             <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
@@ -715,7 +715,7 @@
           <tbody id="workouts-tbody" class="divide-y divide-slate-100"></tbody>
         </table>
       </div>
-      <div id="workouts-more-wrap" class="hidden px-4 sm:px-5 py-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+      <div id="workouts-more-wrap" class="hidden mt-3 lg:mt-0 px-1 lg:px-5 py-2 lg:py-3 lg:border-t lg:border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
         <span id="workouts-shown-count" class="text-xs text-slate-400 text-center sm:text-left"></span>
         <div class="flex items-center justify-center">
           <button id="btn-workouts-more" type="button" class="px-4 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition">Показать ещё</button>
@@ -754,11 +754,10 @@
           <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
             <i data-lucide="heart-pulse" class="w-5 h-5"></i>
           </div>
-          <div class="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          <div class="min-w-0 flex-1">
             <h2 class="text-[15px] sm:text-base font-semibold text-slate-900 leading-snug">
-              <span id="hrv-section-title">Вариабельность сердечного ритма (HRV)</span><button id="hrv-section-tip" type="button" data-tip="Утренний HRV сопоставляется с ACWR и Индексом Хупера для точной оценки утомления. Если у вас нет датчика, режим «Без HRV» можно включить в Личном кабинете." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold cursor-help focus:outline-none align-middle ml-1.5 -mt-0.5">?</button>
+              <span id="hrv-section-title">Вариабельность сердечного ритма (HRV)</span><button id="hrv-section-tip" type="button" data-tip="Утренний HRV сопоставляется с ACWR и Индексом Хупера для точной оценки утомления. Если у вас нет датчика, режим «Без HRV» можно включить в Личном кабинете." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold cursor-help focus:outline-none align-middle ml-1.5 -mt-0.5">?</button><span id="hrv-ans-badge" class="hidden tip-trigger cursor-help inline-flex items-center align-middle ml-1.5 -mt-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap" data-tip="">—</span>
             </h2>
-            <span id="hrv-ans-badge" class="hidden tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600" data-tip="">—</span>
           </div>
         </div>
         <button id="btn-add-hrv" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition shrink-0 whitespace-nowrap">
@@ -851,11 +850,10 @@
           <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
             <i data-lucide="clipboard-check" class="w-5 h-5"></i>
           </div>
-          <div class="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          <div class="min-w-0 flex-1">
             <h2 class="text-[15px] sm:text-base font-semibold text-slate-900 leading-snug">
-              Индекс Хупера<button type="button" data-tip="Оценка сна, усталости, стресса и мышечной боли по шкале 1–7. Сумма от 4 до 28: чем ниже балл, тем лучше восстановление." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold cursor-help focus:outline-none align-middle ml-1.5 -mt-0.5">?</button>
+              Индекс Хупера<button type="button" data-tip="Оценка сна, усталости, стресса и мышечной боли по шкале 1–7. Сумма от 4 до 28: чем ниже балл, тем лучше восстановление." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold cursor-help focus:outline-none align-middle ml-1.5 -mt-0.5">?</button><span id="hooper-status-badge" class="tip-trigger cursor-help inline-flex items-center align-middle ml-1.5 -mt-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">—</span>
             </h2>
-            <span id="hooper-status-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">—</span>
           </div>
         </div>
         <button id="btn-add-hooper" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition shrink-0 whitespace-nowrap">
@@ -956,12 +954,10 @@
           <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
             <i data-lucide="scale" class="w-5 h-5"></i>
           </div>
-          <div class="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          <div class="min-w-0 flex-1">
             <h2 class="text-[15px] sm:text-base font-semibold text-slate-900 leading-snug">
-              Вес и состав тела<button type="button" data-tip="Отслеживание утреннего веса, процента жира и сухой массы тела. Статус рассчитывается по изменению 7-дневного среднего веса (% от массы тела в неделю) и уточняется по динамике % жира." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200/90 text-slate-600 text-[10px] font-bold cursor-help focus:outline-none align-middle ml-1.5 -mt-0.5">?</button>
+              Вес и состав тела<button type="button" data-tip="Отслеживание утреннего веса, процента жира и сухой массы тела. Статус рассчитывается по изменению 7-дневного среднего веса (% от массы тела в неделю) и уточняется по динамике % жира." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200/90 text-slate-600 text-[10px] font-bold cursor-help focus:outline-none align-middle ml-1.5 -mt-0.5">?</button><span id="weight-status-badge" class="tip-trigger cursor-help inline-flex items-center align-middle ml-1.5 -mt-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">—</span><span id="weight-fat-status-badge" class="hidden tip-trigger cursor-help inline-flex items-center align-middle ml-1 -mt-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap"></span>
             </h2>
-            <span id="weight-status-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">—</span>
-            <span id="weight-fat-status-badge" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap"></span>
           </div>
         </div>
         <button id="btn-add-weight" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition shrink-0 whitespace-nowrap">

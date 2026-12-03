@@ -687,10 +687,10 @@ function renderHrvPanel(precomputedMetrics) {
 
 
 
-  // Autonomic Nervous System (Sympathetic vs Parasympathetic) status badge next to HRV title
+  // Autonomic Nervous System (Sympathetic vs Parasympathetic) status badge inline right after '?'
   const ansBadge = document.getElementById('hrv-ans-badge');
   if (ansBadge) {
-    const ansBaseCls = 'tip-trigger cursor-help inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-full leading-tight';
+    const ansBaseCls = 'tip-trigger cursor-help inline-flex items-center align-middle ml-1.5 -mt-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap leading-tight';
     if (profile.hrvPaused) {
       ansBadge.classList.add('hidden');
     } else if (!latest || !baseline) {
@@ -698,8 +698,8 @@ function renderHrvPanel(precomputedMetrics) {
       ansBadge.setAttribute('data-tip', 'Внесите утренний замер HRV, чтобы отслеживать восстановление и вегетативный баланс.');
       ansBadge.className = `${ansBaseCls} bg-slate-100 text-slate-600`;
     } else if (isHrvCalibrating) {
-      ansBadge.textContent = 'Калибровка базы';
-      ansBadge.setAttribute('data-tip', 'Нужно минимум 3 утренних замера HRV, чтобы определить ваш индивидуальный вегетативный баланс.');
+      ansBadge.textContent = 'Калибровка';
+      ansBadge.setAttribute('data-tip', 'Калибровка базы: нужно минимум 3 утренних замера HRV за 21 день, чтобы определить ваш индивидуальный вегетативный баланс.');
       ansBadge.className = `${ansBaseCls} bg-sky-100 text-sky-800`;
     } else {
       const rhrSeriesAns = getCombinedRhrSeries();
@@ -709,20 +709,20 @@ function renderHrvPanel(precomputedMetrics) {
       const rhrDiffAns = (lastRhrObj && rhrBaseAns !== null) ? (lastRhrObj.hrRest - rhrBaseAns) : 0;
 
       if (deltaPct <= -10 || (deltaPct <= -5 && rhrDiffAns >= 4)) {
-        ansBadge.textContent = 'Симпатический сдвиг';
-        ansBadge.setAttribute('data-tip', 'Преобладает симпатическая нервная система (стресс, напряжение или недовосстановление). HRV ниже вашей нормы — лучше снизить интенсивность.');
+        ansBadge.textContent = 'Симпатика';
+        ansBadge.setAttribute('data-tip', 'Симпатический сдвиг (стресс, напряжение или недовосстановление). HRV ниже вашей нормы — лучше снизить интенсивность.');
         ansBadge.className = `${ansBaseCls} ${deltaPct <= -12 ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}`;
       } else if (deltaPct >= 15 && (isHighHooper || isModHooper || (tsb !== null && tsb < -15))) {
-        ansBadge.textContent = 'Парасимпатическая перегрузка';
-        ansBadge.setAttribute('data-tip', 'HRV аномально выше нормы на фоне усталости (Хупер или накопленный минус по форме) — организм включает защитное торможение для восстановления.');
+        ansBadge.textContent = 'Перегрузка';
+        ansBadge.setAttribute('data-tip', 'Парасимпатическая перегрузка: HRV аномально выше нормы на фоне усталости (Хупер или накопленный минус по форме) — организм включает защитное торможение для восстановления.');
         ansBadge.className = `${ansBaseCls} bg-amber-100 text-amber-800`;
       } else if (deltaPct >= 7) {
-        ansBadge.textContent = 'Парасимпатика · свежесть';
-        ansBadge.setAttribute('data-tip', 'Преобладает парасимпатический тонус при хорошем самочувствии — нервная система отлично восстановлена и готова к работе.');
+        ansBadge.textContent = 'Свежесть';
+        ansBadge.setAttribute('data-tip', 'Парасимпатика (свежесть): преобладает парасимпатический тонус при хорошем самочувствии — нервная система отлично восстановлена и готова к работе.');
         ansBadge.className = `${ansBaseCls} bg-emerald-100 text-emerald-800`;
       } else {
-        ansBadge.textContent = 'Вегетативный баланс';
-        ansBadge.setAttribute('data-tip', 'HRV в пределах вашего индивидуального коридора нормы — симпатическая и парасимпатическая системы в равновесии.');
+        ansBadge.textContent = 'Баланс';
+        ansBadge.setAttribute('data-tip', 'Вегетативный баланс: HRV в пределах вашего индивидуального коридора нормы — симпатическая и парасимпатическая системы в равновесии.');
         ansBadge.className = `${ansBaseCls} bg-emerald-50 text-emerald-700 border border-emerald-200`;
       }
     }
@@ -926,13 +926,15 @@ function computeWeightTrendStatus(sortedAsc) {
   const c7 = isoDaysAgo(6);
   const c14 = isoDaysAgo(13);
   const withW = sortedAsc.filter(x => x.weight !== null && x.weight !== undefined && !isNaN(x.weight));
+  const recentW = withW.filter(x => x.date >= c14);
 
   let weightStatus = withW.length === 0
     ? { label: 'Нет данных', cls: 'bg-slate-100 text-slate-600', tip: 'Внесите утренний вес, чтобы отслеживать динамику и состав тела.' }
-    : { label: 'Мало данных', cls: 'bg-slate-100 text-slate-600', tip: 'Нужно минимум 2 замера веса за последние 14 дней, чтобы определить тренд.' };
-  if (withW.length >= 2) {
-    const last7 = withW.filter(x => x.date >= c7);
-    const prev7 = withW.filter(x => x.date >= c14 && x.date < c7);
+    : { label: 'Нужен 2-й замер', cls: 'bg-slate-100 text-slate-600', tip: 'Для расчёта тренда нужно минимум 2 замера веса за последние 14 дней — добавьте ещё один замер.' };
+
+  if (recentW.length >= 2) {
+    const last7 = recentW.filter(x => x.date >= c7);
+    const prev7 = recentW.filter(x => x.date < c7);
     let kgPerWeek = 0;
     let baseW = 0;
     if (last7.length > 0 && prev7.length > 0) {
@@ -941,10 +943,8 @@ function computeWeightTrendStatus(sortedAsc) {
       kgPerWeek = avgCurr - avgPrev;
       baseW = avgPrev;
     } else {
-      const recent = withW.filter(x => x.date >= c14);
-      const pool = recent.length >= 2 ? recent : withW.slice(-2);
-      const first = pool[0];
-      const last = pool[pool.length - 1];
+      const first = recentW[0];
+      const last = recentW[recentW.length - 1];
       const daysDiff = Math.max(1, (new Date(last.date) - new Date(first.date)) / 86400000);
       kgPerWeek = ((last.weight - first.weight) / daysDiff) * 7;
       baseW = first.weight;
@@ -955,15 +955,15 @@ function computeWeightTrendStatus(sortedAsc) {
     const wDetail = `Вес: ${signKg}${kgPerWeek.toFixed(2)} кг/нед. (${signPct}${pctPerWeek.toFixed(1)}%)`;
 
     if (pctPerWeek <= -1.0) {
-      weightStatus = { label: 'Резкое снижение веса', cls: 'bg-rose-100 text-rose-800', tip: wDetail + ' — высокий темп, следите за питанием и восстановлением' };
+      weightStatus = { label: 'Резко вниз', cls: 'bg-rose-100 text-rose-800', tip: wDetail + ' — резкое снижение веса, следите за питанием и восстановлением' };
     } else if (pctPerWeek <= -0.5) {
-      weightStatus = { label: 'Плавное снижение веса', cls: 'bg-sky-100 text-sky-800', tip: wDetail + ' — комфортный темп снижения веса' };
+      weightStatus = { label: 'Плавно вниз', cls: 'bg-sky-100 text-sky-800', tip: wDetail + ' — комфортный темп снижения веса' };
     } else if (pctPerWeek >= 1.0) {
-      weightStatus = { label: 'Резкий набор веса', cls: 'bg-amber-100 text-amber-800', tip: wDetail + ' — возможна задержка воды после нагрузок или профицит' };
+      weightStatus = { label: 'Резко вверх', cls: 'bg-amber-100 text-amber-800', tip: wDetail + ' — резкий набор веса (возможна задержка воды после нагрузок или профицит)' };
     } else if (pctPerWeek >= 0.5) {
-      weightStatus = { label: 'Плавный набор веса', cls: 'bg-sky-100 text-sky-800', tip: wDetail + ' — умеренный прирост массы' };
+      weightStatus = { label: 'Плавно вверх', cls: 'bg-sky-100 text-sky-800', tip: wDetail + ' — умеренный прирост массы' };
     } else {
-      weightStatus = { label: 'Вес стабилен', cls: 'bg-emerald-100 text-emerald-800', tip: wDetail + ' — в пределах нормы (±0.5%/нед.)' };
+      weightStatus = { label: 'Стабилен', cls: 'bg-emerald-100 text-emerald-800', tip: wDetail + ' — вес стабилен (в пределах ±0.5%/нед.)' };
     }
   }
 
@@ -975,11 +975,11 @@ function computeWeightTrendStatus(sortedAsc) {
     const signBf = bfDelta >= 0 ? '+' : '';
     const fDetail = `% жира за 14 дн.: ${signBf}${bfDelta.toFixed(1)}%`;
     if (bfDelta <= -0.3) {
-      fatStatus = { label: 'Жир снижается', cls: 'bg-emerald-100 text-emerald-800', tip: fDetail };
+      fatStatus = { label: 'Жир ↓', cls: 'bg-emerald-100 text-emerald-800', tip: fDetail + ' — процент жира снижается' };
     } else if (bfDelta >= 0.4) {
-      fatStatus = { label: 'Жир растёт', cls: 'bg-amber-100 text-amber-800', tip: fDetail };
+      fatStatus = { label: 'Жир ↑', cls: 'bg-amber-100 text-amber-800', tip: fDetail + ' — процент жира растёт' };
     } else {
-      fatStatus = { label: 'Жир стабилен', cls: 'bg-slate-100 text-slate-700', tip: fDetail };
+      fatStatus = { label: 'Жир =', cls: 'bg-slate-100 text-slate-700', tip: fDetail + ' — процент жира стабилен' };
     }
   }
 
@@ -994,7 +994,7 @@ function updateWeightStatusBadges(sortedAsc) {
     el.textContent = st.weight.label;
     el.removeAttribute('title');
     el.setAttribute('data-tip', st.weight.tip);
-    el.className = `tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${st.weight.cls}`;
+    el.className = `tip-trigger cursor-help inline-flex items-center align-middle ml-1.5 -mt-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap leading-tight ${st.weight.cls}`;
   });
   ['weight-fat-status-badge', 'weight-load-fat-badge'].forEach(id => {
     const el = document.getElementById(id);
@@ -1003,7 +1003,7 @@ function updateWeightStatusBadges(sortedAsc) {
       el.textContent = st.fat.label;
       el.removeAttribute('title');
       el.setAttribute('data-tip', st.fat.tip);
-      el.className = `tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${st.fat.cls}`;
+      el.className = `tip-trigger cursor-help inline-flex items-center align-middle ml-1 -mt-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap leading-tight ${st.fat.cls}`;
     } else {
       el.classList.add('hidden');
     }
@@ -1418,7 +1418,7 @@ function renderHooperPanel() {
     document.getElementById('hooper-val-soreness').textContent = '—';
     badgeEl.textContent = 'Нет данных';
     badgeEl.setAttribute('data-tip', 'Внесите утреннюю оценку сна, усталости, стресса и мышц (от 4 до 28), чтобы видеть статус самочувствия.');
-    badgeEl.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600';
+    badgeEl.className = 'tip-trigger cursor-help inline-flex items-center align-middle ml-1.5 -mt-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap leading-tight bg-slate-100 text-slate-600';
     if (chartHooper) { chartHooper.destroy(); chartHooper = null; }
     return;
   }
@@ -1438,15 +1438,15 @@ function renderHooperPanel() {
   if (latest.total <= 12 && delta < 3) {
     badgeEl.textContent = 'Отличное';
     badgeEl.setAttribute('data-tip', 'Низкий Индекс Хупера (≤ 12) без скачка от 7-дневной базы — отличное самочувствие и восстановление.');
-    badgeEl.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+    badgeEl.className = 'tip-trigger cursor-help inline-flex items-center align-middle ml-1.5 -mt-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap leading-tight bg-emerald-100 text-emerald-800';
   } else if (latest.total <= 17 && delta < 5) {
     badgeEl.textContent = 'Умеренное';
     badgeEl.setAttribute('data-tip', 'Умеренный уровень усталости или лёгкий рост балла относительно 7-дневной базы — тренируйтесь по самочувствию.');
-    badgeEl.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+    badgeEl.className = 'tip-trigger cursor-help inline-flex items-center align-middle ml-1.5 -mt-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap leading-tight bg-amber-100 text-amber-800';
   } else {
     badgeEl.textContent = 'Высокое утомление';
     badgeEl.setAttribute('data-tip', 'Высокий Индекс Хупера (≥ 18) или резкий скачок от базы — выраженное утомление, лучше выбрать лёгкую тренировку или отдых.');
-    badgeEl.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800';
+    badgeEl.className = 'tip-trigger cursor-help inline-flex items-center align-middle ml-1.5 -mt-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap leading-tight bg-rose-100 text-rose-800';
   }
 
   const last14 = sorted.slice(-14);
