@@ -693,7 +693,7 @@
       </div>
 
       <!-- Mobile Workout Cards (<md) -->
-      <div id="workouts-mobile-cards" class="md:hidden divide-y divide-slate-100"></div>
+      <div id="workouts-mobile-cards" class="md:hidden p-3 space-y-2.5 bg-slate-50/60"></div>
 
       <!-- Desktop Table (md+) -->
       <div class="hidden md:block overflow-x-auto">
@@ -758,7 +758,7 @@
             <h2 class="text-[15px] sm:text-base font-semibold text-slate-900 leading-snug">
               <span id="hrv-section-title">Вариабельность сердечного ритма (HRV)</span><button id="hrv-section-tip" type="button" data-tip="Утренний HRV сопоставляется с ACWR и Индексом Хупера для точной оценки утомления. Если у вас нет датчика, режим «Без HRV» можно включить в Личном кабинете." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold cursor-help focus:outline-none align-middle ml-1.5 -mt-0.5">?</button>
             </h2>
-            <span id="hrv-ans-badge" class="hidden tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap" data-tip="">—</span>
+            <span id="hrv-ans-badge" class="hidden tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600" data-tip="">—</span>
           </div>
         </div>
         <button id="btn-add-hrv" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition shrink-0 whitespace-nowrap">
@@ -1759,21 +1759,21 @@
         </div>
 
         <div class="border-t border-slate-100 pt-3 space-y-2.5">
-          <div class="text-xs font-semibold text-slate-800">Опросник Хупера (1 — отлично / нет, 7 — очень плохо / максимум)</div>
+          <div class="text-xs font-semibold text-slate-800">Опросник Хупера (шкала 1–7)</div>
           <div>
-            <div class="flex justify-between text-xs text-slate-700 mb-0.5"><span>Качество сна</span><span id="ci-lbl-sleep" class="font-bold text-amber-700">2</span></div>
+            <div class="flex items-center justify-between gap-2 text-xs text-slate-700 mb-0.5"><span class="font-medium shrink-0">Качество сна</span><span id="ci-lbl-sleep" class="font-semibold text-amber-700 text-right">2 · Хороший</span></div>
             <input id="ci-sleep" type="range" min="1" max="7" value="2" class="w-full accent-amber-600" />
           </div>
           <div>
-            <div class="flex justify-between text-xs text-slate-700 mb-0.5"><span>Усталость</span><span id="ci-lbl-fatigue" class="font-bold text-amber-700">3</span></div>
+            <div class="flex items-center justify-between gap-2 text-xs text-slate-700 mb-0.5"><span class="font-medium shrink-0">Усталость</span><span id="ci-lbl-fatigue" class="font-semibold text-amber-700 text-right">3 · Лёгкая усталость</span></div>
             <input id="ci-fatigue" type="range" min="1" max="7" value="3" class="w-full accent-amber-600" />
           </div>
           <div>
-            <div class="flex justify-between text-xs text-slate-700 mb-0.5"><span>Стресс</span><span id="ci-lbl-stress" class="font-bold text-amber-700">2</span></div>
+            <div class="flex items-center justify-between gap-2 text-xs text-slate-700 mb-0.5"><span class="font-medium shrink-0">Стресс</span><span id="ci-lbl-stress" class="font-semibold text-amber-700 text-right">2 · Спокойно</span></div>
             <input id="ci-stress" type="range" min="1" max="7" value="2" class="w-full accent-amber-600" />
           </div>
           <div>
-            <div class="flex justify-between text-xs text-slate-700 mb-0.5"><span>Мышечная боль (DOMS)</span><span id="ci-lbl-soreness" class="font-bold text-amber-700">3</span></div>
+            <div class="flex items-center justify-between gap-2 text-xs text-slate-700 mb-0.5"><span class="font-medium shrink-0">Мышечная боль</span><span id="ci-lbl-soreness" class="font-semibold text-amber-700 text-right">3 · Лёгкая забитость</span></div>
             <input id="ci-soreness" type="range" min="1" max="7" value="3" class="w-full accent-amber-600" />
           </div>
         </div>
@@ -1828,7 +1828,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h3 class="text-lg font-bold text-slate-900">Индекс Хупера (1–7)</h3>
-          <p class="text-xs text-slate-500">1 — отлично / нет утомления, 7 — очень плохо / максимум</p>
+          <p class="text-xs text-slate-500">Двигайте ползунок — справа отображается расшифровка балла</p>
         </div>
         <button id="btn-close-hooper" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -1841,30 +1841,30 @@
         </div>
         <div class="space-y-2.5">
           <div>
-            <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
-              <span>Качество сна (1 — отлично, 7 — очень плохо)</span>
-              <span id="hp-lbl-sleep" class="font-bold text-amber-700">2</span>
+            <div class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 mb-1">
+              <span class="shrink-0">Качество сна</span>
+              <span id="hp-lbl-sleep" class="font-semibold text-amber-700 text-right">2 · Хороший</span>
             </div>
             <input id="hp-sleep" type="range" min="1" max="7" value="2" class="w-full accent-amber-600" />
           </div>
           <div>
-            <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
-              <span>Усталость (1 — свежий, 7 — крайняя усталость)</span>
-              <span id="hp-lbl-fatigue" class="font-bold text-amber-700">3</span>
+            <div class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 mb-1">
+              <span class="shrink-0">Усталость</span>
+              <span id="hp-lbl-fatigue" class="font-semibold text-amber-700 text-right">3 · Лёгкая усталость</span>
             </div>
             <input id="hp-fatigue" type="range" min="1" max="7" value="3" class="w-full accent-amber-600" />
           </div>
           <div>
-            <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
-              <span>Уровень стресса (1 — низкий, 7 — очень высокий)</span>
-              <span id="hp-lbl-stress" class="font-bold text-amber-700">2</span>
+            <div class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 mb-1">
+              <span class="shrink-0">Уровень стресса</span>
+              <span id="hp-lbl-stress" class="font-semibold text-amber-700 text-right">2 · Спокойно</span>
             </div>
             <input id="hp-stress" type="range" min="1" max="7" value="2" class="w-full accent-amber-600" />
           </div>
           <div>
-            <div class="flex justify-between text-xs font-medium text-slate-700 mb-1">
-              <span>Мышечная боль / DOMS (1 — нет, 7 — сильная)</span>
-              <span id="hp-lbl-soreness" class="font-bold text-amber-700">3</span>
+            <div class="flex items-center justify-between gap-2 text-xs font-medium text-slate-700 mb-1">
+              <span class="shrink-0">Мышечная боль (DOMS)</span>
+              <span id="hp-lbl-soreness" class="font-semibold text-amber-700 text-right">3 · Лёгкая забитость</span>
             </div>
             <input id="hp-soreness" type="range" min="1" max="7" value="3" class="w-full accent-amber-600" />
           </div>

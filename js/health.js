@@ -690,16 +690,17 @@ function renderHrvPanel(precomputedMetrics) {
   // Autonomic Nervous System (Sympathetic vs Parasympathetic) status badge next to HRV title
   const ansBadge = document.getElementById('hrv-ans-badge');
   if (ansBadge) {
+    const ansBaseCls = 'tip-trigger cursor-help inline-flex items-center text-[11px] font-semibold px-2.5 py-0.5 rounded-full leading-tight';
     if (profile.hrvPaused) {
       ansBadge.classList.add('hidden');
     } else if (!latest || !baseline) {
       ansBadge.textContent = 'Нет данных';
       ansBadge.setAttribute('data-tip', 'Внесите утренний замер HRV, чтобы отслеживать восстановление и вегетативный баланс.');
-      ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap bg-slate-100 text-slate-600';
+      ansBadge.className = `${ansBaseCls} bg-slate-100 text-slate-600`;
     } else if (isHrvCalibrating) {
       ansBadge.textContent = 'Калибровка базы';
       ansBadge.setAttribute('data-tip', 'Нужно минимум 3 утренних замера HRV, чтобы определить ваш индивидуальный вегетативный баланс.');
-      ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap bg-sky-100 text-sky-800';
+      ansBadge.className = `${ansBaseCls} bg-sky-100 text-sky-800`;
     } else {
       const rhrSeriesAns = getCombinedRhrSeries();
       const lastRhrObj = rhrSeriesAns.length ? rhrSeriesAns[rhrSeriesAns.length - 1] : null;
@@ -710,19 +711,19 @@ function renderHrvPanel(precomputedMetrics) {
       if (deltaPct <= -10 || (deltaPct <= -5 && rhrDiffAns >= 4)) {
         ansBadge.textContent = 'Симпатический сдвиг';
         ansBadge.setAttribute('data-tip', 'Преобладает симпатическая нервная система (стресс, напряжение или недовосстановление). HRV ниже вашей нормы — лучше снизить интенсивность.');
-        ansBadge.className = `tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap ${deltaPct <= -12 ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}`;
+        ansBadge.className = `${ansBaseCls} ${deltaPct <= -12 ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}`;
       } else if (deltaPct >= 15 && (isHighHooper || isModHooper || (tsb !== null && tsb < -15))) {
         ansBadge.textContent = 'Парасимпатическая перегрузка';
         ansBadge.setAttribute('data-tip', 'HRV аномально выше нормы на фоне усталости (Хупер или накопленный минус по форме) — организм включает защитное торможение для восстановления.');
-        ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap bg-amber-100 text-amber-800';
+        ansBadge.className = `${ansBaseCls} bg-amber-100 text-amber-800`;
       } else if (deltaPct >= 7) {
-        ansBadge.textContent = 'Парасимпатика (свежесть)';
+        ansBadge.textContent = 'Парасимпатика · свежесть';
         ansBadge.setAttribute('data-tip', 'Преобладает парасимпатический тонус при хорошем самочувствии — нервная система отлично восстановлена и готова к работе.');
-        ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap bg-emerald-100 text-emerald-800';
+        ansBadge.className = `${ansBaseCls} bg-emerald-100 text-emerald-800`;
       } else {
         ansBadge.textContent = 'Вегетативный баланс';
         ansBadge.setAttribute('data-tip', 'HRV в пределах вашего индивидуального коридора нормы — симпатическая и парасимпатическая системы в равновесии.');
-        ansBadge.className = 'tip-trigger cursor-help text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap bg-emerald-50 text-emerald-700 border border-emerald-200';
+        ansBadge.className = `${ansBaseCls} bg-emerald-50 text-emerald-700 border border-emerald-200`;
       }
     }
   }
@@ -1346,6 +1347,51 @@ function getInitialSampleHooper() {
     { id: 'hp6', date: isoDaysAgo(1), sleep: 2, fatigue: 2, stress: 2, soreness: 2, total: 8 },
     { id: 'hp7', date: isoDaysAgo(0), sleep: 2, fatigue: 3, stress: 2, soreness: 3, total: 10 }
   ];
+}
+
+const HOOPER_SCALE_LABELS = {
+  sleep: {
+    1: 'Отлично выспался',
+    2: 'Хороший сон',
+    3: 'Нормально, слегка не хватило',
+    4: 'Средне, просыпался',
+    5: 'Плохой сон',
+    6: 'Очень плохо спал',
+    7: 'Почти не спал'
+  },
+  fatigue: {
+    1: 'Полная свежесть',
+    2: 'Бодрое состояние',
+    3: 'Лёгкая усталость',
+    4: 'Умеренная усталость',
+    5: 'Заметная усталость',
+    6: 'Сильная усталость',
+    7: 'Крайнее истощение'
+  },
+  stress: {
+    1: 'Полное спокойствие',
+    2: 'Спокойно',
+    3: 'Небольшое напряжение',
+    4: 'Умеренный стресс',
+    5: 'Повышенный стресс',
+    6: 'Сильный стресс',
+    7: 'Предельный стресс'
+  },
+  soreness: {
+    1: 'Мышцы свежие, боли нет',
+    2: 'Почти не ощущается',
+    3: 'Лёгкая забитость',
+    4: 'Умеренная крепатура',
+    5: 'Заметная боль в мышцах',
+    6: 'Сильная боль, скованность',
+    7: 'Очень сильная боль'
+  }
+};
+
+function formatHooperScaleLabel(metric, val) {
+  const n = Math.min(7, Math.max(1, parseInt(val, 10) || 4));
+  const desc = (HOOPER_SCALE_LABELS[metric] && HOOPER_SCALE_LABELS[metric][n]) || '';
+  return desc ? `${n} · ${desc}` : String(n);
 }
 
 function upsertHooperLog(entry) {

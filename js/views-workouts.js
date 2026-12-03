@@ -172,7 +172,7 @@ function renderWorkoutsJournal() {
         : '';
 
       const card = document.createElement('div');
-      card.className = 'p-4 space-y-3';
+      card.className = 'bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-3.5 space-y-3';
       card.innerHTML = `
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
