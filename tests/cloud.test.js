@@ -234,6 +234,36 @@ async function run() {
     assert.strictEqual(env.deletedWorkouts.length, 0);
   });
 
+
+  // Test 3: Switching from User A to User B with EMPTY cloud must NOT upload User A's workouts to User B
+  await test('Смена аккаунта на пустое облако не переносит локальные данные прежнего пользователя', async () => {
+    const env = createCloudTestEnv({
+      failPush: false,
+      remoteByUser: {
+        'user-a': {
+          user_data: [{ data_key: 'trimp_profile_v1', data_value: { hrRest: 50 } }],
+          workouts: [{ id: 'wA_secret', date: '2026-12-01', data: { id: 'wA_secret', date: '2026-12-01', sport: 'Бег' } }]
+        },
+        'user-b': {
+          user_data: [],
+          workouts: []
+        }
+      }
+    });
+
+    await env.CloudSync.signIn('userA@test.com', '123456');
+    assert.strictEqual(env.sandbox.DataStore.get('trimp_workouts_v2', []).length, 1);
+
+    // Switch directly to User B whose cloud is completely empty
+    await env.CloudSync.signIn('userB@test.com', '123456');
+
+    // User A's workout must NOT be pushed to User B
+    const leakedToB = env.pushedWorkouts.filter(w => w.user_id === 'user-b' && w.id === 'wA_secret');
+    assert.strictEqual(leakedToB.length, 0);
+    // Local workouts for User B should be empty
+    assert.deepStrictEqual(env.sandbox.DataStore.get('trimp_workouts_v2', []), []);
+  });
+
   console.log(`\nВсе тесты облачной синхронизации пройдены (${passed}/${passed}).`);
 }
 

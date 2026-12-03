@@ -134,7 +134,7 @@ test('Распределение по зонам ЧСС (Z1–Z5)', () => {
   assert.strictEqual(ctx.getHrZoneNumber(185), 5);
 
   const zones = ctx.calcHrZonesFromSamples([105, 125, 145, 165, 185], 50);
-  assert.deepStrictEqual(zones, [10, 10, 10, 10, 10]);
+  assert.deepStrictEqual(Array.from(zones), [10, 10, 10, 10, 10]);
 });
 
 // 4. HRV (RMSSD из R-R интервалов)
@@ -200,16 +200,20 @@ test('calcReadinessScore: подводка (5 дн. отдыха с высоко
 
 
 test('computeReadinessState: протухший Индекс Хупера (>2 дн.) не учитывается при оценке готовности', () => {
-  ctx.workouts = [{
-    id: 'w_rec_1',
-    date: ctx.isoDaysAgo(1),
-    sport: 'Бег',
-    durationMin: 45,
-    distanceKm: 7.5,
-    hrAvg: 142,
-    rpe: 4,
-    segments: []
-  }];
+  const steadyWorkouts = [];
+  for (let i = 1; i <= 28; i += 2) {
+    steadyWorkouts.push({
+      id: `w_rec_${i}`,
+      date: ctx.isoDaysAgo(i),
+      sport: 'Бег',
+      durationMin: 45,
+      distanceKm: 7.5,
+      hrAvg: 142,
+      rpe: 4,
+      segments: []
+    });
+  }
+  ctx.workouts = steadyWorkouts;
   ctx.hrvLogs = [];
   ctx.hooperLogs = [{
     id: 'hp_old',
@@ -290,6 +294,52 @@ test('collapseShortIntervalRuns: склеивает >= 2 пар (работа + 
   ];
   const resStray = ctx.collapseShortIntervalRuns(straySegs);
   assert.strictEqual(resStray.length, 4);
+});
+
+
+test('collapseShortIntervalRuns: доклеивает финальный короткий интервал перед заминкой и не затягивает 3-мин заминку', () => {
+  const segs = [
+    { name: 'Разминка', type: 'warmup', durationSec: 600, distanceKm: 1.8, hrAvg: 132 },
+    { name: 'Интервал 1', type: 'interval', durationSec: 32, distanceKm: 0.16, hrAvg: 172 },
+    { name: 'Восстановление 1', type: 'recovery', durationSec: 58, distanceKm: 0.14, hrAvg: 148 },
+    { name: 'Интервал 2', type: 'interval', durationSec: 32, distanceKm: 0.16, hrAvg: 175 },
+    { name: 'Восстановление 2', type: 'recovery', durationSec: 58, distanceKm: 0.14, hrAvg: 149 },
+    { name: 'Интервал 3', type: 'interval', durationSec: 32, distanceKm: 0.15, hrAvg: 177 },
+    { name: 'Заминка', type: 'cooldown', durationSec: 180, distanceKm: 0.50, hrAvg: 138 }
+  ];
+  const res = ctx.collapseShortIntervalRuns(segs);
+  assert.strictEqual(res.length, 3);
+  assert.strictEqual(res[0].type, 'warmup');
+  assert.strictEqual(res[1].type, 'interval_block');
+  assert.strictEqual(res[1].durationSec, 212); // 32+58+32+58+32
+  assert.strictEqual(res[2].type, 'cooldown');
+  assert.strictEqual(res[2].durationSec, 180);
+});
+
+test('computeWeightTrendStatus: 1 замер -> Нужен 2-й замер; 2+ замера -> корректный тренд и % жира', () => {
+  const one = [{ date: ctx.isoDaysAgo(1), weight: 72.0, bodyFat: 15.0 }];
+  const st1 = ctx.computeWeightTrendStatus(one);
+  assert.strictEqual(st1.weight.label, 'Нужен 2-й замер');
+  assert.strictEqual(st1.fat, null);
+
+  const down = [
+    { date: ctx.isoDaysAgo(10), weight: 73.0, bodyFat: 15.5 },
+    { date: ctx.isoDaysAgo(8), weight: 72.8, bodyFat: 15.3 },
+    { date: ctx.isoDaysAgo(3), weight: 72.2, bodyFat: 14.9 },
+    { date: ctx.isoDaysAgo(1), weight: 72.0, bodyFat: 14.8 }
+  ];
+  const stDown = ctx.computeWeightTrendStatus(down);
+  assert.strictEqual(stDown.weight.label, 'Плавно вниз');
+  assert.strictEqual(stDown.fat.label, 'Жир ↓');
+});
+
+test('parseDurationSec и formatSegmentPace: корректный разбор времени и темпа (бег, велосипед, плавание)', () => {
+  assert.strictEqual(ctx.parseDurationSec('0:32', 0), 32);
+  assert.strictEqual(ctx.parseDurationSec('45:00', 0), 2700);
+  assert.strictEqual(ctx.parseDurationSec('1:15:30', 0), 4530);
+  assert.strictEqual(ctx.formatSegmentPace(240, 1.0, 'Бег'), '4:00 /км');
+  assert.strictEqual(ctx.formatSegmentPace(3600, 30.0, 'Велосипед'), '30.0 км/ч');
+  assert.strictEqual(ctx.formatSegmentPace(120, 0.1, 'Плавание'), '2:00 /100м');
 });
 
 console.log(`\nВсе тесты пройдены (${passed}/${passed}).`);

@@ -1,4 +1,4 @@
-name: Metrics Unit Tests
+name: Unit Tests
 
 on:
   push:
@@ -18,7 +18,19 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Run unit tests
+      - name: Syntax check (js/*.js & api/*.js)
         run: |
-          node tests/metrics.test.js
-          node tests/cloud.test.js
+          for f in js/*.js api/*.js; do
+            node --check "$f"
+          done
+
+      - name: Run metrics & readiness tests
+        run: node tests/metrics.test.js
+
+      - name: Run cloud sync tests
+        if: always()
+        run: node tests/cloud.test.js
+
+      - name: Run SyncAdapter & API tests
+        if: always()
+        run: node tests/sync-api.test.js

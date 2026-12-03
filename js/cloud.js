@@ -97,6 +97,7 @@ const CloudSync = (() => {
     lastSyncedWorkoutsMap.clear();
     lastSyncedWorkoutsUserId = null;
     clearDirtyKeys(prevUserId);
+    try { localStorage.removeItem(STORAGE_KEY_OWNER); } catch (e) {}
     SYNC_DATA_KEYS.forEach(k => {
       try { localStorage.removeItem(k); } catch (e) {}
     });
@@ -123,13 +124,42 @@ const CloudSync = (() => {
     renderCabinetPanel();
   }
 
+  const STORAGE_KEY_OWNER = 'trimp_cloud_owner_id_v1';
+
+  function clearLocalCacheForAccountSwitch() {
+    clearInMemoryPushQueue();
+    lastSyncedWorkoutsMap.clear();
+    lastSyncedWorkoutsUserId = null;
+    SYNC_DATA_KEYS.forEach(k => {
+      try { localStorage.removeItem(k); } catch (e) {}
+    });
+    workouts = [];
+    hrvLogs = [];
+    hooperLogs = [];
+    weightLogs = [];
+    dayTagsMap = {};
+    morningRhrMap = {};
+    skippedHrvDates = [];
+    profile = {
+      hrRest: 56, hrMax: 188, sex: 'male', level: 'amateur',
+      age: null, birthDate: null, lthr: null,
+      weeklyGoalsEnabled: false, weeklyGoalHours: 5, weeklyGoalDist: 35,
+      hrvPaused: false, zoneThresholds: [94, 113, 132, 150, 169]
+    };
+    coachesWithAccess = [];
+    coachAthletes = [{ id: 'self', name: 'Вы (Личный профиль)', sport: 'Личный профиль', isSelf: true }];
+  }
+
   function applySupabaseUser(sbUser) {
-    const prevUserId = activeUser && activeUser.id ? activeUser.id : null;
+    const prevUserId = (activeUser && activeUser.id) || (() => {
+      try { return localStorage.getItem(STORAGE_KEY_OWNER); } catch (e) { return null; }
+    })();
     const nextUserId = sbUser && sbUser.id ? sbUser.id : null;
     if (prevUserId && nextUserId && prevUserId !== nextUserId) {
-      clearInMemoryPushQueue();
-      lastSyncedWorkoutsMap.clear();
-      lastSyncedWorkoutsUserId = null;
+      clearLocalCacheForAccountSwitch();
+    }
+    if (nextUserId) {
+      try { localStorage.setItem(STORAGE_KEY_OWNER, nextUserId); } catch (e) {}
     }
     activeUser = sbUser || null;
     if (activeUser) {

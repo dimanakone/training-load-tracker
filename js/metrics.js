@@ -20,6 +20,7 @@ function formatSegDuration(s) {
 }
 
 // Auto-collapse consecutive short interval pairs (work + recovery <= 150s / 2:30, >= 2 consecutive pairs)
+// Also absorbs a single trailing short work interval (5..90s) before cooldown/end
 function collapseShortIntervalRuns(rawSegs) {
   if (!Array.isArray(rawSegs) || rawSegs.length < 4) return rawSegs;
   const getSec = (s) => s.durationSec || Math.round((Number(s.durationMin) || 0) * 60);
@@ -32,13 +33,28 @@ function collapseShortIntervalRuns(rawSegs) {
     const sa = getSec(a), sb = getSec(b);
     if (sa < 5 || sb < 5 || (sa + sb) > 150) return false;
     if (a.type === 'warmup' || a.type === 'cooldown' || b.type === 'warmup' || b.type === 'cooldown') return false;
-    // Explicit interval + recovery tags
     if (a.type === 'interval' && (b.type === 'recovery' || b.type === 'steady')) return true;
-    // Speed/pace contrast (work noticeably faster than recovery)
     const va = getSpd(a), vb = getSpd(b);
     if (va !== null && vb !== null && vb > 0 && (va / vb) >= 1.15) return true;
-    // Heart-rate contrast fallback when GPS speed is unavailable
     if (a.hrAvg && b.hrAvg && (Number(a.hrAvg) - Number(b.hrAvg)) >= 6) return true;
+    return false;
+  };
+  const isTrailingWorkInterval = (seg, workSegs) => {
+    if (!seg || seg.type === 'warmup' || seg.type === 'cooldown' || seg.type === 'recovery') return false;
+    const sec = getSec(seg);
+    if (sec < 5 || sec > 90) return false;
+    if (seg.type === 'interval') return true;
+    const v = getSpd(seg);
+    const workSpds = workSegs.map(getSpd).filter(x => x !== null);
+    if (v !== null && workSpds.length) {
+      const avgWorkSpd = workSpds.reduce((a, b) => a + b, 0) / workSpds.length;
+      if (v >= avgWorkSpd * 0.85) return true;
+    }
+    const workHrs = workSegs.map(s => Number(s.hrAvg)).filter(h => !isNaN(h) && h > 0);
+    if (seg.hrAvg && workHrs.length) {
+      const avgWorkHr = workHrs.reduce((a, b) => a + b, 0) / workHrs.length;
+      if (Number(seg.hrAvg) >= avgWorkHr - 10) return true;
+    }
     return false;
   };
 
@@ -48,22 +64,30 @@ function collapseShortIntervalRuns(rawSegs) {
     if (i + 3 < rawSegs.length && isWorkRecoveryPair(rawSegs[i], rawSegs[i + 1])) {
       let pairs = 0;
       let j = i;
+      const workSegs = [];
       while (j + 1 < rawSegs.length && isWorkRecoveryPair(rawSegs[j], rawSegs[j + 1])) {
+        workSegs.push(rawSegs[j]);
         pairs++;
         j += 2;
       }
       if (pairs >= 2) {
+        let hasTrailing = false;
+        if (j < rawSegs.length && isTrailingWorkInterval(rawSegs[j], workSegs)) {
+          j++;
+          hasTrailing = true;
+        }
         const run = rawSegs.slice(i, j);
-        const runTotalSec = run.reduce((acc, s) => acc + getSec(s), 0);
-        const totalDist = run.reduce((acc, s) => acc + (Number(s.distanceKm) || 0), 0);
-        let hrWeightedSum = 0, hrSecSum = 0;
-        run.forEach(s => {
+        let runTotalSec = 0, totalDist = 0, hrWeightedSum = 0, hrSecSum = 0;
+        for (const s of run) {
           const sSec = getSec(s);
+          runTotalSec += sSec;
+          totalDist += Number(s.distanceKm) || 0;
           if (s.hrAvg) { hrWeightedSum += Number(s.hrAvg) * sSec; hrSecSum += sSec; }
-        });
+        }
+        const repLabel = hasTrailing ? `${pairs}×+1` : `${pairs}×`;
         out.push({
           id: `seg_blk_${Date.now()}_${i}`,
-          name: `Интервальный блок (${pairs}× · ${run.length} отс.)`,
+          name: `Интервальный блок (${repLabel} · ${run.length} отс.)`,
           type: 'interval_block',
           durationSec: runTotalSec,
           durationMin: Math.max(1, Math.round((runTotalSec / 60) * 10) / 10),

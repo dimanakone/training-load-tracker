@@ -1,0 +1,147 @@
+// Автономные тесты SyncAdapter и серверных функций Intervals.icu (zero-dependency Node.js)
+// Запуск: node tests/sync-api.test.js
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+const root = path.resolve(__dirname, '..');
+
+function loadStoreContext() {
+  const storage = new Map();
+  const sandbox = {
+    console, Date, Math, JSON, Array, Object, Number, String, Boolean, Set, Map,
+    window: {},
+    localStorage: {
+      getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+      setItem: (k, v) => storage.set(k, String(v)),
+      removeItem: (k) => storage.delete(k)
+    },
+    renderAll: () => {},
+    showToast: () => {}
+  };
+  vm.createContext(sandbox);
+  for (const rel of ['js/utils.js', 'js/store.js']) {
+    vm.runInContext(fs.readFileSync(path.join(root, rel), 'utf8'), sandbox, { filename: rel });
+  }
+  return sandbox;
+}
+
+async function run() {
+  let passed = 0;
+  async function test(name, fn) {
+    await fn();
+    passed++;
+    console.log(`✓ ${name}`);
+  }
+
+  // 1. SyncAdapter.mergeWorkouts
+  await test('SyncAdapter.mergeWorkouts: не затирает ручной RPE и дедуплицирует по id / startedAt (±2 мин)', async () => {
+    const ctx = loadStoreContext();
+    ctx.workouts = [{
+      id: 'icu_101',
+      date: '2026-12-01',
+      startTime: '08:00',
+      startedAt: '2026-12-01T08:00:00.000Z',
+      sport: 'Бег',
+      durationSec: 2700,
+      durationMin: 45,
+      rpe: 7,
+      source: 'Intervals.icu',
+      segments: []
+    }];
+
+    const res = ctx.SyncAdapter.mergeWorkouts([
+      // Duplicate by id with null RPE -> must NOT overwrite rpe: 7
+      { id: 'icu_101', date: '2026-12-01', startTime: '08:00', sport: 'Бег', durationSec: 2700, durationMin: 45, rpe: null, source: 'Intervals.icu', segments: [{ name: 'A', durationSec: 600, rpe: null }] },
+      // Duplicate by startedAt within 2 min
+      { id: 'icu_101_dup', date: '2026-12-01', startTime: '08:01', startedAt: '2026-12-01T08:01:00.000Z', sport: 'Бег', durationSec: 2700, durationMin: 45, rpe: null, source: 'Intervals.icu', segments: [] },
+      // Brand new workout
+      { id: 'icu_102', date: '2026-12-02', startTime: '09:00', startedAt: '2026-12-02T09:00:00.000Z', sport: 'Бег', durationSec: 1800, durationMin: 30, rpe: null, source: 'Intervals.icu', segments: [] }
+    ]);
+
+    assert.strictEqual(res.added, 1);
+    assert.strictEqual(res.skipped, 2);
+    assert.strictEqual(ctx.workouts.length, 2);
+    const w101 = ctx.workouts.find(w => w.id === 'icu_101');
+    assert.strictEqual(w101.rpe, 7);
+    assert.strictEqual(w101.segments.length, 0);
+  });
+
+  // 2. api/intervals-sync.js: 400 on invalid oldest date & 502 on upstream failure
+  await test('api/intervals-sync.js: возвращает 400 на некорректную дату oldest и 502 при сбое upstream', async () => {
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-key';
+    const handler = require(path.join(root, 'api/intervals-sync.js'));
+    const origFetch = global.fetch;
+
+    const makeRes = () => {
+      const out = { statusCode: 200, body: null };
+      return {
+        status(code) { out.statusCode = code; return this; },
+        json(obj) { out.body = obj; return out; },
+        get result() { return out; }
+      };
+    };
+
+    try {
+      // Mock Supabase user + integration
+      global.fetch = async (url) => {
+        if (String(url).includes('/auth/v1/user')) {
+          return { ok: true, status: 200, json: async () => ({ id: 'u1' }) };
+        }
+        if (String(url).includes('/rest/v1/user_integrations')) {
+          return { ok: true, status: 200, json: async () => ([{ athlete_id: '0', access_token: 'apikey:secret' }]) };
+        }
+        // Upstream Intervals.icu returns 503
+        return { ok: false, status: 503, json: async () => ({}) };
+      };
+
+      const res400 = makeRes();
+      await handler({ headers: { authorization: 'Bearer tok' }, query: { oldest: 'not-a-date' } }, res400);
+      assert.strictEqual(res400.result.statusCode, 400);
+
+      const res502 = makeRes();
+      await handler({ headers: { authorization: 'Bearer tok' }, query: { oldest: '2026-11-01' } }, res502);
+      assert.strictEqual(res502.result.statusCode, 502);
+    } finally {
+      global.fetch = origFetch;
+    }
+  });
+
+  // 3. api/intervals-auth.js: 400 on invalid JSON body in save_key
+  await test('api/intervals-auth.js: возвращает 400 на битый JSON в save_key', async () => {
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-key';
+    const handler = require(path.join(root, 'api/intervals-auth.js'));
+    const origFetch = global.fetch;
+    const out = { statusCode: 200, body: null };
+    const res = {
+      status(code) { out.statusCode = code; return this; },
+      json(obj) { out.body = obj; return out; }
+    };
+    try {
+      global.fetch = async (url) => {
+        if (String(url).includes('/auth/v1/user')) {
+          return { ok: true, status: 200, json: async () => ({ id: 'u1' }) };
+        }
+        return { ok: true, status: 200, json: async () => ({}) };
+      };
+      await handler({
+        method: 'POST',
+        headers: { authorization: 'Bearer tok', host: 'trload.vercel.app' },
+        query: { action: 'save_key' },
+        body: '{invalid-json'
+      }, res);
+      assert.strictEqual(out.statusCode, 400);
+    } finally {
+      global.fetch = origFetch;
+    }
+  });
+
+  console.log(`\nВсе тесты SyncAdapter и API пройдены (${passed}/${passed}).`);
+}
+
+run().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

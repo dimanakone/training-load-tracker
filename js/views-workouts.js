@@ -352,9 +352,6 @@ function renderWorkoutsJournal() {
   bindInlineRpeSelects(mobCards);
   refreshIcons();
 
-  tbody.querySelectorAll('[data-action="rate"]').forEach(btn => {
-    btn.addEventListener('click', () => openRpeModal(btn.getAttribute('data-id')));
-  });
   const bindWorkoutActions = (root) => {
     if (!root) return;
     root.querySelectorAll('[data-action="rate"]').forEach(btn => {
@@ -380,6 +377,7 @@ function renderWorkoutsJournal() {
       });
     });
   };
+  bindWorkoutActions(tbody);
   bindWorkoutActions(mobCards);
 }
 
