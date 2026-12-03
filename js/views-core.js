@@ -449,6 +449,28 @@ function renderHome(precomputedMetrics) {
     prelimBox.classList.toggle('hidden', !prelimText);
     prelimTxt.textContent = prelimText;
   }
+
+  let baseBox = document.getElementById('home-readiness-baseline-note');
+  if (!baseBox && dstAdvice && dstAdvice.parentNode) {
+    baseBox = document.createElement('div');
+    baseBox.id = 'home-readiness-baseline-note';
+    baseBox.className = 'hidden mt-2 flex items-start sm:items-center gap-1.5 text-[11px] font-medium text-slate-600 bg-white/80 border border-slate-200/90 px-2.5 py-1.5 rounded-lg';
+    const ico = document.createElement('span');
+    ico.textContent = '•';
+    ico.className = 'text-emerald-600 font-bold shrink-0';
+    const sp = document.createElement('span');
+    sp.id = 'home-readiness-baseline-text';
+    baseBox.appendChild(ico);
+    baseBox.appendChild(sp);
+    const anchor = prelimBox || dstAdvice;
+    anchor.insertAdjacentElement('afterend', baseBox);
+  }
+  const baseTxt = document.getElementById('home-readiness-baseline-text');
+  const showBaseNote = Boolean(readinessState.baselineNote && !prelimText);
+  if (baseBox && baseTxt) {
+    baseBox.classList.toggle('hidden', !showBaseNote);
+    baseTxt.textContent = showBaseNote ? readinessState.baselineNote : '';
+  }
   const rpeCard = document.getElementById('home-rpe-card');
   const rpeIcon = document.getElementById('home-rpe-icon');
   const rpeBadge = document.getElementById('home-rpe-badge');

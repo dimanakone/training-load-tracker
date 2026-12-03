@@ -342,4 +342,23 @@ test('parseDurationSec и formatSegmentPace: корректный разбор �
   assert.strictEqual(ctx.formatSegmentPace(120, 0.1, 'Плавание'), '2:00 /100м');
 });
 
+
+test('computeReadinessState: подсказка о наборе недельной базы не спорит с процентом и учитывает выбранные метрики', () => {
+  ctx.workouts = [{
+    id: 'w_base_1',
+    date: ctx.isoDaysAgo(1),
+    sport: 'Бег',
+    durationMin: 45,
+    distanceKm: 7.5,
+    hrAvg: 142,
+    rpe: 4,
+    segments: []
+  }];
+  ctx.hrvLogs = [{ id: 'h_b1', date: ctx.isoDaysAgo(0), rmssd: 64, hrRest: 56 }];
+  ctx.hooperLogs = [{ id: 'hp_b1', date: ctx.isoDaysAgo(0), sleep: 2, fatigue: 2, stress: 2, soreness: 2, total: 8 }];
+  const st = ctx.computeReadinessState();
+  assert.ok(typeof st.baselineNote === 'string' && st.baselineNote.includes('7 дней'));
+  assert.ok(!st.baselineNote.includes('неверн'));
+});
+
 console.log(`\nВсе тесты пройдены (${passed}/${passed}).`);
