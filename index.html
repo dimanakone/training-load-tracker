@@ -169,7 +169,7 @@
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <span class="text-base font-semibold text-slate-900 inline-flex items-center gap-1.5">
             Готовность к нагрузке
-            <button type="button" data-tip="Общая оценка готовности к тренировке на сегодня (0–100%). Объединяет утреннее восстановление (вариабельность или пульс покоя), ваше самочувствие и накопленную нагрузку. Чем выше процент, тем лучше организм готов к серьёзной работе." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200/90 text-slate-600 text-[10px] font-bold cursor-help focus:outline-none">?</button>
+            <button type="button" data-tip="Оценка готовности к тренировке на сегодня (0–100%) по утреннему восстановлению (HRV/ЧСС покоя, Хупер) и балансу нагрузки. Пульсовые данные с тренировок не обязательны — готовность работает и без пульсометра. Чем ближе к 7+ утренним отметкам за 3 недели, тем точнее опора на вашу личную норму." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 rounded-full bg-slate-200/90 text-slate-600 text-[10px] font-bold cursor-help focus:outline-none">?</button>
           </span>
           <div class="flex items-center gap-2">
             <span id="home-readiness-score-pill" class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-slate-900 text-white">—%</span>
@@ -359,7 +359,7 @@
         <div class="bg-slate-50/80 rounded-xl border border-slate-200/80 p-3 sm:p-3.5 min-h-[92px] sm:min-h-[108px] flex flex-col justify-between gap-2 min-w-0">
           <div class="space-y-1">
             <div class="flex items-center justify-between gap-1 min-h-[20px] text-[11px] sm:text-xs text-slate-500">
-              <span class="inline-flex items-center gap-1 min-w-0 truncate">HR TRIMP<button type="button" data-tip="Сумма пульсовой нагрузки (Banister HR TRIMP) с понедельника текущей недели по сегодня в сравнении с прошлой неделей." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></span>
+              <span class="inline-flex items-center gap-1 min-w-0 truncate">HR TRIMP<button type="button" data-tip="Пульсовая нагрузка (Banister HR TRIMP) с понедельника по сегодня в сравнении с прошлой неделей. Это параллельный слой: без пульсометра поле пустое, но объём, sRPE и готовность считаются полноценно." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></span>
               <span id="load-thiswk-trimp-delta" class="invisible inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0">0%</span>
             </div>
             <div id="load-thiswk-trimp" class="text-lg sm:text-2xl font-bold text-slate-900 leading-tight">0</div>
@@ -407,7 +407,7 @@
 
         <div class="bg-slate-50/80 rounded-xl border border-slate-200/80 p-3 sm:p-3.5 min-h-[92px] sm:min-h-[108px] flex flex-col justify-between gap-2 min-w-0">
           <div class="space-y-1">
-            <div class="flex items-center min-h-[20px] text-[11px] sm:text-xs text-slate-500"><span class="inline-flex items-center gap-1 min-w-0 truncate">HR TRIMP<button type="button" data-tip="Сумма пульсовой нагрузки (Banister HR TRIMP) за последние 7 дней. Полоска внизу показывает дневную пульсовую нагрузку." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></span></div>
+            <div class="flex items-center min-h-[20px] text-[11px] sm:text-xs text-slate-500"><span class="inline-flex items-center gap-1 min-w-0 truncate">HR TRIMP<button type="button" data-tip="Пульсовая нагрузка (Banister HR TRIMP) за последние 7 дней и её распределение по дням. Это параллельный слой: без пульсометра поле пустое, но объём, sRPE и готовность считаются полноценно." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></span></div>
             <div id="kpi-weekly-trimp" class="text-lg sm:text-2xl font-bold text-slate-900 leading-tight">0</div>
           </div>
           <div class="pt-0.5">
@@ -424,7 +424,7 @@
       </div>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         <div class="bg-slate-50/80 rounded-xl border border-slate-200/80 p-2.5 sm:p-3.5 flex flex-col justify-between gap-2 min-w-0">
-          <div class="text-[11px] sm:text-xs text-slate-500 leading-tight">Темп роста <span class="whitespace-nowrap">нагрузки<button type="button" data-tip="Показывает, насколько резко выросла нагрузка за последнюю неделю по сравнению со средним уровнем за 4 недели (ACWR). Оптимальный коридор — 0.8–1.3: плавный прогресс без лишнего риска перегрузки и травм." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle ml-1 -mt-0.5 w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></span></div>
+          <div class="text-[11px] sm:text-xs text-slate-500 leading-tight">Темп роста <span class="whitespace-nowrap">нагрузки<button type="button" data-tip="Отношение нагрузки за последнюю неделю к среднему уровню за 4 недели (ACWR). Оптимальный коридор — 0.8–1.3 для плавного прогресса без риска перегруза. После старта с нуля или длинной паузы показатель выходит на рабочий уровень за 2–4 недели." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle ml-1 -mt-0.5 w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></span></div>
           <div class="flex items-center justify-between gap-1 flex-wrap">
             <span id="kpi-acwr" class="text-base sm:text-2xl font-bold text-slate-900 leading-tight shrink-0">—</span>
             <span id="kpi-acwr-zone" class="text-[10px] sm:text-xs font-medium px-1.5 sm:px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">Нет данных</span>
@@ -432,7 +432,7 @@
         </div>
 
         <div class="bg-slate-50/80 rounded-xl border border-slate-200/80 p-2.5 sm:p-3.5 flex flex-col justify-between gap-2 min-w-0">
-          <div class="text-[11px] sm:text-xs text-slate-500 leading-tight">Свежесть и <span class="whitespace-nowrap">форма<button type="button" data-tip="Баланс между накопленной физической формой (за 6 недель) и свежей усталостью (за последнюю неделю). Плюс — вы свежи и готовы к старту; умеренный минус — рабочий набор формы; глубокий минус — пора добавить отдых." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle ml-1 -mt-0.5 w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></span></div>
+          <div class="text-[11px] sm:text-xs text-slate-500 leading-tight">Свежесть и <span class="whitespace-nowrap">форма<button type="button" data-tip="Баланс накопленной формы за 6 недель (CTL) и свежей усталости за 7 дней (ATL). Плюс — свежесть, умеренный минус — рабочий набор формы, глубокий минус — пора отдохнуть. После старта с нуля или паузы фон вызревает за 2–4 недели." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle ml-1 -mt-0.5 w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></span></div>
           <div class="flex items-center justify-between gap-1 flex-wrap">
             <span id="kpi-tsb" class="text-base sm:text-2xl font-bold text-slate-900 leading-tight shrink-0">—</span>
             <span id="kpi-tsb-zone" class="text-[10px] sm:text-xs font-medium px-1.5 sm:px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">Нет данных</span>
@@ -448,7 +448,7 @@
         </div>
 
         <div class="bg-slate-50/80 rounded-xl border border-slate-200/80 p-2.5 sm:p-3.5 flex flex-col justify-between gap-2 min-w-0">
-          <div class="text-[11px] sm:text-xs text-slate-500 leading-tight">Цена <span class="whitespace-nowrap">усилия<button type="button" data-tip="Сравнивает, насколько тяжело тренировка ощущалась субъективно (sRPE), с реальной работой сердца по пульсу (HR TRIMP). Если при том же пульсе тренировки стали казаться заметно тяжелее (+20% и выше), это ранний признак скрытого утомления." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle ml-1 -mt-0.5 w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></span></div>
+          <div class="text-[11px] sm:text-xs text-slate-500 leading-tight">Цена <span class="whitespace-nowrap">усилия<button type="button" data-tip="Ретроспективная оценка прошедшей тренировки: сравнивает субъективную тяжесть (sRPE) с работой сердца (HR TRIMP) при наличии RPE и пульса. Разовый скачок +20% при бодром утре не отменяет план, а серия скачков — сигнал снизить нагрузку." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle ml-1 -mt-0.5 w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></span></div>
           <div class="flex items-center justify-between gap-1 flex-wrap">
             <span id="kpi-effort-ratio" class="text-base sm:text-2xl font-bold text-slate-900 leading-tight shrink-0">—</span>
             <span id="kpi-effort-badge" class="text-[10px] sm:text-xs font-medium px-1.5 sm:px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">Нет данных</span>
@@ -1339,6 +1339,67 @@
             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
             Загрузить демо-пример
           </button>
+        </div>
+      </section>
+      <!-- FAQ & Methodology Accordion (Collapsed by default) -->
+      <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between gap-3">
+          <h3 class="text-base font-semibold text-slate-900 leading-snug min-w-0">Справка и FAQ · Как работают расчёты</h3>
+          <button id="btn-toggle-faq" type="button" aria-expanded="false" class="w-[96px] inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition whitespace-nowrap shrink-0">
+            <span id="faq-toggle-lbl">Показать</span>
+            <i id="faq-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-200"></i>
+          </button>
+        </div>
+        <div id="faq-body" class="hidden mt-4 pt-4 border-t border-slate-100 space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <h4 class="font-semibold text-slate-900">1. Через сколько времени трекер выходит на полную точность?</h4>
+            <ul class="list-disc pl-5 space-y-1 text-xs text-slate-600">
+              <li><strong class="text-slate-800">2–7 дней (старт):</strong> собираются первые утренние отметки и оценки тяжести тренировок. После 2–3 предыдущих замеров начинает формироваться ваша личная база восстановления.</li>
+              <li><strong class="text-slate-800">2–3 недели (прогрев фона):</strong> темп роста нагрузки (ACWR) опирается на более плотное 4-недельное окно, а форма и свежесть (CTL/ATL/TSB) догоняют реальный объём после нуля или паузы.</li>
+              <li><strong class="text-slate-800">3–4 недели (рабочий режим):</strong> выстраиваются устойчивые личные коридоры по утру, хронический фон нагрузки и понятная собственная шкала ощущений.</li>
+            </ul>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <h4 class="font-semibold text-slate-900">2. Как работают три слоя расчётов?</h4>
+            <ul class="list-disc pl-5 space-y-1 text-xs text-slate-600">
+              <li><strong class="text-slate-800">Каркас нагрузки:</strong> строится на субъективной нагрузке (sRPE — длительность × балл тяжести от 1 до 10). <em>Совет: ставьте оценку по реальным ощущениям, а не по тому, какой тренировка должна была быть по плану.</em></li>
+              <li><strong class="text-slate-800">Пульсовой слой:</strong> пульсовая нагрузка (HR TRIMP) и зоны ЧСС показывают внутреннюю работу сердца и работают параллельно — для сверки ощущений с пульсом.</li>
+              <li><strong class="text-slate-800">Готовность на сегодня:</strong> объединяет утреннее восстановление (вариабельность ритма HRV, утренний пульс покоя RHR, Индекс Хупера) с балансом нагрузки, не смешивая формулы напрямую с пульсовой нагрузкой.</li>
+            </ul>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <h4 class="font-semibold text-slate-900">3. Что будет, если бегать без пульсометра?</h4>
+            <ul class="list-disc pl-5 space-y-1 text-xs text-slate-600">
+              <li>Объём, субъективная нагрузка, темп роста нагрузки, форма и свежесть, а также готовность на Главной продолжают работать в полную силу — главное, регулярно ставить оценку тяжести после тренировок.</li>
+              <li>Пульсовые блоки (пульсовая нагрузка, зоны ЧСС и «цена усилия») для таких пробежек просто остаются пустыми, без искусственного пересчёта пульса из ощущений.</li>
+            </ul>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <h4 class="font-semibold text-slate-900">4. Почему «цена усилия» выросла на +20% и выше, а готовность позволяет бежать работу?</h4>
+            <ul class="list-disc pl-5 space-y-1 text-xs text-slate-600">
+              <li><strong class="text-slate-800">«Цена усилия»</strong> оценивает <em>прошедшую</em> тренировку: субъективно она далась тяжелее обычного при относительно невысоком пульсе (жара, ветер, рельеф, тяжёлые ноги).</li>
+              <li><strong class="text-slate-800">Готовность</strong> оценивает <em>текущее утро</em> и общий баланс нагрузки. Разовый скачок при бодром утре не отменяет работу; притормозить стоит, если +20% держится серией и начинают проседать утренние показатели.</li>
+            </ul>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <h4 class="font-semibold text-slate-900">5. Что делать после пропуска на 5–7 дней или длинной паузы?</h4>
+            <ul class="list-disc pl-5 space-y-1 text-xs text-slate-600">
+              <li>Ничего сбрасывать не нужно — просто продолжайте отмечать утреннее состояние и тренировки.</li>
+              <li>После паузы система автоматически ограничит «Пик готовности» и подскажет начать втягивающий объём спокойно, пока не наберётся свежий фон. За 1–2 недели регулярных записей показатели полностью вернутся в рабочий ритм.</li>
+            </ul>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+            <h4 class="font-semibold text-slate-900">6. Зачем нужна подсказка о наборе недельной базы на карточке готовности?</h4>
+            <ul class="list-disc pl-5 space-y-1 text-xs text-slate-600">
+              <li>Она появляется, когда за последние 3 недели набрано меньше 7 утренних отметок по тем метрикам, которые вы реально ведёте (HRV / утренний пульс покоя и/или Индекс Хупера).</li>
+              <li>Подсказка не отменяет текущий процент готовности, а просто уточняет, что с набором 7+ отметок опора на вашу личную норму станет точнее — и сама исчезнет, как только база соберётся.</li>
+            </ul>
+          </div>
         </div>
       </section>
     </div>

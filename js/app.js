@@ -36,6 +36,7 @@ document.addEventListener('DOMContentLoaded', () => {
   bindChartCollapse('btn-toggle-wload-chart', 'wload-chart-body', 'wload-chart-toggle-lbl', 'wload-chart-chevron', () => {
     renderWeightLoadChart();
   });
+  bindChartCollapse('btn-toggle-faq', 'faq-body', 'faq-toggle-lbl', 'faq-chevron');
 
 
 
