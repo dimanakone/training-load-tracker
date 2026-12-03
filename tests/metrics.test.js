@@ -165,13 +165,33 @@ test('computeMetrics: ACWR = 1.0 при ровной нагрузке за 28 д
   assert.strictEqual(m.weeklyDistKm, 56);
 });
 
-// 6. Readiness Score
+// 6. Readiness Score (4 tiers, tapering, pauses, stale check-in)
 test('calcReadinessScore: высокий балл при свежести и ограничение при высоком утомлении', () => {
   const fresh = ctx.calcReadinessScore(5, 1.05, 8, 0, 5, false, false, 'full', null);
-  assert.ok(fresh >= 80 && fresh <= 100, `Expected high readiness, got ${fresh}`);
+  assert.ok(fresh >= 85 && fresh <= 100, `Expected peak readiness >= 85, got ${fresh}`);
+
+  const mod = ctx.calcReadinessScore(-6, 1.35, 14, 2, -12, false, true, 'full', null);
+  assert.ok(mod >= 55 && mod <= 69, `Expected moderate readiness 55..69, got ${mod}`);
 
   const fatigued = ctx.calcReadinessScore(-15, 1.55, 20, 6, -30, true, false, 'full', null);
   assert.ok(fatigued <= 54, `Expected capped readiness <= 54, got ${fatigued}`);
+});
+
+test('calcReadinessScore: подводка (5 дн. отдыха с высокой базой CTL) не штрафует низкий ACWR', () => {
+  const taper = ctx.calcReadinessScore(4, 0.55, 8, 0, 10, false, false, 'full', null, {
+    ctl: 40, daysSinceLastWorkout: 5, hooperMode: 'full', noMorningData: false
+  });
+  assert.ok(taper >= 85, `Expected peak readiness on taper, got ${taper}`);
+
+  const noMorning = ctx.calcReadinessScore(0, 0.55, null, 0, 10, false, false, 'none', null, {
+    ctl: 40, daysSinceLastWorkout: 5, hooperMode: 'none', noMorningData: true
+  });
+  assert.ok(noMorning >= 75 && noMorning <= 84, `Expected load-only readiness capped at 84, got ${noMorning}`);
+
+  const pause10 = ctx.calcReadinessScore(5, 0.30, 8, 0, 18, false, false, 'full', null, {
+    ctl: 30, daysSinceLastWorkout: 10, hooperMode: 'full', noMorningData: false
+  });
+  assert.ok(pause10 <= 84, `Expected 10-day pause capped below Peak (<= 84), got ${pause10}`);
 });
 
 console.log(`\nВсе тесты пройдены (${passed}/${passed}).`);

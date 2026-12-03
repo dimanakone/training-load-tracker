@@ -157,8 +157,10 @@ function renderKpis(precomputedMetrics) {
   const tsbEl = document.getElementById('kpi-tsb');
   const tsbZone = document.getElementById('kpi-tsb-zone');
   tsbEl.textContent = (m.tsb > 0 ? '+' : '') + m.tsb;
-  if (m.tsb > 5) {
-    setBadgeTip(tsbZone, 'Пик свежести', 'bg-emerald-100 text-emerald-800', 'TSB > +5 — усталость минимальна, вы свежи и готовы к старту, тесту или ключевой скоростной работе.');
+  if (m.tsb > 25) {
+    setBadgeTip(tsbZone, 'Переходный', 'bg-sky-100 text-sky-800', 'TSB > +25 — длительная пауза или переходный период: усталости нет, но тонус снизился — возвращайтесь к нагрузкам через спокойный объём в Z1–Z2.');
+  } else if (m.tsb > 5) {
+    setBadgeTip(tsbZone, 'Пик свежести', 'bg-emerald-100 text-emerald-800', 'TSB от +6 до +25 — усталость минимальна, вы свежи и готовы к старту, тесту или ключевой скоростной работе.');
   } else if (m.tsb >= -10) {
     setBadgeTip(tsbZone, 'Баланс', 'bg-sky-100 text-sky-800', 'TSB от -10 до +5 — сбалансированное состояние между формой и усталостью, комфортный рабочий режим.');
   } else if (m.tsb >= getLevelThresholds().tsbFatigue) {

@@ -183,13 +183,50 @@ function buildAthleteSnapshot(id, name, sportLabel, wList, hList, hpList, pObj) 
   const t2 = weekSum(20, 14, trimpFn);
   const t3 = weekSum(27, 21, trimpFn);
 
+  // EWMA CTL/ATL/TSB over last 60 days for athlete
+  const todayStr = isoDaysAgo(0);
+  const dailyMap60 = {};
+  const dates60 = [];
+  for (let i = 59; i >= 0; i--) {
+    const ds = isoDaysAgo(i);
+    dates60.push(ds);
+    dailyMap60[ds] = 0;
+  }
+  safeW.forEach(w => {
+    const s = srpeFn(w);
+    if (s !== null && Object.prototype.hasOwnProperty.call(dailyMap60, w.date)) {
+      dailyMap60[w.date] += s;
+    }
+  });
+  let ctl = 0, atl = 0;
+  const aCtl = 2 / 43, aAtl = 2 / 8;
+  for (const ds of dates60) {
+    ctl = dailyMap60[ds] * aCtl + ctl * (1 - aCtl);
+    atl = dailyMap60[ds] * aAtl + atl * (1 - aAtl);
+  }
+  const tsb = Math.round(ctl - atl);
+  const pastW = safeW.filter(w => w.date && w.date <= todayStr).sort((a, b) => a.date.localeCompare(b.date));
+  const lastWDate = pastW.length ? pastW[pastW.length - 1].date : null;
+  const daysSinceLastWorkout = lastWDate ? daysBetweenDates(lastWDate, todayStr) : null;
+
   const sortedHrv = safeH.filter(h => h.rmssd !== null && h.rmssd !== undefined).sort((a, b) => a.date.localeCompare(b.date));
   const latestHrv = sortedHrv[sortedHrv.length - 1];
   const prev7 = sortedHrv.slice(-8, -1);
   const basePool = prev7.length >= 2 ? prev7 : sortedHrv;
   const base = basePool.length ? basePool.reduce((a, b) => a + b.rmssd, 0) / basePool.length : 0;
   const delta = base > 0 && latestHrv ? ((latestHrv.rmssd - base) / base) * 100 : 0;
-  const latestHp = safeHp.length ? [...safeHp].sort((a, b) => a.date.localeCompare(b.date)).pop() : null;
+  const hrvAge = latestHrv ? daysBetweenDates(latestHrv.date, todayStr) : 999;
+  const hrvMode = !latestHrv ? 'none' : (hrvAge === 0 ? 'full' : (hrvAge <= 2 ? 'recent' : 'none'));
+
+  const sortedHp = [...safeHp].sort((a, b) => a.date.localeCompare(b.date));
+  const latestHp = sortedHp.length ? sortedHp[sortedHp.length - 1] : null;
+  const hpAge = latestHp ? daysBetweenDates(latestHp.date, todayStr) : 999;
+  const hooperMode = !latestHp ? 'none' : (hpAge === 0 ? 'full' : (hpAge <= 2 ? 'recent' : 'none'));
+  const activeHp = hooperMode !== 'none' ? latestHp : null;
+  const hpPrev7 = sortedHp.slice(-8, -1);
+  const hpBasePool = hpPrev7.length >= 2 ? hpPrev7 : sortedHp;
+  const hpBase = hpBasePool.length ? hpBasePool.reduce((a, b) => a + b.total, 0) / hpBasePool.length : null;
+  const hpDelta = (activeHp && hpBase !== null) ? (activeHp.total - hpBase) : 0;
 
   let topSport = sportLabel || 'Нет тренировок';
   if (!sportLabel && safeW.length) {
@@ -204,9 +241,17 @@ function buildAthleteSnapshot(id, name, sportLabel, wList, hList, hpList, pObj) 
     sport: topSport,
     weeklyLoad: w0,
     acwr,
+    ctl: Math.round(ctl),
+    tsb,
+    daysSinceLastWorkout,
     rmssd: latestHrv ? latestHrv.rmssd : 0,
     hrvDelta: delta,
+    hrvMode,
     hooper: latestHp ? latestHp.total : null,
+    activeHooper: activeHp ? activeHp.total : null,
+    hooperDelta: hpDelta,
+    hooperMode,
+    noMorningData: hrvMode === 'none' && hooperMode === 'none',
     history: [w3, w2, w1, w0],
     hrTrimpHist: [t3, t2, t1, t0]
   };
@@ -221,13 +266,40 @@ function renderCoachPanel() {
   tbody.innerHTML = '';
   const resolved = coachAthletes.map(a => a.isSelf ? getSelfAthleteSnapshot() : a);
 
+  const evalCoachStatus = (ath) => {
+    const hrvMode = ath.hrvMode || (ath.rmssd > 0 ? 'full' : 'none');
+    const hooperMode = ath.hooperMode || (ath.hooper !== null && ath.hooper !== undefined ? 'full' : 'none');
+    const activeHp = ath.activeHooper !== undefined ? ath.activeHooper : (hooperMode !== 'none' ? ath.hooper : null);
+    const hpDelta = ath.hooperDelta || 0;
+    const isHighHrv = hrvMode === 'full' && ath.hrvDelta <= -12;
+    const isHighHp = activeHp !== null && (activeHp >= 18 || hpDelta >= 5);
+    const isHighFatigue = isHighHrv || isHighHp || ath.acwr > 1.5;
+    const isModHrv = hrvMode !== 'none' && ath.hrvDelta < -5;
+    const isModHp = activeHp !== null && (activeHp >= 13 || hpDelta >= 3);
+    const isMod = !isHighFatigue && (isModHrv || isModHp || ath.acwr > 1.35);
+    const noMorning = Boolean(ath.noMorningData);
+    const score = calcReadinessScore(
+      ath.hrvDelta, ath.acwr, activeHp, hpDelta, ath.tsb || 0, isHighFatigue, isMod, hrvMode, null,
+      { ctl: ath.ctl ?? null, daysSinceLastWorkout: ath.daysSinceLastWorkout ?? null, hooperMode, noMorningData: noMorning }
+    );
+    const isPause = (ath.daysSinceLastWorkout !== null && ath.daysSinceLastWorkout !== undefined && ath.daysSinceLastWorkout >= 8) || ((ath.tsb || 0) > 25);
+    if (isHighFatigue || score < 55) {
+      return { score, tier: 'high', label: 'Высокое утомление', cls: 'bg-rose-100 text-rose-800', isPause };
+    }
+    if (isMod || score < 70) {
+      return { score, tier: 'mod', label: 'Умеренное утомление', cls: 'bg-amber-100 text-amber-800', isPause };
+    }
+    if (score >= 85 && !noMorning && !isPause) {
+      return { score, tier: 'peak', label: 'Пик готовности', cls: 'bg-emerald-200 text-emerald-900', isPause };
+    }
+    return { score, tier: 'ready', label: 'Готов к нагрузке', cls: 'bg-emerald-100 text-emerald-800', isPause };
+  };
+
   for (const ath of resolved) {
-    const hpVal = ath.hooper !== null && ath.hooper !== undefined ? ath.hooper : 10;
-    const isHighFatigue = ath.hrvDelta <= -10 || hpVal >= 18 || ath.acwr > 1.45;
-    const isMod = !isHighFatigue && (ath.acwr > 1.3 || hpVal >= 14);
-    const statusLabel = isHighFatigue ? 'Высокое утомление' : (isMod ? 'Внимание' : 'Готов');
-    const statusCls = isHighFatigue ? 'bg-rose-100 text-rose-800' : (isMod ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800');
-    const athScore = calcReadinessScore(ath.hrvDelta, ath.acwr, hpVal, 0, 0, isHighFatigue, isMod);
+    const st = evalCoachStatus(ath);
+    const statusLabel = st.label;
+    const statusCls = st.cls;
+    const athScore = st.score;
     const tr = document.createElement('tr');
     tr.className = `hover:bg-slate-50 cursor-pointer ${ath.id === selectedCoachAthleteId ? 'bg-emerald-50/40' : ''}`;
     tr.innerHTML = `
@@ -253,16 +325,25 @@ function renderCoachPanel() {
   if (!active) return;
   document.getElementById('coach-detail-title').textContent = `${active.name} — динамика за 4 недели`;
   document.getElementById('coach-detail-sub').textContent = `${active.sport} · ACWR ${active.acwr.toFixed(2)} · HRV ${active.rmssd.toFixed(1)} мс · Хупер ${active.hooper !== null && active.hooper !== undefined ? `${active.hooper}/28` : '—'}`;
-  const actHp = active.hooper !== null && active.hooper !== undefined ? active.hooper : 10;
-  const isRisk = active.hrvDelta <= -10 || actHp >= 18 || active.acwr > 1.45;
+  const actSt = evalCoachStatus(active);
   const badge = document.getElementById('coach-detail-badge');
-  badge.textContent = isRisk ? 'Снизить нагрузку' : 'Оптимальный баланс';
-  badge.className = isRisk ? 'px-2.5 py-1 text-xs font-bold rounded-full bg-rose-100 text-rose-800' : 'px-2.5 py-1 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800';
+  badge.textContent = `${actSt.score}% · ${actSt.label}`;
+  badge.className = `px-2.5 py-1 text-xs font-bold rounded-full ${actSt.cls}`;
+
+  const coachAdvice = actSt.tier === 'high'
+    ? 'Высокое утомление — запланируйте день отдыха или лёгкую восстановительную работу (RPE 2–3).'
+    : actSt.tier === 'mod'
+      ? 'Умеренное утомление — лучше оставить спокойный аэробный объём в Z1–Z2 без интервалов.'
+      : actSt.isPause
+        ? 'Спортсмен выходит из паузы — запланируйте втягивающий объём в Z1–Z2 без резкого скачка интенсивности.'
+        : actSt.tier === 'peak'
+          ? 'Пик готовности — отличное окно для старта, контрольной или ключевой развивающей работы.'
+          : 'Спортсмен хорошо переносит объём — можно сохранять плановую нагрузку.';
 
   document.getElementById('coach-detail-notes').innerHTML = `
     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong>Недельная нагрузка:</strong> ${active.weeklyLoad}</div>
     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong>Отклонение HRV:</strong> ${active.hrvDelta >= 0 ? '+' : ''}${active.hrvDelta.toFixed(1)}% от 7-дн. базы</div>
-    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong>Рекомендация тренеру:</strong> ${isRisk ? 'Высокий риск перегруза — запланируйте восстановительный день (RPE 2–3).' : 'Спортсмен хорошо переносит объём — можно сохранять плановую интенсивность.'}</div>
+    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><strong>Рекомендация тренеру:</strong> ${coachAdvice}</div>
   `;
 
   if (chartCoachAthlete) chartCoachAthlete.destroy();
