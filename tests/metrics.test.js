@@ -323,10 +323,10 @@ test('computeWeightTrendStatus: 1 замер -> Нужен 2-й замер; 2+ �
   assert.strictEqual(st1.fat, null);
 
   const down = [
-    { date: ctx.isoDaysAgo(10), weight: 73.0, bodyFat: 15.5 },
-    { date: ctx.isoDaysAgo(8), weight: 72.8, bodyFat: 15.3 },
-    { date: ctx.isoDaysAgo(3), weight: 72.2, bodyFat: 14.9 },
-    { date: ctx.isoDaysAgo(1), weight: 72.0, bodyFat: 14.8 }
+    { date: ctx.isoDaysAgo(10), weight: 72.6, bodyFat: 15.5 },
+    { date: ctx.isoDaysAgo(8), weight: 72.5, bodyFat: 15.3 },
+    { date: ctx.isoDaysAgo(3), weight: 72.0, bodyFat: 14.9 },
+    { date: ctx.isoDaysAgo(1), weight: 71.9, bodyFat: 14.8 }
   ];
   const stDown = ctx.computeWeightTrendStatus(down);
   assert.strictEqual(stDown.weight.label, 'Плавно вниз');

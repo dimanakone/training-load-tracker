@@ -25,6 +25,7 @@ function loadStoreContext() {
   for (const rel of ['js/utils.js', 'js/store.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, rel), 'utf8'), sandbox, { filename: rel });
   }
+  vm.runInContext('if (typeof SyncAdapter !== "undefined") this.SyncAdapter = SyncAdapter;', sandbox);
   return sandbox;
 }
 
@@ -52,7 +53,8 @@ async function run() {
       segments: []
     }];
 
-    const res = ctx.SyncAdapter.mergeWorkouts([
+    const adapter = ctx.SyncAdapter || ctx.window.SyncAdapter;
+    const res = adapter.mergeWorkouts([
       // Duplicate by id with null RPE -> must NOT overwrite rpe: 7
       { id: 'icu_101', date: '2026-12-01', startTime: '08:00', sport: 'Бег', durationSec: 2700, durationMin: 45, rpe: null, source: 'Intervals.icu', segments: [{ name: 'A', durationSec: 600, rpe: null }] },
       // Duplicate by startedAt within 2 min
