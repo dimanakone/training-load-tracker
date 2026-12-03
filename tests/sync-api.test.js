@@ -25,7 +25,11 @@ function loadStoreContext() {
   for (const rel of ['js/utils.js', 'js/store.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, rel), 'utf8'), sandbox, { filename: rel });
   }
-  vm.runInContext('if (typeof SyncAdapter !== "undefined") this.SyncAdapter = SyncAdapter;', sandbox);
+  vm.runInContext(`
+    if (typeof SyncAdapter !== "undefined") this.SyncAdapter = SyncAdapter;
+    this.setTestWorkouts = function(arr) { workouts = arr; };
+    this.getTestWorkouts = function() { return workouts; };
+  `, sandbox);
   return sandbox;
 }
 
@@ -40,7 +44,7 @@ async function run() {
   // 1. SyncAdapter.mergeWorkouts
   await test('SyncAdapter.mergeWorkouts: не затирает ручной RPE и дедуплицирует по id / startedAt (±2 мин)', async () => {
     const ctx = loadStoreContext();
-    ctx.workouts = [{
+    ctx.setTestWorkouts([{
       id: 'icu_101',
       date: '2026-12-01',
       startTime: '08:00',
@@ -51,7 +55,7 @@ async function run() {
       rpe: 7,
       source: 'Intervals.icu',
       segments: []
-    }];
+    }]);
 
     const adapter = ctx.SyncAdapter || ctx.window.SyncAdapter;
     const res = adapter.mergeWorkouts([
@@ -63,10 +67,11 @@ async function run() {
       { id: 'icu_102', date: '2026-12-02', startTime: '09:00', startedAt: '2026-12-02T09:00:00.000Z', sport: 'Бег', durationSec: 1800, durationMin: 30, rpe: null, source: 'Intervals.icu', segments: [] }
     ]);
 
+    const mergedList = ctx.getTestWorkouts();
     assert.strictEqual(res.added, 1);
     assert.strictEqual(res.skipped, 2);
-    assert.strictEqual(ctx.workouts.length, 2);
-    const w101 = ctx.workouts.find(w => w.id === 'icu_101');
+    assert.strictEqual(mergedList.length, 2);
+    const w101 = mergedList.find(w => w.id === 'icu_101');
     assert.strictEqual(w101.rpe, 7);
     assert.strictEqual(w101.segments.length, 0);
   });
