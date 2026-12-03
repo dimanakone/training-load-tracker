@@ -54,8 +54,8 @@ function switchTab(tabName) {
   document.querySelectorAll('.nav-tab-btn').forEach(btn => {
     const isAct = btn.getAttribute('data-tab-btn') === tabName;
     btn.className = isAct
-      ? 'nav-tab-btn px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition inline-flex items-center gap-1.5'
-      : 'nav-tab-btn px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5';
+      ? 'nav-tab-btn px-2.5 lg:px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition inline-flex items-center gap-1.5'
+      : 'nav-tab-btn px-2.5 lg:px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5';
   });
   document.querySelectorAll('.bottom-tab-btn').forEach(btn => {
     const isAct = btn.getAttribute('data-bottom-tab') === tabName;

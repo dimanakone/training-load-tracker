@@ -37,30 +37,30 @@
             <circle cx="27" cy="12.5" r="2.3" fill="#a7f3d0" />
           </svg>
         </div>
-        <h1 class="text-sm sm:text-lg font-bold text-slate-900 truncate">Трекер нагрузки</h1>
+        <h1 class="text-sm sm:text-lg font-bold text-slate-900 truncate md:hidden lg:block">Трекер нагрузки</h1>
       </button>
 
       <!-- Desktop Tabs -->
       <nav class="hidden md:flex items-center bg-slate-100 p-1 rounded-xl gap-1" aria-label="Разделы">
-        <button type="button" data-tab-btn="home" class="nav-tab-btn px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition inline-flex items-center gap-1.5">
+        <button type="button" data-tab-btn="home" class="nav-tab-btn px-2.5 lg:px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition inline-flex items-center gap-1.5">
           <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
           Главная
         </button>
-        <button type="button" data-tab-btn="workouts" class="nav-tab-btn px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5">
+        <button type="button" data-tab-btn="workouts" class="nav-tab-btn px-2.5 lg:px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5">
           <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
           Тренировки
           <span id="tab-pending-badge" class="hidden px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-600 text-white">0</span>
         </button>
-        <button type="button" data-tab-btn="recovery" class="nav-tab-btn px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5">
+        <button type="button" data-tab-btn="recovery" class="nav-tab-btn px-2.5 lg:px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5">
           <i data-lucide="heart-pulse" class="w-3.5 h-3.5"></i>
           Здоровье
           <span id="tab-recovery-dot" data-tip="Незаполненные утренние замеры за сегодня (HRV и/или Индекс Хупера)" class="tip-trigger hidden w-2 h-2 rounded-full bg-rose-500"></span>
         </button>
-        <button type="button" data-tab-btn="load" class="nav-tab-btn px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5">
+        <button type="button" data-tab-btn="load" class="nav-tab-btn px-2.5 lg:px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5">
           <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i>
           Нагрузка
         </button>
-        <button type="button" id="nav-tab-coach" data-tab-btn="coach" style="display:none" class="nav-tab-btn px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5">
+        <button type="button" id="nav-tab-coach" data-tab-btn="coach" style="display:none" class="nav-tab-btn px-2.5 lg:px-3.5 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition inline-flex items-center gap-1.5">
           <i data-lucide="users" class="w-3.5 h-3.5"></i>
           Тренер
         </button>
@@ -74,7 +74,7 @@
         <div id="account-menu-wrap" class="relative group">
           <button id="btn-open-auth" type="button" class="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition whitespace-nowrap">
             <i id="header-auth-icon" data-lucide="log-in" class="w-4 h-4"></i>
-            <span id="header-auth-label">Вход</span>
+            <span id="header-auth-label" class="md:hidden lg:inline">Вход</span>
           </button>
           <!-- Hover Dropdown when logged in -->
           <div id="account-hover-menu" class="hidden absolute right-0 top-full pt-1.5 w-52 z-40">
@@ -693,7 +693,7 @@
       </div>
 
       <!-- Mobile Workout Cards (<lg) -->
-      <div id="workouts-mobile-cards" class="lg:hidden mt-3 space-y-2.5"></div>
+      <div id="workouts-mobile-cards" class="lg:hidden mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-start"></div>
 
       <!-- Desktop Table (lg+) -->
       <div class="hidden lg:block overflow-x-auto">
