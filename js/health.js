@@ -642,7 +642,7 @@ function computeReadinessState(precomputedMetrics) {
       badgeClass: 'px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800',
       bannerClass: 'p-4 sm:p-5 rounded-2xl border bg-amber-50/70 border-amber-200 shadow-sm',
       adviceText: isModHooper
-        ? `Рекомендация на сегодня: спокойная аэробная тренировка в Z1–Z2 до 45 мин без интервалов — субъективное восстановление снижено (Хупер ${activeHooper.total}/28)${contextNote}.`
+        ? `Рекомендация на сегодня: спокойная аэробная тренировка в Z1–Z2 без интервалов — субъективное восстановление снижено (Хупер ${activeHooper.total}/28)${contextNote}.`
         : isModRhr
           ? `Рекомендация на сегодня: ровный аэробный объём в Z1–Z2 без ускорений — утренний пульс покоя выше нормы на +${rhrDelta} уд/мин${contextNote}.`
           : `Рекомендация на сегодня: ровная аэробная работа в Z1–Z2 без предельных интервалов — умеренная просадка восстановления или повышенный темп роста нагрузки${contextNote}.`

@@ -252,4 +252,44 @@ test('computeReadinessState: свежий Индекс Хупера с высо�
   assert.ok(parseInt(st.scoreText, 10) <= 54);
 });
 
+
+test('collapseShortIntervalRuns: склеивает >= 2 пар (работа + отдых <= 2:30) и игнорирует случайные <5с нажатия', () => {
+  // 1) 31-33s work + 57-59s recovery (3 pairs) -> single interval_block
+  const segs3060 = [
+    { name: 'Разминка', type: 'warmup', durationSec: 600, distanceKm: 1.8, hrAvg: 132 },
+    { name: 'Интервал 1', type: 'interval', durationSec: 32, distanceKm: 0.18, hrAvg: 172 },
+    { name: 'Восстановление 1', type: 'recovery', durationSec: 58, distanceKm: 0.16, hrAvg: 148 },
+    { name: 'Интервал 2', type: 'interval', durationSec: 31, distanceKm: 0.18, hrAvg: 175 },
+    { name: 'Восстановление 2', type: 'recovery', durationSec: 59, distanceKm: 0.16, hrAvg: 150 },
+    { name: 'Интервал 3', type: 'interval', durationSec: 33, distanceKm: 0.19, hrAvg: 177 },
+    { name: 'Восстановление 3', type: 'recovery', durationSec: 57, distanceKm: 0.15, hrAvg: 151 },
+    { name: 'Заминка', type: 'cooldown', durationSec: 480, distanceKm: 1.4, hrAvg: 135 }
+  ];
+  const res1 = ctx.collapseShortIntervalRuns(segs3060);
+  assert.strictEqual(res1.length, 3);
+  assert.strictEqual(res1[1].type, 'interval_block');
+  assert.strictEqual(res1[1].durationSec, 270);
+
+  // 2) Hill repeats 50s up + 80s down = 130s (<= 150s), 2 pairs -> collapsed
+  const hillSegs = [
+    { name: 'Горка 1', type: 'interval', durationSec: 50, distanceKm: 0.30, hrAvg: 174 },
+    { name: 'Спуск 1', type: 'recovery', durationSec: 80, distanceKm: 0.30, hrAvg: 145 },
+    { name: 'Горка 2', type: 'interval', durationSec: 50, distanceKm: 0.30, hrAvg: 176 },
+    { name: 'Спуск 2', type: 'recovery', durationSec: 80, distanceKm: 0.30, hrAvg: 146 }
+  ];
+  const resHill = ctx.collapseShortIntervalRuns(hillSegs);
+  assert.strictEqual(resHill.length, 1);
+  assert.strictEqual(resHill[0].type, 'interval_block');
+
+  // 3) Single stray 3s lap + 60s steady run -> NOT collapsed
+  const straySegs = [
+    { name: 'Отсечка 1', type: 'steady', durationSec: 60, distanceKm: 0.25, hrAvg: 145 },
+    { name: 'Отсечка 2', type: 'steady', durationSec: 3, distanceKm: 0.01, hrAvg: 146 },
+    { name: 'Отсечка 3', type: 'steady', durationSec: 60, distanceKm: 0.25, hrAvg: 147 },
+    { name: 'Отсечка 4', type: 'steady', durationSec: 60, distanceKm: 0.25, hrAvg: 148 }
+  ];
+  const resStray = ctx.collapseShortIntervalRuns(straySegs);
+  assert.strictEqual(resStray.length, 4);
+});
+
 console.log(`\nВсе тесты пройдены (${passed}/${passed}).`);

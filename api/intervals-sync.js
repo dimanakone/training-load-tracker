@@ -50,6 +50,63 @@ async function getSupabaseUser(accessToken, supabaseUrl, serviceKey) {
   return await resp.json();
 }
 
+function collapseShortIntervalPairsServer(rawSegs, actId) {
+  if (!Array.isArray(rawSegs) || rawSegs.length < 4) return rawSegs;
+  const getSec = (s) => s.durationSec || Math.round((Number(s.durationMin) || 0) * 60);
+  const getSpd = (s) => {
+    const sec = getSec(s);
+    const dM = (Number(s.distanceKm) || 0) * 1000;
+    return (sec >= 5 && dM >= 15) ? (dM / sec) : null;
+  };
+  const isWorkRecoveryPair = (a, b) => {
+    const sa = getSec(a), sb = getSec(b);
+    if (sa < 5 || sb < 5 || (sa + sb) > 150) return false;
+    if (a.type === 'warmup' || a.type === 'cooldown' || b.type === 'warmup' || b.type === 'cooldown') return false;
+    if (a.type === 'interval' && (b.type === 'recovery' || b.type === 'steady')) return true;
+    const va = getSpd(a), vb = getSpd(b);
+    if (va !== null && vb !== null && vb > 0 && (va / vb) >= 1.15) return true;
+    if (a.hrAvg && b.hrAvg && (Number(a.hrAvg) - Number(b.hrAvg)) >= 6) return true;
+    return false;
+  };
+  const out = [];
+  let i = 0;
+  while (i < rawSegs.length) {
+    if (i + 3 < rawSegs.length && isWorkRecoveryPair(rawSegs[i], rawSegs[i + 1])) {
+      let pairs = 0;
+      let j = i;
+      while (j + 1 < rawSegs.length && isWorkRecoveryPair(rawSegs[j], rawSegs[j + 1])) {
+        pairs++;
+        j += 2;
+      }
+      if (pairs >= 2) {
+        const run = rawSegs.slice(i, j);
+        const runTotalSec = run.reduce((acc, s) => acc + getSec(s), 0);
+        const totalDist = run.reduce((acc, s) => acc + (Number(s.distanceKm) || 0), 0);
+        let hrWeightedSum = 0, hrSecSum = 0;
+        run.forEach(s => {
+          const sSec = getSec(s);
+          if (s.hrAvg) { hrWeightedSum += Number(s.hrAvg) * sSec; hrSecSum += sSec; }
+        });
+        out.push({
+          id: `icu_segblk_${actId}_${i + 1}`,
+          name: `Интервальный блок (${pairs}× · ${run.length} отс.)`,
+          type: 'interval_block',
+          durationSec: runTotalSec,
+          durationMin: Math.max(1, Math.round((runTotalSec / 60) * 10) / 10),
+          distanceKm: Math.round(totalDist * 100) / 100,
+          hrAvg: hrSecSum > 0 ? Math.round(hrWeightedSum / hrSecSum) : null,
+          rpe: null
+        });
+        i = j;
+        continue;
+      }
+    }
+    out.push(rawSegs[i]);
+    i++;
+  }
+  return out;
+}
+
 function extractFitSegmentsFromBuffer(rawBuf, actId, zoneThresholds = [94, 113, 132, 150, 169]) {
   if (!rawBuf || rawBuf.length < 14) return null;
   let buf = rawBuf;
@@ -311,7 +368,8 @@ function extractFitSegmentsFromBuffer(rawBuf, actId, zoneThresholds = [94, 113, 
       rpe: null
     };
   });
-  return { segments, fitDurationSec, fitDistanceKm, fitHrAvg, fitHrMax, fitHrZones, fitRpe };
+  const finalSegments = collapseShortIntervalPairsServer(segments, actId);
+  return { segments: finalSegments, fitDurationSec, fitDistanceKm, fitHrAvg, fitHrMax, fitHrZones, fitRpe };
 }
 
 module.exports = async (req, res) => {
@@ -448,7 +506,7 @@ module.exports = async (req, res) => {
                       rpe: null
                     };
                   });
-                  segments = mergeAutoLaps(rawSegs);
+                  segments = collapseShortIntervalPairsServer(mergeAutoLaps(rawSegs), a.id);
                 }
               }
             } catch (e) {}

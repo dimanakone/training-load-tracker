@@ -19,33 +19,51 @@ function formatSegDuration(s) {
   return `${Math.max(1, Math.round(sec / 60))} мин`;
 }
 
-// Auto-collapse consecutive short EMOM/Tabata laps (>=4 laps, each <=90s, avg <=60s so work+rest pair <=2 min)
+// Auto-collapse consecutive short interval pairs (work + recovery <= 150s / 2:30, >= 2 consecutive pairs)
 function collapseShortIntervalRuns(rawSegs) {
   if (!Array.isArray(rawSegs) || rawSegs.length < 4) return rawSegs;
+  const getSec = (s) => s.durationSec || Math.round((Number(s.durationMin) || 0) * 60);
+  const getSpd = (s) => {
+    const sec = getSec(s);
+    const dM = (Number(s.distanceKm) || 0) * 1000;
+    return (sec >= 5 && dM >= 15) ? (dM / sec) : null;
+  };
+  const isWorkRecoveryPair = (a, b) => {
+    const sa = getSec(a), sb = getSec(b);
+    if (sa < 5 || sb < 5 || (sa + sb) > 150) return false;
+    if (a.type === 'warmup' || a.type === 'cooldown' || b.type === 'warmup' || b.type === 'cooldown') return false;
+    // Explicit interval + recovery tags
+    if (a.type === 'interval' && (b.type === 'recovery' || b.type === 'steady')) return true;
+    // Speed/pace contrast (work noticeably faster than recovery)
+    const va = getSpd(a), vb = getSpd(b);
+    if (va !== null && vb !== null && vb > 0 && (va / vb) >= 1.15) return true;
+    // Heart-rate contrast fallback when GPS speed is unavailable
+    if (a.hrAvg && b.hrAvg && (Number(a.hrAvg) - Number(b.hrAvg)) >= 6) return true;
+    return false;
+  };
+
   const out = [];
   let i = 0;
   while (i < rawSegs.length) {
-    const segSec = rawSegs[i].durationSec || Math.round((Number(rawSegs[i].durationMin) || 0) * 60);
-    if (segSec > 0 && segSec <= 90) {
+    if (i + 3 < rawSegs.length && isWorkRecoveryPair(rawSegs[i], rawSegs[i + 1])) {
+      let pairs = 0;
       let j = i;
-      while (j < rawSegs.length) {
-        const sSec = rawSegs[j].durationSec || Math.round((Number(rawSegs[j].durationMin) || 0) * 60);
-        if (sSec > 0 && sSec <= 90) j++;
-        else break;
+      while (j + 1 < rawSegs.length && isWorkRecoveryPair(rawSegs[j], rawSegs[j + 1])) {
+        pairs++;
+        j += 2;
       }
-      const run = rawSegs.slice(i, j);
-      const runTotalSec = run.reduce((a, s) => a + (s.durationSec || Math.round((Number(s.durationMin) || 0) * 60)), 0);
-      const avgSec = run.length > 0 ? (runTotalSec / run.length) : 999;
-      if (run.length >= 4 && avgSec <= 60) {
-        const totalDist = run.reduce((a, s) => a + (Number(s.distanceKm) || 0), 0);
+      if (pairs >= 2) {
+        const run = rawSegs.slice(i, j);
+        const runTotalSec = run.reduce((acc, s) => acc + getSec(s), 0);
+        const totalDist = run.reduce((acc, s) => acc + (Number(s.distanceKm) || 0), 0);
         let hrWeightedSum = 0, hrSecSum = 0;
         run.forEach(s => {
-          const sSec = s.durationSec || Math.round((Number(s.durationMin) || 0) * 60);
+          const sSec = getSec(s);
           if (s.hrAvg) { hrWeightedSum += Number(s.hrAvg) * sSec; hrSecSum += sSec; }
         });
         out.push({
           id: `seg_blk_${Date.now()}_${i}`,
-          name: `Интервальный блок (${run.length} отс.)`,
+          name: `Интервальный блок (${pairs}× · ${run.length} отс.)`,
           type: 'interval_block',
           durationSec: runTotalSec,
           durationMin: Math.max(1, Math.round((runTotalSec / 60) * 10) / 10),
