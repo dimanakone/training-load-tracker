@@ -163,8 +163,10 @@ function test(name, fn) {
 console.log('Запуск тестов парсеров (.fit, .csv, отсечки)...\n');
 
 test('parseFIT: возвращает [] на пустом или битом буфере', () => {
-  assert.deepStrictEqual(ctx.parseFIT(new ArrayBuffer(0), 'empty.fit'), []);
-  assert.deepStrictEqual(ctx.parseFIT(new ArrayBuffer(16), 'bad.fit'), []);
+  const emptyRes = ctx.parseFIT(new ArrayBuffer(0), 'empty.fit');
+  const badRes = ctx.parseFIT(new ArrayBuffer(16), 'bad.fit');
+  assert.ok(Array.isArray(emptyRes) && emptyRes.length === 0);
+  assert.ok(Array.isArray(badRes) && badRes.length === 0);
 });
 
 test('parseFIT: читает сессию, RPE из поля 193, зоны ЧСС и склеивает автокруги (lap_trigger=2)', () => {
@@ -213,8 +215,8 @@ test('parseFIT: читает сессию, RPE из поля 193, зоны ЧС�
   assert.strictEqual(w.segments[1].type, 'interval');
   assert.strictEqual(w.segments[2].type, 'cooldown');
 
-  assert.ok(w.hrZones && typeof w.hrZones === 'object', 'hrZones должны быть рассчитаны');
-  const zoneSum = w.hrZones.z1 + w.hrZones.z2 + w.hrZones.z3 + w.hrZones.z4 + w.hrZones.z5;
+  assert.ok(Array.isArray(w.hrZones) && w.hrZones.length === 5, 'hrZones должны быть массивом из 5 зон');
+  const zoneSum = w.hrZones.reduce((a, b) => a + b, 0);
   assert.strictEqual(zoneSum, 30, 'Сумма минут по зонам ЧСС должна равняться длительности тренировки');
 });
 
@@ -230,7 +232,7 @@ test('collapseShortIntervalRuns: склеивает повторяющиеся �
   const res = ctx.collapseShortIntervalRuns(segs);
   assert.strictEqual(res.length, 3, 'Разминка + склеенная серия интервалов + Заминка');
   assert.strictEqual(res[0].type, 'warmup');
-  assert.strictEqual(res[1].type, 'interval');
+  assert.strictEqual(res[1].type, 'interval_block');
   assert.strictEqual(res[1].durationSec, 240);
   assert.strictEqual(res[2].type, 'cooldown');
 });
