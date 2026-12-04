@@ -46,9 +46,11 @@ module.exports = async (req, res) => {
     return res.status(500).json({ error: 'SUPABASE_SERVICE_ROLE_KEY is not configured on Vercel' });
   }
 
-  const proto = req.headers['x-forwarded-proto'] || 'https';
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
-  const origin = `${proto}://${host}`;
+  const defaultOrigin = (process.env.APP_ORIGIN || 'https://trload.vercel.app').replace(/\/+$/, '');
+  const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
+  const isAllowedLocal = /^localhost(?::\d+)?$/.test(rawHost) || /^127\.0\.0\.1(?::\d+)?$/.test(rawHost);
+  const isAllowedProd = rawHost === 'trload.vercel.app' || rawHost === new URL(defaultOrigin).host.toLowerCase();
+  const origin = isAllowedLocal ? `http://${rawHost}` : (isAllowedProd ? `https://${rawHost}` : defaultOrigin);
   const action = req.query.action || (req.query.code ? 'callback' : 'login');
 
   // 1. Check OAuth availability

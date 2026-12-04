@@ -455,19 +455,24 @@ function initCabinetEvents() {
         showToast('Неверный формат файла бэкапа', 'error');
         return;
       }
-      workouts = data.workouts;
-      if (Array.isArray(data.hrvLogs)) hrvLogs = data.hrvLogs;
-      if (Array.isArray(data.hooperLogs)) hooperLogs = data.hooperLogs;
-      if (Array.isArray(data.weightLogs)) weightLogs = data.weightLogs;
-      if (data.dayTagsMap && typeof data.dayTagsMap === "object") dayTagsMap = data.dayTagsMap;
-      if (data.morningRhrMap && typeof data.morningRhrMap === "object") morningRhrMap = data.morningRhrMap;
-      if (Array.isArray(data.skippedHrvDates)) skippedHrvDates = data.skippedHrvDates;
-      if (data.profile) profile = { ...profile, ...data.profile };
-      if (data.currentUser) currentUser = { ...currentUser, ...data.currentUser };
-      if (Array.isArray(data.coachesWithAccess)) coachesWithAccess = data.coachesWithAccess;
-      if (data.syncIntegrations) syncIntegrations = { ...syncIntegrations, ...data.syncIntegrations };
+      const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+      const isDateStr = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+      workouts = data.workouts.filter(w => isObj(w) && isDateStr(w.date));
+      if (Array.isArray(data.hrvLogs)) hrvLogs = data.hrvLogs.filter(h => isObj(h) && isDateStr(h.date));
+      if (Array.isArray(data.hooperLogs)) hooperLogs = data.hooperLogs.filter(h => isObj(h) && isDateStr(h.date));
+      if (Array.isArray(data.weightLogs)) weightLogs = data.weightLogs.filter(w => isObj(w) && isDateStr(w.date));
+      if (isObj(data.dayTagsMap)) dayTagsMap = data.dayTagsMap;
+      if (isObj(data.morningRhrMap)) morningRhrMap = data.morningRhrMap;
+      if (Array.isArray(data.skippedHrvDates)) skippedHrvDates = data.skippedHrvDates.filter(isDateStr);
+      if (isObj(data.profile)) profile = { ...profile, ...data.profile };
+      if (isObj(data.currentUser)) currentUser = { ...currentUser, ...data.currentUser };
+      if (Array.isArray(data.coachesWithAccess)) coachesWithAccess = data.coachesWithAccess.filter(isObj);
+      if (isObj(data.syncIntegrations)) syncIntegrations = { ...syncIntegrations, ...data.syncIntegrations };
       saveState();
       saveUserAuth();
+      if (window.CloudSync && window.CloudSync.isLoggedIn() && typeof window.CloudSync.flushPendingPushes === 'function') {
+        window.CloudSync.flushPendingPushes();
+      }
       updateHeaderAuthUI();
       updateSyncBadges();
       renderAll();

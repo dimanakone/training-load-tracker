@@ -808,7 +808,8 @@ function renderLoadComparisonChart() {
     }
   });
 
-  renderWeeklyChart();
+  const wkBody = document.getElementById('weekly-chart-body');
+  if (wkBody && !wkBody.classList.contains('hidden')) renderWeeklyChart();
 }
 
 function renderWeeklyChart() {

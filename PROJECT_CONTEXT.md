@@ -1,12 +1,12 @@
 # PROJECT CONTEXT — «Трекер нагрузки»
 
 ## 1. Обзор и деплой
-- **Актуальная версия:** `v0.34.0` (кэш Service Worker: `treker-nagruzki-v0.34.0`).
-- **Последний релиз (`v0.34.0`):**
-  - Переход на семантическое версионирование SemVer (`v0.34.0`, `v0.34.1` и т. д.) и мелкий вывод номера версии внизу Личного кабинета (`index.html`).
-  - В модалке оценки тренировки (`js/rpe-modal.js`) добавлена кнопка дублирования отсечки (`data-seg-dup`) с мгновенным пересчётом темпа, sRPE и зон ЧСС.
-  - В блоке Intervals.icu Личного кабинета (`index.html`, `js/events-cabinet.js`, `js/cloud.js`) добавлены отображение времени последней синхронизации (`#sync-last-intervals`) и кнопка ручного обновления (`#btn-sync-intervals-now`, за последние 14 дней).
-  - Добавлены автономные unit-тесты парсеров `tests/parsers.test.js` (синтетический бинарный `.fit`, склейка автокругов и коротких интервалов, `parseWorkoutCSV`) и их автозапуск в `.github/workflows/tests.yml`.
+- **Актуальная версия:** `v0.34.1` (кэш Service Worker: `treker-nagruzki-v0.34.1`).
+- **Последний релиз (`v0.34.1`):**
+  - **Безопасность:** в `api/intervals-auth.js` добавлен белый список хостов для `origin` (защита от Open Redirect), в `js/health-wellness.js` добавлено экранирование `escapeHtml` на `id` записей веса и Хупера, при импорте JSON-бэкапа (`js/events-cabinet.js`) добавлена валидация структуры записей и немедленная отправка в облако (`flushPendingPushes`).
+  - **Надёжность:** в `api/intervals-sync.js` добавлена обёртка `fetchWithTimeout` (5 сек на списки, 3.5 сек на `.fit`, 3 сек на `/intervals`), чтобы зависший файл Intervals.icu не обрывал всю функцию Vercel по таймауту.
+  - **Оптимизация:** графики на вкладке «Нагрузка» (`js/views-core.js`, `js/views-load.js`) больше не перерисовываются, пока их аккордеоны свёрнуты (`hidden`).
+  - Включён исправленный `tests/parsers.test.js`.
 - **Название:** «Трекер нагрузки — контроль тренировок и восстановления» (закрыт от индексации: `robots.txt` + `noindex, nofollow`).
 - **Продакшн-домен:** `https://trload.vercel.app` (Vercel, репозиторий `dimanakone/training-load-tracker`).
 - **Стек:** модульный zero-build PWA (HTML + Tailwind CDN + Chart.js + Lucide + 17 JS-модулей + Service Worker) + серверные функции Vercel (`/api/*`) + Supabase (Auth + PostgreSQL JSONB + RLS).

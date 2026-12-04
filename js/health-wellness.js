@@ -36,8 +36,8 @@ function renderHooperHistoryTable(sortedAsc) {
       <td class="py-2 px-3 text-slate-700">${hp.soreness}</td>
       <td class="py-2 px-3 font-bold text-amber-700 whitespace-nowrap">${hp.total} / 28</td>
       <td class="py-2 px-3 text-right whitespace-nowrap">
-        <button type="button" data-edit-hp="${hp.id}" class="text-slate-700 hover:text-emerald-700 hover:underline font-medium mr-2">Изменить</button>
-        <button type="button" data-del-hp="${hp.id}" class="text-rose-600 hover:underline font-medium">Удалить</button>
+        <button type="button" data-edit-hp="${escapeHtml(hp.id)}" class="text-slate-700 hover:text-emerald-700 hover:underline font-medium mr-2">Изменить</button>
+        <button type="button" data-del-hp="${escapeHtml(hp.id)}" class="text-rose-600 hover:underline font-medium">Удалить</button>
       </td>
     `;
     tbody.appendChild(tr);
@@ -60,8 +60,8 @@ function renderHooperHistoryTable(sortedAsc) {
           <div><span class="text-slate-400">Мышцы:</span> <span class="font-semibold text-slate-700">${hp.soreness}</span></div>
         </div>
         <div class="flex items-center justify-end gap-3 pt-0.5">
-          <button type="button" data-edit-hp="${hp.id}" class="text-slate-700 hover:text-emerald-700 font-medium">Изменить</button>
-          <button type="button" data-del-hp="${hp.id}" class="text-rose-600 font-medium">Удалить</button>
+          <button type="button" data-edit-hp="${escapeHtml(hp.id)}" class="text-slate-700 hover:text-emerald-700 font-medium">Изменить</button>
+          <button type="button" data-del-hp="${escapeHtml(hp.id)}" class="text-rose-600 font-medium">Удалить</button>
         </div>
       `;
       mobList.appendChild(card);
@@ -252,7 +252,7 @@ function renderWeightHistoryTable(sortedAsc) {
       <td class="py-2 px-3 text-slate-600">${lean ? `${lean} кг` : '—'}</td>
       <td class="py-2 px-3 text-right whitespace-nowrap">
         <button type="button" data-edit-weight="${row.date}" class="text-slate-700 hover:text-emerald-700 hover:underline font-medium mr-2">Изменить</button>
-        <button type="button" data-del-weight="${row.id}" class="text-rose-600 hover:underline font-medium">Удалить</button>
+        <button type="button" data-del-weight="${escapeHtml(row.id)}" class="text-rose-600 hover:underline font-medium">Удалить</button>
       </td>
     `;
     tbody.appendChild(tr);
@@ -265,7 +265,7 @@ function renderWeightHistoryTable(sortedAsc) {
           <span class="font-medium text-slate-800">${row.date}</span>
           <div class="flex items-center gap-2.5 shrink-0">
             <button type="button" data-edit-weight="${row.date}" class="text-slate-700 hover:text-emerald-700 font-medium">Изменить</button>
-            <button type="button" data-del-weight="${row.id}" class="text-rose-600 font-medium">Удалить</button>
+            <button type="button" data-del-weight="${escapeHtml(row.id)}" class="text-rose-600 font-medium">Удалить</button>
           </div>
         </div>
         <div class="grid grid-cols-3 gap-2 text-xs">

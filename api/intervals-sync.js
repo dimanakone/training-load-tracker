@@ -1,5 +1,18 @@
 const zlib = require('zlib');
 
+async function fetchWithTimeout(url, options = {}, timeoutMs = 5000) {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    return fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
+  }
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  try {
+    return await fetch(url, ctrl ? { ...options, signal: ctrl.signal } : options);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 function buildServiceHeaders(serviceKey, extra = {}) {
   const h = { apikey: serviceKey, ...extra };
   if (!String(serviceKey).startsWith('sb_secret_')) {
@@ -443,8 +456,8 @@ module.exports = async (req, res) => {
     );
 
     const [actResp, wellResp] = await Promise.all([
-      fetch(`https://intervals.icu/api/v1/athlete/0/activities?oldest=${oldest}&newest=${newest}`, { headers: { Authorization: icuAuth } }),
-      fetch(`https://intervals.icu/api/v1/athlete/0/wellness?oldest=${oldest}&newest=${newest}`, { headers: { Authorization: icuAuth } })
+      fetchWithTimeout(`https://intervals.icu/api/v1/athlete/0/activities?oldest=${oldest}&newest=${newest}`, { headers: { Authorization: icuAuth } }, 5000),
+      fetchWithTimeout(`https://intervals.icu/api/v1/athlete/0/wellness?oldest=${oldest}&newest=${newest}`, { headers: { Authorization: icuAuth } }, 5000)
     ]);
     if (actResp.status === 401 || actResp.status === 403 || wellResp.status === 401 || wellResp.status === 403) {
       return res.status(401).json({ connected: false, error: 'Intervals.icu authorization expired or revoked' });
@@ -505,7 +518,7 @@ module.exports = async (req, res) => {
         if (idxGlobal < 25 && a.id) {
           // 1) Prefer original FIT file so lap_trigger distinguishes manual laps vs auto-laps!
           try {
-            const fileResp = await fetch(`https://intervals.icu/api/v1/activity/${a.id}/file`, { headers: { Authorization: icuAuth } });
+            const fileResp = await fetchWithTimeout(`https://intervals.icu/api/v1/activity/${a.id}/file`, { headers: { Authorization: icuAuth } }, 3500);
             if (fileResp.ok) {
               const rawBuf = Buffer.from(await fileResp.arrayBuffer());
               fitParsed = extractFitSegmentsFromBuffer(rawBuf, a.id, zoneThresholds);
@@ -517,7 +530,7 @@ module.exports = async (req, res) => {
           } else {
             // 2) Fallback to Intervals.icu /intervals endpoint
             try {
-              const ivResp = await fetch(`https://intervals.icu/api/v1/activity/${a.id}/intervals`, { headers: { Authorization: icuAuth } });
+              const ivResp = await fetchWithTimeout(`https://intervals.icu/api/v1/activity/${a.id}/intervals`, { headers: { Authorization: icuAuth } }, 3000);
               if (ivResp.ok) {
                 const ivData = await ivResp.json();
                 const ivList = Array.isArray(ivData) ? ivData : (ivData && Array.isArray(ivData.icu_intervals) ? ivData.icu_intervals : []);

@@ -382,9 +382,14 @@ function renderAll() {
     renderKpis(sharedMetrics);
     renderLoadHeatmap();
     renderZonesSummary();
-    renderLoadComparisonChart();
-    renderLoadResponseChart();
-    renderWeightLoadChart();
+    const isChartOpen = (id) => {
+      const el = document.getElementById(id);
+      return Boolean(el && !el.classList.contains('hidden'));
+    };
+    if (isChartOpen('compare-chart-body')) renderLoadComparisonChart();
+    if (isChartOpen('weekly-chart-body')) renderWeeklyChart();
+    if (isChartOpen('response-chart-body')) renderLoadResponseChart();
+    if (isChartOpen('wload-chart-body')) renderWeightLoadChart();
   } else if (activeTab === 'coach') {
     renderCoachPanel();
   } else if (activeTab === 'profile') {
