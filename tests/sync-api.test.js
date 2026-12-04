@@ -145,6 +145,84 @@ async function run() {
     }
   });
 
+  // 4. api/intervals-sync.js: возвращает startedAt (UTC ISO) и SyncAdapter дедуплицирует с ручным .fit по времени
+  await test('api/intervals-sync.js + SyncAdapter: startedAt в UTC предотвращает дубли с ручным импортом', async () => {
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-key';
+    const handler = require(path.join(root, 'api/intervals-sync.js'));
+    const origFetch = global.fetch;
+
+    const makeRes = () => {
+      const out = { statusCode: 200, body: null };
+      return {
+        status(code) { out.statusCode = code; return this; },
+        json(obj) { out.body = obj; return out; },
+        get result() { return out; }
+      };
+    };
+
+    try {
+      global.fetch = async (url) => {
+        const u = String(url);
+        if (u.includes('/auth/v1/user')) {
+          return { ok: true, status: 200, json: async () => ({ id: 'u1' }) };
+        }
+        if (u.includes('/rest/v1/user_integrations')) {
+          return { ok: true, status: 200, json: async () => ([{ athlete_id: '0', access_token: 'apikey:secret' }]) };
+        }
+        if (u.includes('/activities?')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ([{
+              id: 'i99999',
+              type: 'Run',
+              name: 'Утренний кросс',
+              start_date: '2026-12-03T05:30:00Z',
+              start_date_local: '2026-12-03T08:30:00',
+              moving_time: 2400,
+              distance: 8000,
+              average_heartrate: 145
+            }])
+          };
+        }
+        if (u.includes('/wellness?')) {
+          return { ok: true, status: 200, json: async () => ([]) };
+        }
+        return { ok: false, status: 404, json: async () => ({}) };
+      };
+
+      const resOk = makeRes();
+      await handler({ headers: { authorization: 'Bearer tok' }, query: { oldest: '2026-12-01' } }, resOk);
+      assert.strictEqual(resOk.result.statusCode, 200);
+      assert.strictEqual(resOk.result.body.workouts.length, 1);
+      const icuWorkout = resOk.result.body.workouts[0];
+      assert.strictEqual(icuWorkout.startedAt, '2026-12-03T05:30:00.000Z');
+
+      // Manual FIT import with a different ID and timestamp within 30 seconds -> must NOT duplicate
+      const ctx = loadStoreContext();
+      ctx.setTestWorkouts([{
+        id: 'fit_1700000000_abcd',
+        externalId: 'fit:2026-12-03T05:30:30.000Z',
+        startedAt: '2026-12-03T05:30:30.000Z',
+        date: '2026-12-03',
+        startTime: '08:30',
+        sport: 'Бег',
+        durationSec: 2400,
+        durationMin: 40,
+        rpe: 6,
+        source: 'morning.fit',
+        segments: []
+      }]);
+      const adapter = ctx.SyncAdapter || ctx.window.SyncAdapter;
+      const mergeRes = adapter.mergeWorkouts([icuWorkout]);
+      assert.strictEqual(mergeRes.added, 0, 'Intervals.icu тренировка с тем же startedAt не должна создавать дубль');
+      assert.strictEqual(mergeRes.skipped, 1);
+      assert.strictEqual(ctx.getTestWorkouts().length, 1);
+    } finally {
+      global.fetch = origFetch;
+    }
+  });
+
   console.log(`\nВсе тесты SyncAdapter и API пройдены (${passed}/${passed}).`);
 }
 

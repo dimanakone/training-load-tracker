@@ -566,10 +566,20 @@ module.exports = async (req, res) => {
         if (resolvedRpe === null && fitParsed && fitParsed.fitRpe !== null && fitParsed.fitRpe !== undefined) {
           resolvedRpe = fitParsed.fitRpe;
         }
+        let startedAtIso = null;
+        if (a.start_date) {
+          const parsedUtc = Date.parse(a.start_date);
+          if (!isNaN(parsedUtc)) startedAtIso = new Date(parsedUtc).toISOString();
+        }
+        if (!startedAtIso && a.start_date_local) {
+          const parsedLoc = Date.parse(a.start_date_local);
+          if (!isNaN(parsedLoc)) startedAtIso = new Date(parsedLoc).toISOString();
+        }
         return {
           id: `icu_${a.id}`,
           date: dtLocal,
           startTime: timeLocal || '08:00',
+          startedAt: startedAtIso,
           sport: mapIntervalsSport(a.type),
           durationSec: finalDurSec,
           durationMin: finalDurMin,

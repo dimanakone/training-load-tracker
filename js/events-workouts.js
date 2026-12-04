@@ -157,10 +157,11 @@ function initWorkoutEvents() {
     const w = workouts.find(x => x.id === activeRpeWorkoutId);
     if (w) {
       w.segments = draftSegments.map(s => ({ ...s }));
+      const effMode = typeof getEffectiveRpeMode === 'function' ? getEffectiveRpeMode() : rpeModalMode;
       if (forceOverallVal !== null) {
         w.rpeMode = 'overall';
         w.rpe = forceOverallVal;
-      } else if (rpeModalMode === 'segments' && draftSegments.length > 0) {
+      } else if (effMode === 'segments' && draftSegments.length > 0) {
         w.rpeMode = 'segments';
         const totalSegSec = w.segments.reduce((acc, s) => acc + getSegSec(s), 0);
         if (totalSegSec > 0) {
@@ -180,7 +181,7 @@ function initWorkoutEvents() {
       w.startTime = normalizeTimeInput(newTime, extractStartTime(w));
       w.startedAt = buildStartedAt(w.date, w.startTime);
       if (newSport) w.sport = newSport;
-      if ((rpeModalMode === 'overall' || forceOverallVal !== null) && newDurSec > 0) {
+      if ((effMode === 'overall' || forceOverallVal !== null) && newDurSec > 0) {
         w.durationSec = newDurSec;
         w.durationMin = Math.max(1, Math.round(newDurSec / 60));
       }
@@ -239,7 +240,8 @@ function initWorkoutEvents() {
   const modalRpeDur = document.getElementById('modal-rpe-dur-mismatch');
   let pendingDurConfirmAction = null;
   const checkDurationMismatchAndRun = (proceedFn) => {
-    if (rpeModalMode === 'segments' && draftSegments.length > 0 && modalRpeDur) {
+    const effMode = typeof getEffectiveRpeMode === 'function' ? getEffectiveRpeMode() : rpeModalMode;
+    if (effMode === 'segments' && draftSegments.length > 0 && modalRpeDur) {
       const segTotalSec = draftSegments.reduce((acc, s) => acc + getSegSec(s), 0);
       const w = workouts.find(x => x.id === activeRpeWorkoutId);
       const inputSec = parseDurationSec(document.getElementById('rpe-w-dur').value, getWorkoutSec(w));
@@ -331,7 +333,8 @@ function initWorkoutEvents() {
     const msgEl = document.getElementById('rpe-inc-msg');
     const backBtn = document.getElementById('btn-rpe-inc-back');
 
-    if (rpeModalMode === 'segments' && draftSegments.length > 0) {
+    const effMode = typeof getEffectiveRpeMode === 'function' ? getEffectiveRpeMode() : rpeModalMode;
+    if (effMode === 'segments' && draftSegments.length > 0) {
       const unratedSegs = draftSegments.filter(s => s.rpe === null || s.rpe === undefined || s.rpe === '');
       const ratedSegs = draftSegments.filter(s => s.rpe !== null && s.rpe !== undefined && s.rpe !== '');
       // Show warning ONLY when segments are partially rated (some rated, some missed)

@@ -107,14 +107,32 @@ function initCabinetEvents() {
           showToast(`Добро пожаловать, ${fullName}! Данные синхронизируются с облаком.`, 'success');
         }
       } else {
-        const { error } = await window.CloudSync.signIn(email, password);
-        if (error) {
-          showToast('Неверный E-mail или пароль (либо E-mail ещё не подтверждён)', 'error');
-          return;
+        const performSignIn = async () => {
+          const { error } = await window.CloudSync.signIn(email, password);
+          if (error) {
+            showToast('Неверный E-mail или пароль (либо E-mail ещё не подтверждён)', 'error');
+            return;
+          }
+          modalAuth.classList.add('hidden');
+          if (currentUser.role === 'coach') switchTab('coach'); else switchTab('profile');
+          showToast(`С возвращением, ${currentUser.name}!`, 'success');
+        };
+        if (window.CloudSync && typeof window.CloudSync.getUnsyncedOwnerInfo === 'function') {
+          if (window.CloudSync.isLoggedIn() && typeof window.CloudSync.flushPendingPushes === 'function') {
+            await window.CloudSync.flushPendingPushes();
+          }
+          const unsynced = window.CloudSync.getUnsyncedOwnerInfo();
+          if (unsynced && unsynced.hasUnsynced) {
+            openConfirmModal(
+              'Есть несинхронизированные данные',
+              'На этом устройстве остались локальные изменения прежнего аккаунта, которые не успели отправиться в облако. При входе в другой аккаунт они будут удалены. Вы можете отменить вход и сначала скачать JSON-бэкап, либо продолжить вход.',
+              'Продолжить вход',
+              async () => { await performSignIn(); }
+            );
+            return;
+          }
         }
-        modalAuth.classList.add('hidden');
-        if (currentUser.role === 'coach') switchTab('coach'); else switchTab('profile');
-        showToast(`С возвращением, ${currentUser.name}!`, 'success');
+        await performSignIn();
       }
     } finally {
       if (submitBtn) {

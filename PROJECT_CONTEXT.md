@@ -1,12 +1,12 @@
 # PROJECT CONTEXT — «Трекер нагрузки»
 
 ## 1. Обзор и деплой
-- **Актуальная версия:** `v0.34.1` (кэш Service Worker: `treker-nagruzki-v0.34.1`).
-- **Последний релиз (`v0.34.1`):**
-  - **Безопасность:** в `api/intervals-auth.js` добавлен белый список хостов для `origin` (защита от Open Redirect), в `js/health-wellness.js` добавлено экранирование `escapeHtml` на `id` записей веса и Хупера, при импорте JSON-бэкапа (`js/events-cabinet.js`) добавлена валидация структуры записей и немедленная отправка в облако (`flushPendingPushes`).
-  - **Надёжность:** в `api/intervals-sync.js` добавлена обёртка `fetchWithTimeout` (5 сек на списки, 3.5 сек на `.fit`, 3 сек на `/intervals`), чтобы зависший файл Intervals.icu не обрывал всю функцию Vercel по таймауту.
-  - **Оптимизация:** графики на вкладке «Нагрузка» (`js/views-core.js`, `js/views-load.js`) больше не перерисовываются, пока их аккордеоны свёрнуты (`hidden`).
-  - Включён исправленный `tests/parsers.test.js`.
+- **Актуальная версия:** `v0.34.2` (кэш Service Worker: `treker-nagruzki-v0.34.2`).
+- **Последний релиз (`v0.34.2`):**
+  - **Модалка RPE (`js/rpe-modal.js`, `js/events-workouts.js`, `index.html`):** реализован умный приоритет отсечек (`getEffectiveRpeMode`). Случайный переход на вкладку «Одна оценка» без выбора балла больше не сбрасывает статус в «Ожидает оценки» и не затирает оценённые отсечки; показывается подсказка о текущем расчёте по отсечкам. Явный клик по баллу 1–10 переключает на единую оценку, а клик по RPE в отсечках возвращает приоритет отсечкам.
+  - **Дедупликация Intervals.icu (`api/intervals-sync.js`):** в ответ API добавлено поле `startedAt` (в UTC ISO из `a.start_date`), чтобы `SyncAdapter.mergeWorkouts` надёжно отсекал дубли с ручным импортом `.fit`/`.tcx` даже при разных ID и смене часового пояса.
+  - **Защита кэша при смене аккаунта (`js/cloud.js`, `js/events-cabinet.js`):** перед входом в другой аккаунт проверяются несинхронизированные данные прежнего аккаунта (`getUnsyncedOwnerInfo` + `flushPendingPushes`) с предупреждением через модалку подтверждения и очисткой осиротевших `dirtyKeys` при подтверждённом переключении.
+  - **Тесты (`tests/metrics.test.js`, `tests/sync-api.test.js`):** добавлены проверки для `isWorkoutPending` / `rpeMode` и сквозной тест `startedAt` + дедупликация с ручным импортом.
 - **Название:** «Трекер нагрузки — контроль тренировок и восстановления» (закрыт от индексации: `robots.txt` + `noindex, nofollow`).
 - **Продакшн-домен:** `https://trload.vercel.app` (Vercel, репозиторий `dimanakone/training-load-tracker`).
 - **Стек:** модульный zero-build PWA (HTML + Tailwind CDN + Chart.js + Lucide + 17 JS-модулей + Service Worker) + серверные функции Vercel (`/api/*`) + Supabase (Auth + PostgreSQL JSONB + RLS).

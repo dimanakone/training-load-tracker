@@ -125,10 +125,26 @@ const CloudSync = (() => {
 
   const STORAGE_KEY_OWNER = 'trimp_cloud_owner_id_v1';
 
-  function clearLocalCacheForAccountSwitch() {
+  function getUnsyncedOwnerInfo() {
+    let ownerId = activeUser && activeUser.id ? activeUser.id : null;
+    if (!ownerId) {
+      try { ownerId = localStorage.getItem(STORAGE_KEY_OWNER); } catch (e) { ownerId = null; }
+    }
+    if (!ownerId) return { hasUnsynced: false, ownerId: null, keys: [] };
+    const keySet = new Set([
+      ...Array.from(getDirtyKeys(ownerId)),
+      ...(activeUser && activeUser.id === ownerId ? Object.keys(pendingValues) : []),
+      ...(activeUser && activeUser.id === ownerId ? Object.keys(pushTimers) : [])
+    ]);
+    const keys = Array.from(keySet).filter(k => SYNC_DATA_KEYS.includes(k));
+    return { hasUnsynced: keys.length > 0, ownerId, keys };
+  }
+
+  function clearLocalCacheForAccountSwitch(prevUserId) {
     clearInMemoryPushQueue();
     lastSyncedWorkoutsMap.clear();
     lastSyncedWorkoutsUserId = null;
+    if (prevUserId) clearDirtyKeys(prevUserId);
     SYNC_DATA_KEYS.forEach(k => {
       try { localStorage.removeItem(k); } catch (e) {}
     });
@@ -154,7 +170,7 @@ const CloudSync = (() => {
     })();
     const nextUserId = sbUser && sbUser.id ? sbUser.id : null;
     if (prevUserId && nextUserId && prevUserId !== nextUserId) {
-      clearLocalCacheForAccountSwitch();
+      clearLocalCacheForAccountSwitch(prevUserId);
     }
     if (nextUserId) {
       try { localStorage.setItem(STORAGE_KEY_OWNER, nextUserId); } catch (e) {}
@@ -902,6 +918,6 @@ const CloudSync = (() => {
     }
   }
 
-  return { init, signIn, signUp, signOut, pullAll, pushAll, flushPendingPushes, schedulePush, updateUserMetadata, fetchMyCoachLinks, grantCoachAccess, revokeCoachAccess, fetchCoachAthletes, connectIntervals, submitIntervalsConnect, disconnectIntervals, syncIntervalsAuto, isLoggedIn: () => Boolean(activeUser) };
+  return { init, signIn, signUp, signOut, pullAll, pushAll, flushPendingPushes, getUnsyncedOwnerInfo, schedulePush, updateUserMetadata, fetchMyCoachLinks, grantCoachAccess, revokeCoachAccess, fetchCoachAthletes, connectIntervals, submitIntervalsConnect, disconnectIntervals, syncIntervalsAuto, isLoggedIn: () => Boolean(activeUser) };
 })();
 window.CloudSync = CloudSync;

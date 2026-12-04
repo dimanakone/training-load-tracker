@@ -361,4 +361,36 @@ test('computeReadinessState: подсказка о наборе недельно
   assert.ok(!st.baselineNote.includes('неверн'));
 });
 
+test('isWorkoutPending: корректно различает оценённые отсечки, частичные отсечки и режим overall', () => {
+  const wFullSegs = {
+    id: 'w_seg_full',
+    date: ctx.isoDaysAgo(0),
+    durationMin: 40,
+    rpe: 6,
+    rpeMode: 'segments',
+    segments: [
+      { durationMin: 15, rpe: 4 },
+      { durationMin: 25, rpe: 7 }
+    ]
+  };
+  assert.strictEqual(ctx.isWorkoutPending(wFullSegs), false);
+  assert.strictEqual(ctx.calcSessionRpe(wFullSegs), 15 * 4 + 25 * 7);
+
+  const wPartialSegs = {
+    ...wFullSegs,
+    segments: [
+      { durationMin: 15, rpe: 4 },
+      { durationMin: 25, rpe: null }
+    ]
+  };
+  assert.strictEqual(ctx.isWorkoutPending(wPartialSegs), true);
+
+  const wOverallEmpty = {
+    ...wFullSegs,
+    rpe: null,
+    rpeMode: 'overall'
+  };
+  assert.strictEqual(ctx.isWorkoutPending(wOverallEmpty), true);
+});
+
 console.log(`\nВсе тесты пройдены (${passed}/${passed}).`);

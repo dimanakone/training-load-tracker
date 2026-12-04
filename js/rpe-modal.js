@@ -1,5 +1,22 @@
 // === rpe-modal.js: Модальное окно редактирования тренировки, отсечек, темпа и шкалы RPE ===
 
+function hasRatedDraftSegments() {
+  return Array.isArray(draftSegments) && draftSegments.length > 0 &&
+    draftSegments.some(s => s.rpe !== null && s.rpe !== undefined && !isNaN(s.rpe));
+}
+
+function getEffectiveRpeMode() {
+  if (rpeModalMode === 'segments' && draftSegments.length > 0) return 'segments';
+  if (
+    rpeModalMode === 'overall' &&
+    (selectedRpeValue === null || selectedRpeValue === undefined || isNaN(selectedRpeValue)) &&
+    hasRatedDraftSegments()
+  ) {
+    return 'segments';
+  }
+  return 'overall';
+}
+
 function updateRpeHeaderPace() {
   const paceEl = document.getElementById('rpe-w-pace');
   if (!paceEl) return;
@@ -37,14 +54,19 @@ function openRpeModal(workoutId, options = {}) {
   const rpeCancelBtn = document.getElementById('btn-cancel-rpe');
   if (rpeTitleEl) rpeTitleEl.textContent = isNewRpeWorkout ? 'Тренировка добавлена — оцените RPE' : 'Редактирование тренировки и RPE';
   if (rpeCancelBtn) rpeCancelBtn.textContent = isNewRpeWorkout ? 'Оценить позже' : 'Отмена';
-  selectedRpeValue = (w.rpe !== null && w.rpe !== undefined && !isNaN(w.rpe)) ? Math.round(w.rpe) : null;
-
   // Clone segments into draft (never lost when switching RPE mode)
   draftSegments = Array.isArray(w.segments) ? w.segments.map(s => ({ ...s })) : [];
   if (w.rpeMode === 'overall') {
     rpeModalMode = 'overall';
   } else {
     rpeModalMode = draftSegments.length > 0 ? 'segments' : 'overall';
+  }
+  const segsHaveRpe = hasRatedDraftSegments();
+  if (w.rpeMode !== 'overall' && segsHaveRpe) {
+    // When workout is rated by segments, keep overall scale unselected until explicitly picked
+    selectedRpeValue = null;
+  } else {
+    selectedRpeValue = (w.rpe !== null && w.rpe !== undefined && !isNaN(w.rpe)) ? Math.round(w.rpe) : null;
   }
 
   const wStartTime = extractStartTime(w);
@@ -249,6 +271,7 @@ function renderSegmentsEditor(w) {
       const i = parseInt(btn.getAttribute('data-seg-idx'), 10);
       const v = parseInt(btn.getAttribute('data-seg-rpe'), 10);
       draftSegments[i].rpe = (Number(draftSegments[i].rpe) === v) ? null : v;
+      if (hasRatedDraftSegments()) selectedRpeValue = null;
       renderSegmentsEditor(w);
       updateRpePreviewSummary(w);
       refreshIcons();
@@ -454,11 +477,14 @@ function updateSegmentsDurationBalance(w) {
 function updateRpePreviewSummary(w) {
   const srpeEl = document.getElementById('rpe-preview-srpe');
   const weightedEl = document.getElementById('rpe-preview-weighted');
+  const segHintEl = document.getElementById('rpe-overall-seg-hint');
   updateSegmentsDurationBalance(w);
 
+  const effMode = getEffectiveRpeMode();
   let sum = 0;
   let durRated = 0;
-  if (rpeModalMode === 'segments' && draftSegments.length > 0) {
+  let effStr = '—';
+  if (effMode === 'segments' && draftSegments.length > 0) {
     for (const s of draftSegments) {
       if (s.rpe !== null && s.rpe !== undefined && !isNaN(s.rpe)) {
         const d = getSegMinutes(s);
@@ -467,8 +493,8 @@ function updateRpePreviewSummary(w) {
       }
     }
     srpeEl.textContent = durRated > 0 ? `${Math.round(sum)}` : '—';
-    const eff = durRated > 0 ? (sum / durRated).toFixed(1) : '—';
-    weightedEl.textContent = `Взвешенный RPE: ${eff} / 10`;
+    effStr = durRated > 0 ? (sum / durRated).toFixed(1) : '—';
+    weightedEl.textContent = `Взвешенный RPE: ${effStr} / 10`;
   } else {
     if (selectedRpeValue === null || selectedRpeValue === undefined) {
       srpeEl.textContent = '—';
@@ -480,10 +506,20 @@ function updateRpePreviewSummary(w) {
     }
   }
 
+  if (segHintEl) {
+    if (rpeModalMode === 'overall' && effMode === 'segments' && durRated > 0) {
+      segHintEl.textContent = `Сейчас расчёт идёт по отсечкам (взвешенный RPE ${effStr}). Выберите балл ниже, чтобы переключиться на единую оценку.`;
+      segHintEl.classList.remove('hidden');
+    } else {
+      segHintEl.textContent = '';
+      segHintEl.classList.add('hidden');
+    }
+  }
+
   const statusBadge = document.getElementById('rpe-modal-status-badge');
   if (statusBadge) {
     statusBadge.classList.remove('hidden');
-    if (rpeModalMode === 'segments' && draftSegments.length > 0) {
+    if (effMode === 'segments' && draftSegments.length > 0) {
       const ratedCount = draftSegments.filter(s => s.rpe !== null && s.rpe !== undefined && !isNaN(s.rpe)).length;
       const totalCount = draftSegments.length;
       if (ratedCount === 0) {
@@ -511,8 +547,8 @@ function updateRpePreviewSummary(w) {
     if (!isNewRpeWorkout) {
       saveBtn.textContent = 'Сохранить';
     } else {
-      const hasAnyRpe = (rpeModalMode === 'segments' && draftSegments.length > 0)
-        ? draftSegments.some(s => s.rpe !== null && s.rpe !== undefined && !isNaN(s.rpe))
+      const hasAnyRpe = (effMode === 'segments' && draftSegments.length > 0)
+        ? hasRatedDraftSegments()
         : (selectedRpeValue !== null && selectedRpeValue !== undefined);
       saveBtn.textContent = hasAnyRpe ? 'Сохранить оценку' : 'Сохранить без RPE';
     }
