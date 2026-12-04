@@ -1,4 +1,4 @@
-const CACHE_NAME = 'treker-nagruzki-v0.33-fix67';
+const CACHE_NAME = 'treker-nagruzki-v0.33-fix68';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -9,12 +9,17 @@ const STATIC_ASSETS = [
   './js/utils.js',
   './js/metrics.js',
   './js/parsers.js',
-  './js/health.js',
+  './js/readiness.js',
+  './js/health-hrv.js',
+  './js/health-wellness.js',
   './js/views-core.js',
   './js/views-cabinet.js',
   './js/views-workouts.js',
   './js/views-load.js',
   './js/rpe-modal.js',
+  './js/events-workouts.js',
+  './js/events-health.js',
+  './js/events-cabinet.js',
   './js/app.js'
 ];
 

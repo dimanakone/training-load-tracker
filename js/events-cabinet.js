@@ -1,0 +1,579 @@
+// === events-cabinet.js: Авторизация, Личный кабинет, режимы, Intervals.icu, JSON-бэкап и чистый старт ===
+
+function initCabinetEvents() {
+  // Auth Modal listeners
+  const modalAuth = document.getElementById('modal-auth');
+  const setAuthMode = (mode) => {
+    authMode = mode;
+    const isReg = mode === 'register';
+    document.getElementById('auth-name-wrap').classList.toggle('hidden', !isReg);
+    document.getElementById('auth-extra-wrap').classList.toggle('hidden', !isReg);
+    document.getElementById('auth-first-name').required = isReg;
+    document.getElementById('auth-sex').required = isReg;
+    document.getElementById('auth-submit-btn').textContent = isReg ? 'Создать аккаунт' : 'Войти';
+    document.getElementById('auth-tab-login').className = !isReg ? 'flex-1 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm' : 'flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-600';
+    document.getElementById('auth-tab-register').className = isReg ? 'flex-1 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-sm' : 'flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-600';
+  };
+  const accWrap = document.getElementById('account-menu-wrap');
+  const accHover = document.getElementById('account-hover-menu');
+  let accHoverTimer = null;
+  accWrap.addEventListener('mouseenter', () => {
+    if (!currentUser.loggedIn) return;
+    if (accHoverTimer) clearTimeout(accHoverTimer);
+    accHover.classList.remove('hidden');
+  });
+  accWrap.addEventListener('mouseleave', () => {
+    accHoverTimer = setTimeout(() => accHover.classList.add('hidden'), 150);
+  });
+
+  document.getElementById('btn-open-auth').addEventListener('click', () => {
+    if (currentUser.loggedIn) {
+      accHover.classList.add('hidden');
+      switchTab('profile');
+    } else {
+      modalAuth.classList.remove('hidden');
+    }
+  });
+  document.getElementById('btn-hover-cabinet').addEventListener('click', () => {
+    accHover.classList.add('hidden');
+    switchTab('profile');
+  });
+  document.getElementById('btn-hover-switch').addEventListener('click', () => {
+    accHover.classList.add('hidden');
+    modalAuth.classList.remove('hidden');
+  });
+  document.getElementById('btn-hover-logout').addEventListener('click', () => {
+    accHover.classList.add('hidden');
+    document.getElementById('btn-cab-logout').click();
+  });
+  document.getElementById('btn-cab-auth').addEventListener('click', () => modalAuth.classList.remove('hidden'));
+  document.getElementById('btn-close-auth').addEventListener('click', () => modalAuth.classList.add('hidden'));
+  document.getElementById('auth-tab-login').addEventListener('click', () => setAuthMode('login'));
+  document.getElementById('auth-tab-register').addEventListener('click', () => setAuthMode('register'));
+  document.getElementById('auth-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('auth-email').value.trim();
+    const password = document.getElementById('auth-password').value;
+    if (!email || !email.includes('@') || !password || password.length < 6) {
+      showToast('Укажите корректный E-mail и пароль (минимум 6 символов)', 'error');
+      return;
+    }
+    const firstName = document.getElementById('auth-first-name').value.trim();
+    const lastName = document.getElementById('auth-last-name').value.trim();
+    const regSex = document.getElementById('auth-sex').value;
+    const regLevel = document.getElementById('auth-level').value || 'amateur';
+    if (authMode === 'register' && (!firstName || !regSex)) {
+      showToast('Укажите имя и пол для регистрации', 'error');
+      return;
+    }
+
+    const submitBtn = document.getElementById('auth-submit-btn');
+    const prevBtnTxt = submitBtn ? submitBtn.textContent : '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = authMode === 'register' ? 'Создание...' : 'Вход...';
+    }
+
+    try {
+      if (authMode === 'register') {
+        const regDob = document.getElementById('auth-birthdate')?.value || '';
+        const regAge = getAgeFromBirthDate(regDob);
+        profile.sex = regSex;
+        profile.level = regLevel;
+        if (regDob && regAge !== null) {
+          profile.birthDate = regDob;
+          profile.age = regAge;
+          profile.hrMax = Math.round(208 - 0.7 * regAge);
+          const m = profile.hrMax;
+          profile.zoneThresholds = [Math.round(m * 0.5), Math.round(m * 0.6), Math.round(m * 0.7), Math.round(m * 0.8), Math.round(m * 0.9)];
+        }
+        saveState();
+        const fullName = [firstName, lastName].filter(Boolean).join(' ');
+        const { data, error } = await window.CloudSync.signUp(email, password, {
+          full_name: fullName,
+          first_name: firstName,
+          last_name: lastName,
+          role: 'athlete'
+        });
+        if (error) {
+          showToast(error.message || 'Не удалось создать аккаунт', 'error');
+          return;
+        }
+        modalAuth.classList.add('hidden');
+        if (data && !data.session) {
+          showToast('Аккаунт создан! Подтвердите E-mail по ссылке из письма, затем войдите.', 'info');
+        } else {
+          switchTab('profile');
+          showToast(`Добро пожаловать, ${fullName}! Данные синхронизируются с облаком.`, 'success');
+        }
+      } else {
+        const { error } = await window.CloudSync.signIn(email, password);
+        if (error) {
+          showToast('Неверный E-mail или пароль (либо E-mail ещё не подтверждён)', 'error');
+          return;
+        }
+        modalAuth.classList.add('hidden');
+        if (currentUser.role === 'coach') switchTab('coach'); else switchTab('profile');
+        showToast(`С возвращением, ${currentUser.name}!`, 'success');
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = prevBtnTxt;
+      }
+    }
+  });
+  document.getElementById('btn-demo-athlete')?.addEventListener('click', () => {
+    currentUser = { name: 'Атлет (Демо)', email: 'athlete@example.com', role: 'athlete', loggedIn: true };
+    loadSampleDemoData();
+    saveUserAuth();
+    updateHeaderAuthUI();
+    modalAuth.classList.add('hidden');
+    switchTab('home');
+    showToast('Демо-режим активирован (режим тренера можно включить в Кабинете)', 'success');
+  });
+
+  // Profile Cabinet listeners
+  document.getElementById('btn-calc-hrmax-age').addEventListener('click', () => {
+    const dobVal = document.getElementById('cab-birthdate')?.value || '';
+    const ageVal = getAgeFromBirthDate(dobVal) ?? getProfileAge(profile);
+    if (ageVal === null) {
+      showToast('Укажите корректную дату рождения', 'error');
+      return;
+    }
+    const estMax = Math.round(208 - 0.7 * ageVal);
+    document.getElementById('cab-hr-max').value = estMax;
+    showToast(`Расчётный ЧСС макс. по Танака (${formatAgeLabel(ageVal)}): ${estMax} уд/мин (нажмите «Сохранить профиль»)`, 'info');
+  });
+  document.getElementById('cab-birthdate')?.addEventListener('change', (e) => {
+    const lbl = document.getElementById('cab-age-calc');
+    const a = getAgeFromBirthDate(e.target.value);
+    if (lbl) lbl.textContent = a !== null ? formatAgeLabel(a) : '';
+  });
+  document.getElementById('auth-birthdate')?.addEventListener('change', (e) => {
+    const lbl = document.getElementById('auth-age-calc');
+    const a = getAgeFromBirthDate(e.target.value);
+    if (lbl) lbl.textContent = a !== null ? formatAgeLabel(a) : '';
+  });
+  document.getElementById('btn-calc-pct-zones').addEventListener('click', () => {
+    const hrMaxVal = parseInt(document.getElementById('cab-hr-max').value, 10) || profile.hrMax || 188;
+    const pctStr = (document.getElementById('cab-zone-pcts').value || '').trim();
+    if (!pctStr) {
+      showToast('Ошибка: поле % от ЧСС макс. пустое — введите 5 процентов (например: 50, 60, 70, 80, 90)', 'error');
+      return;
+    }
+    const rawPcts = pctStr
+      .split(/[,;\s]+/)
+      .map(x => parseFloat(x))
+      .filter(x => !isNaN(x) && x > 20 && x <= 100);
+    if (rawPcts.length !== 5 || !(rawPcts[0] < rawPcts[1] && rawPcts[1] < rawPcts[2] && rawPcts[2] < rawPcts[3] && rawPcts[3] < rawPcts[4])) {
+      showToast('Ошибка: укажите 5 возрастающих процентов (например: 50, 60, 70, 80, 90)', 'error');
+      return;
+    }
+    rawPcts.forEach((p, idx) => {
+      document.getElementById(`cab-z${idx + 1}`).value = Math.round((hrMaxVal * p) / 100);
+    });
+    showToast('Зоны рассчитаны по % от ЧСС макс. (нажмите «Сохранить профиль»)', 'info');
+  });
+  document.getElementById('cab-zone-method')?.addEventListener('change', (e) => {
+    const mode = e.target.value || 'pct';
+    document.getElementById('cab-zones-pane-pct')?.classList.toggle('hidden', mode !== 'pct');
+    document.getElementById('cab-zones-pane-lthr')?.classList.toggle('hidden', mode !== 'lthr');
+  });
+  document.getElementById('btn-calc-lthr-zones').addEventListener('click', () => {
+    const lthr = parseInt(document.getElementById('cab-lthr').value, 10);
+    if (isNaN(lthr) || lthr < 100 || lthr > 210) {
+      showToast('Укажите корректный ПАНО (100–210 уд/мин)', 'error');
+      return;
+    }
+    const computed = [Math.round(lthr * 0.65), Math.round(lthr * 0.81), Math.round(lthr * 0.89), Math.round(lthr * 0.94), Math.round(lthr * 1.00)];
+    computed.forEach((v, idx) => { document.getElementById(`cab-z${idx + 1}`).value = v; });
+    showToast('Зоны ЧСС рассчитаны от ПАНО (нажмите «Сохранить профиль»)', 'info');
+  });
+  document.getElementById('cab-hr-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const hrRestVal = parseInt(document.getElementById('cab-hr-rest').value, 10);
+    const hrMaxVal = parseInt(document.getElementById('cab-hr-max').value, 10);
+    if (isNaN(hrRestVal) || isNaN(hrMaxVal) || hrRestVal >= hrMaxVal || (hrMaxVal - hrRestVal) < 20) {
+      showToast('Ошибка: ЧСС покоя должна быть меньше ЧСС макс. минимум на 20 уд/мин', 'error');
+      return;
+    }
+    const pctPane = document.getElementById('cab-zones-pane-pct');
+    if (pctPane && !pctPane.classList.contains('hidden')) {
+      const pctRawStr = (document.getElementById('cab-zone-pcts')?.value || '').trim();
+      const pctArr = pctRawStr.split(/[,;\s]+/).map(x => parseFloat(x)).filter(x => !isNaN(x) && x > 20 && x <= 100);
+      if (!pctRawStr || pctArr.length !== 5 || !(pctArr[0] < pctArr[1] && pctArr[1] < pctArr[2] && pctArr[2] < pctArr[3] && pctArr[3] < pctArr[4])) {
+        showToast('Ошибка: укажите 5 возрастающих процентов от ЧСС макс. (например: 50, 60, 70, 80, 90)', 'error');
+        return;
+      }
+    }
+    const zVals = [1, 2, 3, 4, 5].map(i => parseInt(document.getElementById(`cab-z${i}`).value, 10));
+    if (zVals.some(isNaN) || !(zVals[0] < zVals[1] && zVals[1] < zVals[2] && zVals[2] < zVals[3] && zVals[3] < zVals[4])) {
+      showToast('Ошибка: границы зон Z1–Z5 должны идти строго по возрастанию', 'error');
+      return;
+    }
+    const fn = document.getElementById('cab-input-first-name').value.trim();
+    const ln = document.getElementById('cab-input-last-name').value.trim();
+    if (!fn) {
+      showToast('Имя не может быть пустым', 'error');
+      return;
+    }
+    currentUser.firstName = fn;
+    currentUser.lastName = ln;
+    currentUser.name = [fn, ln].filter(Boolean).join(' ');
+    profile.hrRest = hrRestVal;
+    profile.hrMax = hrMaxVal;
+    profile.sex = document.getElementById('cab-sex').value;
+    profile.level = document.getElementById('cab-level').value || 'amateur';
+    const dobVal = document.getElementById('cab-birthdate')?.value || '';
+    const ageVal = getAgeFromBirthDate(dobVal);
+    profile.birthDate = dobVal || null;
+    profile.age = ageVal;
+    const lthrRaw = parseInt(document.getElementById('cab-lthr').value, 10); profile.lthr = (!isNaN(lthrRaw) && lthrRaw >= 100 && lthrRaw <= 210) ? lthrRaw : null;
+    const gTog = document.getElementById('toggle-weekly-goals');
+    profile.weeklyGoalsEnabled = gTog ? !!gTog.checked : false;
+    const ghVal = parseFloat(document.getElementById('cab-goal-hours')?.value);
+    const gdVal = parseFloat(document.getElementById('cab-goal-dist')?.value);
+    profile.weeklyGoalHours = (!isNaN(ghVal) && ghVal >= 0) ? ghVal : 0;
+    profile.weeklyGoalDist = (!isNaN(gdVal) && gdVal >= 0) ? gdVal : 0;
+    profile.zoneThresholds = zVals;
+    saveUserAuth();
+    saveState();
+    if (window.CloudSync && window.CloudSync.isLoggedIn()) {
+      window.CloudSync.updateUserMetadata({
+        first_name: fn,
+        last_name: ln,
+        full_name: currentUser.name,
+        role: currentUser.role
+      });
+      window.CloudSync.flushPendingPushes();
+    }
+    updateHeaderAuthUI();
+    renderAll();
+    renderCabinetPanel();
+    showToast('Личный кабинет обновлён', 'success');
+  });
+  document.getElementById('cab-grant-coach-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('cab-coach-email').value.trim();
+    if (!email) return;
+    const { error } = await window.CloudSync.grantCoachAccess(email);
+    if (error) {
+      showToast(`Ошибка выдачи доступа: ${error.message || error}`, 'error');
+      return;
+    }
+    document.getElementById('cab-coach-email').value = '';
+    renderCabinetPanel();
+    showToast('Доступ тренеру открыт', 'success');
+  });
+  document.getElementById('btn-cab-logout').addEventListener('click', async () => {
+    const res = await window.CloudSync.signOut();
+    if (res && res.ok === false) {
+      openConfirmModal(
+        'Не удалось синхронизировать данные',
+        'Последние изменения ещё не отправлены в облако (нет сети или ошибка сервера). Вы можете остаться в аккаунте и повторить позже, либо выйти сейчас — локальная копия сохранится на этом устройстве.',
+        'Выйти, сохранив локально',
+        async () => {
+          await window.CloudSync.signOut({ forceKeepLocal: true });
+          showToast('Вы вышли из аккаунта. Локальная копия данных сохранена', 'info');
+        }
+      );
+      return;
+    }
+    showToast('Вы вышли из аккаунта');
+  });
+
+  // Coach Add Athlete listener
+  document.getElementById('coach-add-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const code = document.getElementById('coach-invite-input').value.trim();
+    if (!code) return;
+    if (window.CloudSync && window.CloudSync.isLoggedIn()) {
+      document.getElementById('coach-invite-input').value = '';
+      showToast('Чтобы добавить реального ученика, попросите его открыть доступ вашему email в разделе «Доступ для тренеров» и нажмите «Обновить»', 'info');
+      return;
+    }
+    const newId = 'ath_' + Date.now();
+    coachAthletes.push({
+      id: newId,
+      name: `Спортсмен (${code})`,
+      sport: 'Бег',
+      weeklyLoad: 1120,
+      acwr: 1.05,
+      rmssd: 62.5,
+      hrvDelta: 2.4,
+      hooper: 10,
+      history: [950, 1010, 1080, 1120],
+      hrTrimpHist: [820, 880, 910, 960]
+    });
+    selectedCoachAthleteId = newId;
+    document.getElementById('coach-invite-input').value = '';
+    renderCoachPanel();
+    showToast(`Спортсмен ${code} добавлен в команду`, 'success');
+  });
+
+  // Integrations & Sync listeners inside Personal Cabinet
+  window.updateSyncBadges = () => {
+    const bIcu = document.getElementById('sync-badge-intervals');
+    const btnIcu = document.getElementById('btn-toggle-intervals');
+    if (bIcu && btnIcu) {
+      bIcu.textContent = syncIntegrations.icu ? 'Автосинхронизация активна' : 'Не подключено';
+      bIcu.className = syncIntegrations.icu ? 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap' : 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-700 whitespace-nowrap';
+      btnIcu.textContent = syncIntegrations.icu ? 'Отключить Intervals.icu' : 'Подключить Intervals.icu';
+    }
+  };
+
+  window.updateSyncBadges();
+  document.getElementById('btn-toggle-intervals')?.addEventListener('click', async () => {
+    if (syncIntegrations.icu) {
+      openConfirmModal(
+        'Отключить Intervals.icu?',
+        'Автоматическая загрузка новых тренировок и утренних метрик из Intervals.icu остановится. Уже загруженные данные в журнале сохранятся.',
+        'Отключить',
+        async () => {
+          const res = await window.CloudSync.disconnectIntervals();
+          window.updateSyncBadges();
+          if (res && !res.ok) {
+            showToast(res.error || 'Не удалось отключить Intervals.icu', 'error');
+            return;
+          }
+          showToast('Intervals.icu отключён', 'info');
+        }
+      );
+    } else {
+      await window.CloudSync.connectIntervals();
+    }
+  });
+
+  const modalIcuKey = document.getElementById('modal-intervals-key');
+  document.getElementById('btn-close-intervals-key')?.addEventListener('click', () => modalIcuKey?.classList.add('hidden'));
+  document.getElementById('btn-cancel-intervals-key')?.addEventListener('click', () => modalIcuKey?.classList.add('hidden'));
+  document.getElementById('intervals-key-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const keyVal = document.getElementById('intervals-api-key-input')?.value.trim() || '';
+    const daysVal = parseInt(document.getElementById('intervals-history-days')?.value ?? '30', 10);
+    const res = await window.CloudSync.submitIntervalsConnect(keyVal, daysVal);
+    if (res.redirecting) return;
+    if (res.error) {
+      showToast(res.error, 'error');
+      return;
+    }
+    if (document.getElementById('intervals-api-key-input')) document.getElementById('intervals-api-key-input').value = '';
+    modalIcuKey?.classList.add('hidden');
+    window.updateSyncBadges();
+    showToast('Intervals.icu подключён — данные синхронизированы', 'success');
+  });
+
+
+  // JSON Backup & Restore listeners
+  document.getElementById('btn-export-json').addEventListener('click', () => {
+    const payload = {
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      profile,
+      currentUser,
+      workouts,
+      hrvLogs,
+      hooperLogs,
+      weightLogs,
+      dayTagsMap,
+      morningRhrMap,
+      skippedHrvDates,
+      coachesWithAccess,
+      syncIntegrations
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `trimp_backup_${isoDaysAgo(0)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast('Резервная копия JSON скачана', 'success');
+  });
+
+  document.getElementById('input-import-json').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data || !Array.isArray(data.workouts)) {
+        showToast('Неверный формат файла бэкапа', 'error');
+        return;
+      }
+      workouts = data.workouts;
+      if (Array.isArray(data.hrvLogs)) hrvLogs = data.hrvLogs;
+      if (Array.isArray(data.hooperLogs)) hooperLogs = data.hooperLogs;
+      if (Array.isArray(data.weightLogs)) weightLogs = data.weightLogs;
+      if (data.dayTagsMap && typeof data.dayTagsMap === "object") dayTagsMap = data.dayTagsMap;
+      if (data.morningRhrMap && typeof data.morningRhrMap === "object") morningRhrMap = data.morningRhrMap;
+      if (Array.isArray(data.skippedHrvDates)) skippedHrvDates = data.skippedHrvDates;
+      if (data.profile) profile = { ...profile, ...data.profile };
+      if (data.currentUser) currentUser = { ...currentUser, ...data.currentUser };
+      if (Array.isArray(data.coachesWithAccess)) coachesWithAccess = data.coachesWithAccess;
+      if (data.syncIntegrations) syncIntegrations = { ...syncIntegrations, ...data.syncIntegrations };
+      saveState();
+      saveUserAuth();
+      updateHeaderAuthUI();
+      updateSyncBadges();
+      renderAll();
+      renderCabinetPanel();
+      showToast('Данные успешно восстановлены из бэкапа', 'success');
+    } catch (err) {
+      showToast('Ошибка чтения JSON-файла', 'error');
+    }
+  });
+
+
+  document.getElementById('guest-btn-auth')?.addEventListener('click', () => {
+    setAuthMode('register');
+    modalAuth.classList.remove('hidden');
+  });
+  document.getElementById('guest-btn-demo')?.addEventListener('click', () => {
+    loadSampleDemoData();
+    showToast('Демо-данные за 30 дней загружены для ознакомления', 'success');
+  });
+  document.getElementById('demo-banner-btn-auth')?.addEventListener('click', () => {
+    setAuthMode('register');
+    modalAuth.classList.remove('hidden');
+  });
+  document.getElementById('demo-banner-btn-clear')?.addEventListener('click', () => {
+    clearDemoRecordsKeepReal();
+    renderAll();
+    showToast('Демо-данные очищены', 'success');
+  });
+  document.getElementById('onb-btn-add-workout')?.addEventListener('click', () => openAddWorkoutModal('import'));
+  document.getElementById('onb-btn-checkin')?.addEventListener('click', () => document.getElementById('btn-open-checkin')?.click());
+  document.getElementById('onb-btn-load-demo')?.addEventListener('click', () => {
+    loadSampleDemoData();
+    showToast('Демо-данные за 30 дней загружены для ознакомления', 'success');
+  });
+  document.getElementById('btn-load-sample-data')?.addEventListener('click', () => {
+    openConfirmModal(
+      'Загрузить демо-пример?',
+      'Будут добавлены тестовые 30 дней тренировок, HRV, Хупера и веса для ознакомления с графиками.',
+      'Загрузить',
+      () => {
+        loadSampleDemoData();
+        showToast('Демо-данные за 30 дней загружены', 'success');
+      }
+    );
+  });
+
+
+  // Clean start (with confirmation)
+  document.getElementById('btn-clean-start').addEventListener('click', () => {
+    const icuOn = Boolean(syncIntegrations && syncIntegrations.icu);
+    const cleanMsg = icuOn
+      ? 'Будут удалены все текущие тренировки, замеры HRV, оценки Хупера, вес и теги дня, а синхронизация с Intervals.icu будет отключена, чтобы старые данные не загрузились обратно. Профиль ЧСС и зоны сохранятся.'
+      : 'Будут удалены все текущие тренировки, замеры HRV, оценки Хупера, вес и теги дня. Профиль ЧСС и зоны сохранятся.';
+    openConfirmModal(
+      'Начать с чистого листа?',
+      cleanMsg,
+      'Очистить всё',
+      async () => {
+        workouts = [];
+        hrvLogs = [];
+        hooperLogs = [];
+        weightLogs = [];
+        dayTagsMap = {};
+        morningRhrMap = {};
+        skippedHrvDates = [];
+        profile.workoutsClearedAt = null;
+        profile.deletedIcuIds = [];
+        if (icuOn && window.CloudSync && typeof window.CloudSync.disconnectIntervals === 'function') {
+          await window.CloudSync.disconnectIntervals();
+          if (typeof window.updateSyncBadges === 'function') window.updateSyncBadges();
+        }
+        saveState();
+        if (window.CloudSync && typeof window.CloudSync.flushPendingPushes === 'function') {
+          await window.CloudSync.flushPendingPushes();
+        }
+        renderAll();
+        renderLoadHeatmap();
+        renderLoadResponseChart();
+        switchTab('workouts');
+        showToast(icuOn ? 'Данные очищены, Intervals.icu отключён — можно начинать с чистого листа!' : 'Данные очищены — можно начинать с чистого листа!', 'success');
+      }
+    );
+  });
+
+
+  document.getElementById('toggle-weekly-goals')?.addEventListener('change', (e) => {
+    const on = !!e.target.checked;
+    profile.weeklyGoalsEnabled = on;
+    const lbl = document.getElementById('cab-goals-switch-lbl');
+    const wrap = document.getElementById('cab-goals-inputs-wrap');
+    if (lbl) {
+      lbl.textContent = on ? 'Вкл' : 'Выкл';
+      lbl.className = `text-[11px] font-semibold ${on ? 'text-emerald-700' : 'text-slate-400'}`;
+    }
+    if (wrap) wrap.classList.toggle('hidden', !on);
+    saveState();
+    renderKpis();
+    renderHome();
+    showToast(on ? 'Недельный план (цель) включён' : 'Недельный план (цель) выключен', on ? 'success' : 'info');
+  });
+  ['cab-goal-hours', 'cab-goal-dist'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', () => {
+      const ghVal = parseFloat(document.getElementById('cab-goal-hours')?.value);
+      const gdVal = parseFloat(document.getElementById('cab-goal-dist')?.value);
+      profile.weeklyGoalHours = (!isNaN(ghVal) && ghVal >= 0) ? ghVal : 0;
+      profile.weeklyGoalDist = (!isNaN(gdVal) && gdVal >= 0) ? gdVal : 0;
+      saveState();
+      renderKpis();
+      renderHome();
+      showToast('Недельный план (цель) обновлён', 'success');
+    });
+  });
+
+  document.getElementById('toggle-hrv-paused').addEventListener('change', (e) => {
+    profile.hrvPaused = e.target.checked;
+    const noHrvLbl = document.getElementById('cab-nohrv-switch-lbl');
+    if (noHrvLbl) {
+      noHrvLbl.textContent = profile.hrvPaused ? 'Вкл' : 'Выкл';
+      noHrvLbl.className = `text-[11px] font-semibold ${profile.hrvPaused ? 'text-emerald-700' : 'text-slate-400'}`;
+    }
+    saveState();
+    renderAll();
+    showToast(profile.hrvPaused ? 'Режим без датчика HRV включён: готовность считается по Хуперу, ЧСС покоя и нагрузке' : 'Мониторинг HRV снова активен', 'info');
+  });
+
+  document.getElementById('toggle-coach-mode')?.addEventListener('change', async (e) => {
+    const on = !!e.target.checked;
+    currentUser.role = on ? 'coach' : 'athlete';
+    const coachLbl = document.getElementById('cab-coach-switch-lbl');
+    if (coachLbl) {
+      coachLbl.textContent = on ? 'Вкл' : 'Выкл';
+      coachLbl.className = `text-[11px] font-semibold ${on ? 'text-emerald-700' : 'text-slate-400'}`;
+    }
+    saveUserAuth();
+    updateHeaderAuthUI();
+    renderCabinetPanel();
+    if (window.CloudSync && window.CloudSync.isLoggedIn()) {
+      window.CloudSync.updateUserMetadata({ role: currentUser.role });
+      if (on) await window.CloudSync.fetchCoachAthletes();
+    }
+    showToast(
+      on
+        ? 'Режим тренера включён: в меню открыта вкладка «Тренер»'
+        : 'Режим тренера выключен',
+      on ? 'success' : 'info'
+    );
+  });
+
+  document.getElementById('btn-coach-refresh')?.addEventListener('click', async () => {
+    if (window.CloudSync && window.CloudSync.isLoggedIn()) {
+      await window.CloudSync.fetchCoachAthletes();
+      renderCoachPanel();
+      showToast('Данные подопечных обновлены', 'success');
+    } else {
+      renderCoachPanel();
+      showToast('Обновлено (локальный режим)', 'info');
+    }
+  });
+
+}

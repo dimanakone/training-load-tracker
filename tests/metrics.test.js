@@ -54,7 +54,7 @@ function loadAppContext() {
     getLevelThresholds: () => ({ acwrOptMax: 1.30, acwrHigh: 1.50, tsbFatigue: -25, hrvMod: -5, hrvHigh: -12 })
   };
   vm.createContext(sandbox);
-  for (const rel of ['js/utils.js', 'js/metrics.js', 'js/health.js']) {
+  for (const rel of ['js/utils.js', 'js/metrics.js', 'js/readiness.js', 'js/health-hrv.js', 'js/health-wellness.js']) {
     const code = fs.readFileSync(path.join(root, rel), 'utf8');
     vm.runInContext(code, sandbox, { filename: rel });
   }
