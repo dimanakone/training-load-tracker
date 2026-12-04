@@ -30,7 +30,7 @@
 - `js/rpe-modal.js` — модальное окно редактирования тренировки, отсечек и шкалы RPE
 - `js/events-workouts.js`, `js/events-health.js`, `js/events-cabinet.js`, `js/app.js` — модульные обработчики событий, тема, тултипы и регистрация Service Worker
 - `api/intervals-auth.js`, `api/intervals-sync.js` — серверные эндпоинты Intervals.icu (API Key / OAuth2, загрузка `.fit` и wellness-данных)
-- `tests/metrics.test.js`, `tests/cloud.test.js`, `tests/sync-api.test.js` — unit-тесты расчётов, облачной синхронизации и API
+- `tests/metrics.test.js`, `tests/cloud.test.js`, `tests/sync-api.test.js`, `tests/parsers.test.js` — unit-тесты расчётов, облачной синхронизации, API и парсеров (`.fit`/`.csv`)
 - `manifest.json`, `sw.js`, `robots.txt` — PWA-манифест, офлайн-кэш и запрет индексации
 
 ## Локальная проверка тестов
@@ -40,6 +40,7 @@ for f in js/*.js api/*.js; do node --check "$f"; done
 node tests/metrics.test.js
 node tests/cloud.test.js
 node tests/sync-api.test.js
+node tests/parsers.test.js
 ```
 
 Тесты также запускаются автоматически в GitHub Actions при каждом `push` и `pull_request` в ветку `main`.

@@ -34,3 +34,7 @@ jobs:
       - name: Run SyncAdapter & API tests
         if: always()
         run: node tests/sync-api.test.js
+
+      - name: Run parsers tests
+        if: always()
+        run: node tests/parsers.test.js

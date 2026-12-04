@@ -307,15 +307,72 @@ function initCabinetEvents() {
   });
 
   // Integrations & Sync listeners inside Personal Cabinet
+  const formatIcuLastSync = (ts) => {
+    const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (diffSec < 60) return 'Синхронизировано только что';
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `Синхронизировано ${diffMin} мин назад`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `Синхронизировано ${diffHr} ч назад`;
+    const dt = new Date(ts);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `Синхронизировано ${pad(dt.getDate())}-${pad(dt.getMonth() + 1)}-${dt.getFullYear()} в ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+  };
+
   window.updateSyncBadges = () => {
     const bIcu = document.getElementById('sync-badge-intervals');
     const btnIcu = document.getElementById('btn-toggle-intervals');
+    const btnRefresh = document.getElementById('btn-sync-intervals-now');
+    const lastEl = document.getElementById('sync-last-intervals');
     if (bIcu && btnIcu) {
       bIcu.textContent = syncIntegrations.icu ? 'Автосинхронизация активна' : 'Не подключено';
       bIcu.className = syncIntegrations.icu ? 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap' : 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-700 whitespace-nowrap';
       btnIcu.textContent = syncIntegrations.icu ? 'Отключить Intervals.icu' : 'Подключить Intervals.icu';
     }
+    if (btnRefresh) {
+      btnRefresh.classList.toggle('hidden', !syncIntegrations.icu);
+    }
+    if (lastEl) {
+      let lastTs = 0;
+      try { lastTs = parseInt(localStorage.getItem('trimp_icu_last_sync_v1') || '0', 10) || 0; } catch (e) {}
+      if (syncIntegrations.icu && lastTs > 0) {
+        lastEl.textContent = formatIcuLastSync(lastTs);
+        lastEl.classList.remove('hidden');
+      } else {
+        lastEl.textContent = '';
+        lastEl.classList.add('hidden');
+      }
+    }
   };
+
+  document.getElementById('btn-sync-intervals-now')?.addEventListener('click', async () => {
+    if (!syncIntegrations.icu || !window.CloudSync) return;
+    const btn = document.getElementById('btn-sync-intervals-now');
+    if (btn) {
+      btn.disabled = true;
+      btn.classList.add('opacity-60', 'cursor-wait');
+      btn.innerHTML = '<i data-lucide="refresh-cw" class="w-3.5 h-3.5 animate-spin"></i><span>Обновление...</span>';
+      refreshIcons();
+    }
+    try {
+      const res = await window.CloudSync.syncIntervalsAuto({ force: true, days: 14 });
+      window.updateSyncBadges();
+      if (!res || !res.connected) {
+        showToast('Не удалось обновить данные из Intervals.icu', 'error');
+      } else if (!res.added) {
+        showToast('Данные актуальны — новых тренировок в Intervals.icu нет', 'info');
+      }
+    } catch (e) {
+      showToast('Ошибка синхронизации с Intervals.icu', 'error');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60', 'cursor-wait');
+        btn.innerHTML = '<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>Обновить</span>';
+        refreshIcons();
+      }
+    }
+  });
 
   window.updateSyncBadges();
   document.getElementById('btn-toggle-intervals')?.addEventListener('click', async () => {

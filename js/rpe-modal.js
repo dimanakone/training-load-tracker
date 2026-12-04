@@ -207,6 +207,9 @@ function renderSegmentsEditor(w) {
               <i data-lucide="chevron-down" class="w-4 h-4"></i>
             </button>
           ` : ''}
+          <button type="button" data-seg-dup="${idx}" title="Продублировать отсечку" class="inline-flex items-center justify-center p-1 text-slate-400 hover:text-emerald-700 rounded">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+          </button>
           <button type="button" data-seg-del="${idx}" title="Удалить отсечку" class="inline-flex items-center justify-center p-1 text-rose-500 hover:text-rose-700 rounded">
             <i data-lucide="trash-2" class="w-4 h-4"></i>
           </button>
@@ -335,6 +338,22 @@ function renderSegmentsEditor(w) {
       [draftSegments[i], draftSegments[i + 1]] = [draftSegments[i + 1], draftSegments[i]];
       renderSegmentsEditor(w);
       updateRpePreviewSummary(w);
+      refreshIcons();
+    });
+  });
+  list.querySelectorAll('[data-seg-dup]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = parseInt(btn.getAttribute('data-seg-dup'), 10);
+      const src = draftSegments[i];
+      if (!src) return;
+      const clone = {
+        ...src,
+        id: 'seg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)
+      };
+      draftSegments.splice(i + 1, 0, clone);
+      renderSegmentsEditor(w);
+      updateRpePreviewSummary(w);
+      renderWorkoutZonesBar({ ...w, segments: draftSegments, hrAvg: parseInt(document.getElementById('rpe-hr-avg').value, 10) || w.hrAvg });
       refreshIcons();
     });
   });

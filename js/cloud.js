@@ -838,6 +838,7 @@ const CloudSync = (() => {
       saveUserAuth();
       if (!data.connected) return { connected: false, added: 0 };
       localStorage.setItem('trimp_icu_last_sync_v1', String(Date.now()));
+      if (typeof updateSyncBadges === 'function') updateSyncBadges();
 
       let incomingWorkouts = Array.isArray(data.workouts) ? data.workouts : [];
       const deletedSet = new Set(Array.isArray(profile && profile.deletedIcuIds) ? profile.deletedIcuIds.map(String) : []);
