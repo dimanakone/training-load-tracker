@@ -111,7 +111,6 @@ const CloudSync = (() => {
     profile = {
       hrRest: 56, hrMax: 188, sex: 'male', level: 'amateur',
       age: null, birthDate: null, lthr: null,
-      weeklyGoalsEnabled: false, weeklyGoalHours: 5, weeklyGoalDist: 35,
       hrvPaused: false, zoneThresholds: [94, 113, 132, 150, 169]
     };
     coachesWithAccess = [];
@@ -143,7 +142,6 @@ const CloudSync = (() => {
     profile = {
       hrRest: 56, hrMax: 188, sex: 'male', level: 'amateur',
       age: null, birthDate: null, lthr: null,
-      weeklyGoalsEnabled: false, weeklyGoalHours: 5, weeklyGoalDist: 35,
       hrvPaused: false, zoneThresholds: [94, 113, 132, 150, 169]
     };
     coachesWithAccess = [];

@@ -230,12 +230,6 @@ function initCabinetEvents() {
     profile.birthDate = dobVal || null;
     profile.age = ageVal;
     const lthrRaw = parseInt(document.getElementById('cab-lthr').value, 10); profile.lthr = (!isNaN(lthrRaw) && lthrRaw >= 100 && lthrRaw <= 210) ? lthrRaw : null;
-    const gTog = document.getElementById('toggle-weekly-goals');
-    profile.weeklyGoalsEnabled = gTog ? !!gTog.checked : false;
-    const ghVal = parseFloat(document.getElementById('cab-goal-hours')?.value);
-    const gdVal = parseFloat(document.getElementById('cab-goal-dist')?.value);
-    profile.weeklyGoalHours = (!isNaN(ghVal) && ghVal >= 0) ? ghVal : 0;
-    profile.weeklyGoalDist = (!isNaN(gdVal) && gdVal >= 0) ? gdVal : 0;
     profile.zoneThresholds = zVals;
     saveUserAuth();
     saveState();
@@ -501,34 +495,6 @@ function initCabinetEvents() {
     );
   });
 
-
-  document.getElementById('toggle-weekly-goals')?.addEventListener('change', (e) => {
-    const on = !!e.target.checked;
-    profile.weeklyGoalsEnabled = on;
-    const lbl = document.getElementById('cab-goals-switch-lbl');
-    const wrap = document.getElementById('cab-goals-inputs-wrap');
-    if (lbl) {
-      lbl.textContent = on ? 'Вкл' : 'Выкл';
-      lbl.className = `text-[11px] font-semibold ${on ? 'text-emerald-700' : 'text-slate-400'}`;
-    }
-    if (wrap) wrap.classList.toggle('hidden', !on);
-    saveState();
-    renderKpis();
-    renderHome();
-    showToast(on ? 'Недельный план (цель) включён' : 'Недельный план (цель) выключен', on ? 'success' : 'info');
-  });
-  ['cab-goal-hours', 'cab-goal-dist'].forEach(id => {
-    document.getElementById(id)?.addEventListener('change', () => {
-      const ghVal = parseFloat(document.getElementById('cab-goal-hours')?.value);
-      const gdVal = parseFloat(document.getElementById('cab-goal-dist')?.value);
-      profile.weeklyGoalHours = (!isNaN(ghVal) && ghVal >= 0) ? ghVal : 0;
-      profile.weeklyGoalDist = (!isNaN(gdVal) && gdVal >= 0) ? gdVal : 0;
-      saveState();
-      renderKpis();
-      renderHome();
-      showToast('Недельный план (цель) обновлён', 'success');
-    });
-  });
 
   document.getElementById('toggle-hrv-paused').addEventListener('change', (e) => {
     profile.hrvPaused = e.target.checked;

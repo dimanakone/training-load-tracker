@@ -83,15 +83,6 @@ function renderCabinetPanel() {
   const curAge = getProfileAge(profile);
   if (cabAgeLbl) cabAgeLbl.textContent = curAge !== null ? formatAgeLabel(curAge) : '';
   document.getElementById('cab-lthr').value = profile.lthr ? profile.lthr : '';
-  const gEn = profile.weeklyGoalsEnabled === true;
-  const gTog = document.getElementById('toggle-weekly-goals');
-  const gLbl = document.getElementById('cab-goals-switch-lbl');
-  const gWrap = document.getElementById('cab-goals-inputs-wrap');
-  if (gTog) gTog.checked = gEn;
-  if (gLbl) {
-    gLbl.textContent = gEn ? 'Вкл' : 'Выкл';
-    gLbl.className = `text-[11px] font-semibold ${gEn ? 'text-emerald-700' : 'text-slate-400'}`;
-  }
   const noHrvLbl = document.getElementById('cab-nohrv-switch-lbl');
   if (noHrvLbl) {
     noHrvLbl.textContent = profile.hrvPaused ? 'Вкл' : 'Выкл';
@@ -105,11 +96,6 @@ function renderCabinetPanel() {
     coachLbl.textContent = coachOn ? 'Вкл' : 'Выкл';
     coachLbl.className = `text-[11px] font-semibold ${coachOn ? 'text-emerald-700' : 'text-slate-400'}`;
   }
-  if (gWrap) gWrap.classList.toggle('hidden', !gEn);
-  const ghEl = document.getElementById('cab-goal-hours');
-  const gdEl = document.getElementById('cab-goal-dist');
-  if (ghEl) ghEl.value = (profile.weeklyGoalHours ?? 5);
-  if (gdEl) gdEl.value = (profile.weeklyGoalDist ?? 35);
   const zt = getZoneThresholds();
   for (let i = 0; i < 5; i++) {
     const el = document.getElementById(`cab-z${i + 1}`);

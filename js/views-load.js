@@ -66,11 +66,8 @@ function renderKpis(precomputedMetrics) {
   setWeekDelta('load-thiswk-load-delta', wkSrpe, prevSrpe);
   setWeekDelta('load-thiswk-trimp-delta', wkTrimp, prevTrimp);
 
-  const goalsEnabled = profile.weeklyGoalsEnabled === true;
-  const gTimeMin = Math.round(Number(profile.weeklyGoalHours || 0) * 60);
-  const gDistKm = Number(profile.weeklyGoalDist || 0);
-  setProgressBar('load-thiswk-time-goal-wrap', 'load-thiswk-time-goal-bar', wkTimeMin, (goalsEnabled && gTimeMin > 0) ? gTimeMin : prevTimeMin);
-  setProgressBar('load-thiswk-dist-goal-wrap', 'load-thiswk-dist-goal-bar', wkDistKm, (goalsEnabled && gDistKm > 0) ? gDistKm : prevDistKm);
+  setProgressBar('load-thiswk-time-goal-wrap', 'load-thiswk-time-goal-bar', wkTimeMin, prevTimeMin);
+  setProgressBar('load-thiswk-dist-goal-wrap', 'load-thiswk-dist-goal-bar', wkDistKm, prevDistKm);
   setProgressBar('load-thiswk-load-bar-wrap', 'load-thiswk-load-bar', wkSrpe, prevSrpe);
   setProgressBar('load-thiswk-trimp-bar-wrap', 'load-thiswk-trimp-bar', wkTrimp, prevTrimp);
 

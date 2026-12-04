@@ -1,4 +1,4 @@
-// === health-wellness.js: Индекс Хупера, Вес и состав тела, Web Bluetooth (весы) ===
+// === health-wellness.js: Индекс Хупера, Вес и состав тела ===
 
 function renderHooperHistoryTable(sortedAsc) {
   const tbody = document.getElementById('hooper-history-tbody');
@@ -438,81 +438,6 @@ function renderWeightPanel() {
         scales: { y: { title: { display: true, text: 'кг', font: { size: 10 } } } }
       }
     });
-  }
-}
-
-async function connectScaleBle(targetContext = 'panel') {
-  if (!navigator.bluetooth) {
-    showToast('Web Bluetooth не поддерживается этим браузером. Введите вес вручную.', 'error');
-    return;
-  }
-  try {
-    showToast('Поиск Bluetooth-весов (стандарт Weight Scale / Body Composition)...', 'info');
-    const device = await navigator.bluetooth.requestDevice({
-      filters: [{ services: ['weight_scale'] }, { services: ['body_composition'] }, { namePrefix: 'MIBCS' }, { namePrefix: 'MI SCALE' }, { namePrefix: 'MI_SCALE' }],
-      optionalServices: ['weight_scale', 'body_composition', 'battery_service']
-    });
-    const server = await device.gatt.connect();
-    let readWeight = null;
-    let readFat = null;
-
-    const applyReading = (wKg, bfPct) => {
-      if (wKg !== null) readWeight = Math.round(wKg * 10) / 10;
-      if (bfPct !== null) readFat = Math.round(bfPct * 10) / 10;
-      if (targetContext === 'checkin') {
-        if (readWeight !== null) document.getElementById('ci-weight').value = readWeight;
-        if (readFat !== null) document.getElementById('ci-bodyfat').value = readFat;
-      } else {
-        const modalW = document.getElementById('modal-weight');
-        if (modalW && modalW.classList.contains('hidden')) {
-          openWeightModal(isoDaysAgo(0));
-        }
-        if (readWeight !== null) document.getElementById('w-weight-kg').value = readWeight;
-        if (readFat !== null) document.getElementById('w-bodyfat-pct').value = readFat;
-      }
-    };
-
-    try {
-      const wsSvc = await server.getPrimaryService('weight_scale');
-      const wsChar = await wsSvc.getCharacteristic('weight_measurement');
-      await wsChar.startNotifications();
-      wsChar.addEventListener('characteristicvaluechanged', (ev) => {
-        const dv = ev.target.value;
-        const flags = dv.getUint8(0);
-        const isImperial = (flags & 0x01) !== 0;
-        const raw = dv.getUint16(1, true);
-        const kg = isImperial ? raw * 0.01 * 0.453592 : raw * 0.005;
-        if (kg > 20 && kg < 300) {
-          applyReading(kg, null);
-          showToast(`Весы передали вес: ${kg.toFixed(1)} кг`, 'success');
-        }
-      });
-    } catch (e) {}
-
-    try {
-      const bcSvc = await server.getPrimaryService('body_composition');
-      const bcChar = await bcSvc.getCharacteristic('body_composition_measurement');
-      await bcChar.startNotifications();
-      bcChar.addEventListener('characteristicvaluechanged', (ev) => {
-        const dv = ev.target.value;
-        const flags = dv.getUint16(0, true);
-        const isImperial = (flags & 0x01) !== 0;
-        const bfRaw = dv.getUint16(2, true);
-        const bf = bfRaw * 0.1;
-        let kg = null;
-        if ((flags & 0x0400) && dv.byteLength >= 6) {
-          const wRaw = dv.getUint16(dv.byteLength - 2, true);
-          kg = isImperial ? wRaw * 0.01 * 0.453592 : wRaw * 0.005;
-        }
-        applyReading(kg && kg > 20 ? kg : null, bf > 2 && bf < 65 ? bf : null);
-        showToast(`Данные состава тела получены${bf ? `: жир ${bf.toFixed(1)}%` : ''}`, 'success');
-      });
-    } catch (e) {}
-
-    showToast(`Весы «${device.name || 'BLE'}» подключены — встаньте на весы для замера`, 'success');
-  } catch (err) {
-    if (err && err.name === 'NotFoundError') return;
-    showToast('Не удалось считать данные с весов. Некоторые модели используют закрытый протокол — введите значения вручную.', 'error');
   }
 }
 

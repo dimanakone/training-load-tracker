@@ -1,9 +1,7 @@
 // === events-health.js: Обработчики утреннего чек-ина, HRV, Хупера, веса и аккордеонов истории ===
 
 function initHealthEvents() {
-  // HRV & BLE HR Sensor listeners
-  document.getElementById('btn-ci-ble-scale')?.addEventListener('click', () => connectScaleBle('checkin'));
-  document.getElementById('btn-modal-ble-scale')?.addEventListener('click', () => connectScaleBle('modal'));
+  // Weight, HRV & BLE HR Sensor listeners
 
   const modalWeight = document.getElementById('modal-weight');
   window.openWeightModal = (dateStr = isoDaysAgo(0)) => {
