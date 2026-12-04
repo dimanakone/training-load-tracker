@@ -1,23 +1,50 @@
 # Трекер нагрузки
 
-Модульное веб-приложение для контроля тренировочной нагрузки и восстановления (`sRPE`, `Banister HR TRIMP`, `HRV`, `Индекс Хупера`, `ACWR`, `TSB`, вес и состав тела).
+Модульное PWA-приложение для контроля тренировочной нагрузки и восстановления (`sRPE`, `Banister HR TRIMP`, `HRV`, утренний ЧСС покоя, `Индекс Хупера`, `ACWR`, `CTL/ATL/TSB`, зоны ЧСС, вес и % жира).
+
+Продакшн: `https://trload.vercel.app`
+
+## Стек
+
+- **Фронтенд:** zero-build PWA (HTML5, Tailwind CSS CDN, Chart.js, Lucide Icons, Service Worker, 17 модульных JS-файлов)
+- **Облако и авторизация:** Supabase (Auth + PostgreSQL + RLS)
+- **Серверные функции:** Vercel Serverless Functions (`/api/*`) для синхронизации с **Intervals.icu**
+- **Тестирование:** автономные unit-тесты на Node.js без сторонних зависимостей + GitHub Actions (`.github/workflows/tests.yml`)
 
 ## Структура проекта
 
-- `index.html` — основная разметка интерфейса
-- `css/styles.css` — стили светлой/тёмной темы, печати и адаптива
-- `js/store.js` — `DataStore`, `SyncAdapter` (точка входа для Strava / Intervals.icu), константы и состояние
-- `js/utils.js` — форматирование дат, времени (`мм:сс`), дистанции, темпа и демо-данные
-- `js/metrics.js` — расчёты `sRPE`, `Banister HR TRIMP` и зон ЧСС
-- `js/parsers.js` — бинарный `.fit`-парсер (со склейкой автокругов и авторазметкой интервалов), `.tcx`, `.gpx`, `.csv`
-- `js/health.js` — метрики формы (`computeMetrics`), `HRV`, `Индекс Хупера`, `Вес`, Web Bluetooth
-- `js/views.js` — рендер вкладок, журналов, графиков, календаря нагрузки и PDF-сводки
-- `js/rpe-modal.js` — окно редактирования тренировки, отсечек и шкалы RPE
-- `js/app.js` — инициализация, обработчики событий и Service Worker
-- `manifest.json` и `sw.js` — PWA-манифест и офлайн-кэш
+- `index.html` — разметка вкладок (`Главная`, `Тренировки`, `Здоровье`, `Нагрузка`, `Тренер`, `Личный кабинет`) и модальных окон
+- `css/styles.css` — светлая и тёмная тема, адаптив и печатная форма недельной сводки (PDF)
+- `js/store.js` — `DataStore` (локальное хранение + отложенный пуш в Supabase), `SyncAdapter` и состояние приложения
+- `js/cloud.js` — авторизация Supabase, облачная синхронизация, доступы тренера (`coach_links`) и автосинхронизация Intervals.icu
+- `js/utils.js` — форматирование дат (`ДД-ММ-ГГГГ`), времени (`мм:сс`), дистанции, темпа и демо-данные
+- `js/metrics.js` — расчёты `sRPE`, `Banister HR TRIMP` и распределения по 5 зонам ЧСС
+- `js/parsers.js` — бинарный `.fit`-парсер (автосклейка автокругов, ручные отсечки, подхват RPE), `.tcx`, `.gpx`, `.csv`
+- `js/readiness.js` — `computeMetrics` (`ACWR`, `CTL/ATL/TSB`, монотонность) и 4-уровневая модель готовности
+- `js/health-hrv.js` — расчёт `RMSSD` из R-R интервалов, график и таблица HRV/RHR, Web Bluetooth (датчик ЧСС)
+- `js/health-wellness.js` — Индекс Хупера, учёт веса и % жира (тренды и графики)
+- `js/views-core.js` — навигация по вкладкам, Главная, статусы чек-ина и сводка дня
+- `js/views-workouts.js` — журнал тренировок, отсечки и быстрая оценка RPE
+- `js/views-load.js` — KPI нагрузки, календарь 28 дней, зоны ЧСС, графики и PDF-сводка
+- `js/views-cabinet.js` — Личный кабинет и панель тренера
+- `js/rpe-modal.js` — модальное окно редактирования тренировки, отсечек и шкалы RPE
+- `js/events-workouts.js`, `js/events-health.js`, `js/events-cabinet.js`, `js/app.js` — модульные обработчики событий, тема, тултипы и регистрация Service Worker
+- `api/intervals-auth.js`, `api/intervals-sync.js` — серверные эндпоинты Intervals.icu (API Key / OAuth2, загрузка `.fit` и wellness-данных)
+- `tests/metrics.test.js`, `tests/cloud.test.js`, `tests/sync-api.test.js` — unit-тесты расчётов, облачной синхронизации и API
+- `manifest.json`, `sw.js`, `robots.txt` — PWA-манифест, офлайн-кэш и запрет индексации
 
-## Быстрый деплой (Vercel / Cloudflare Pages)
+## Локальная проверка тестов
 
-1. Загрузите содержимое этой папки в репозиторий GitHub.
-2. Подключите репозиторий в **Vercel** или **Cloudflare Pages** (сборка не требуется — `Build command` пустой, `Output directory`: `.`).
-3. Для будущей синхронизации со **Strava API v3** или **Intervals.icu** добавьте серверную функцию в `/api/` (Vercel) или `/functions/` (Cloudflare) и передавайте полученные данные в `window.TrainingTrackerSync.mergeWorkouts(...)` и `window.TrainingTrackerSync.mergeWellness(...)`.
+```bash
+for f in js/*.js api/*.js; do node --check "$f"; done
+node tests/metrics.test.js
+node tests/cloud.test.js
+node tests/sync-api.test.js
+```
+
+Тесты также запускаются автоматически в GitHub Actions при каждом `push` и `pull_request` в ветку `main`.
+
+## Деплой (Vercel)
+
+1. Подключите репозиторий GitHub к **Vercel** (`Build command`: пусто, `Output directory`: `.`).
+2. Добавьте переменные окружения в настройках проекта Vercel: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (и при использовании OAuth2 — `INTERVALS_CLIENT_ID`, `INTERVALS_CLIENT_SECRET`).

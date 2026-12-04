@@ -37,6 +37,21 @@ document.addEventListener('DOMContentLoaded', () => {
     renderWeightLoadChart();
   });
   bindChartCollapse('btn-toggle-faq', 'faq-body', 'faq-toggle-lbl', 'faq-chevron');
+  document.querySelectorAll('.faq-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.getAttribute('data-faq-tab');
+      document.querySelectorAll('.faq-tab-btn').forEach(b => {
+        const act = b === btn;
+        b.setAttribute('aria-selected', act ? 'true' : 'false');
+        b.className = act
+          ? 'faq-tab-btn px-2.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition'
+          : 'faq-tab-btn px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      });
+      document.querySelectorAll('[data-faq-panel]').forEach(p => {
+        p.classList.toggle('hidden', p.getAttribute('data-faq-panel') !== tab);
+      });
+    });
+  });
 
 
 
