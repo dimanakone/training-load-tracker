@@ -28,15 +28,18 @@ function renderKpis(precomputedMetrics) {
   const wkTrimp = Math.round(thisWkW.reduce((a, w) => a + (calcBanisterTrimp(w) || 0), 0));
   const prevTrimp = Math.round(prevWkW.reduce((a, w) => a + (calcBanisterTrimp(w) || 0), 0));
 
-  const setWeekDelta = (elId, currVal, prevVal) => {
+  const setWeekDelta = (elId, currVal, prevVal, fmtVal) => {
     const el = document.getElementById(elId);
     if (!el) return;
     if (prevVal > 0) {
       const pct = Math.round(((currVal - prevVal) / prevVal) * 100);
-      el.textContent = pct > 0 ? `+${pct}%` : (pct < 0 ? `${pct}%` : '0%');
-      el.className = `inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${pct > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : (pct < 0 ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100 text-slate-600 border border-slate-200')}`;
+      const pctStr = pct > 0 ? `+${pct}%` : (pct < 0 ? `${pct}%` : '0%');
+      el.textContent = pctStr;
+      el.setAttribute('data-tip', `Изменение к прошлой неделе (${pctStr}): сейчас ${fmtVal(currVal)}, на прошлой неделе было ${fmtVal(prevVal)}.`);
+      el.className = `tip-trigger cursor-help inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${pct > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : (pct < 0 ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100 text-slate-600 border border-slate-200')}`;
     } else {
       el.textContent = '0%';
+      el.removeAttribute('data-tip');
       el.className = 'invisible inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0';
     }
   };
@@ -61,10 +64,10 @@ function renderKpis(precomputedMetrics) {
   if (wkLoadEl) wkLoadEl.textContent = wkSrpe.toLocaleString('ru-RU');
   if (wkTrimpEl) wkTrimpEl.textContent = wkTrimp.toLocaleString('ru-RU');
 
-  setWeekDelta('load-thiswk-time-delta', wkTimeMin, prevTimeMin);
-  setWeekDelta('load-thiswk-dist-delta', wkDistKm, prevDistKm);
-  setWeekDelta('load-thiswk-load-delta', wkSrpe, prevSrpe);
-  setWeekDelta('load-thiswk-trimp-delta', wkTrimp, prevTrimp);
+  setWeekDelta('load-thiswk-time-delta', wkTimeMin, prevTimeMin, v => formatDurationHM(v));
+  setWeekDelta('load-thiswk-dist-delta', wkDistKm, prevDistKm, v => `${v.toFixed(1)} км`);
+  setWeekDelta('load-thiswk-load-delta', wkSrpe, prevSrpe, v => `${v.toLocaleString('ru-RU')} sRPE`);
+  setWeekDelta('load-thiswk-trimp-delta', wkTrimp, prevTrimp, v => `${v.toLocaleString('ru-RU')} TRIMP`);
 
   setProgressBar('load-thiswk-time-goal-wrap', 'load-thiswk-time-goal-bar', wkTimeMin, prevTimeMin);
   setProgressBar('load-thiswk-dist-goal-wrap', 'load-thiswk-dist-goal-bar', wkDistKm, prevDistKm);

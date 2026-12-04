@@ -34,9 +34,31 @@ function collapseLoadCharts() {
   });
 }
 
+function collapseProfileFaq() {
+  const btn = document.getElementById('btn-toggle-faq');
+  const body = document.getElementById('faq-body');
+  const lbl = document.getElementById('faq-toggle-lbl');
+  const chev = document.getElementById('faq-chevron');
+  if (body) body.classList.add('hidden');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+  if (lbl) lbl.textContent = 'Показать';
+  if (chev) chev.style.transform = '';
+  document.querySelectorAll('.faq-tab-btn').forEach(b => {
+    const act = b.getAttribute('data-faq-tab') === 'basics';
+    b.setAttribute('aria-selected', act ? 'true' : 'false');
+    b.className = act
+      ? 'faq-tab-btn px-2.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition'
+      : 'faq-tab-btn px-2.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+  });
+  document.querySelectorAll('[data-faq-panel]').forEach(p => {
+    p.classList.toggle('hidden', p.getAttribute('data-faq-panel') !== 'basics');
+  });
+}
+
 function switchTab(tabName) {
   if (!VALID_TABS.includes(tabName)) tabName = 'home';
   if (activeTab === 'load' && tabName !== 'load') collapseLoadCharts();
+  if (activeTab === 'profile' && tabName !== 'profile') collapseProfileFaq();
   activeTab = tabName;
   try {
     const targetHash = tabName === 'home' ? '' : `#${tabName}`;
