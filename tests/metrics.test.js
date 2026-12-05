@@ -393,4 +393,34 @@ test('isWorkoutPending: корректно различает оценённые
   assert.strictEqual(ctx.isWorkoutPending(wOverallEmpty), true);
 });
 
+test('computeReadinessState: при просадке HRV и хорошем Хупере в рекомендации указан HRV, а baselineNote без "4 и 4"', () => {
+  ctx.workouts = [{
+    id: 'w_hrv_1',
+    date: ctx.isoDaysAgo(1),
+    sport: 'Бег',
+    durationMin: 40,
+    distanceKm: 7,
+    hrAvg: 145,
+    rpe: 4,
+    segments: []
+  }];
+  ctx.hrvLogs = [
+    { id: 'h1', date: ctx.isoDaysAgo(3), rmssd: 74, hrRest: 56 },
+    { id: 'h2', date: ctx.isoDaysAgo(2), rmssd: 75, hrRest: 56 },
+    { id: 'h3', date: ctx.isoDaysAgo(1), rmssd: 72, hrRest: 56 },
+    { id: 'h4', date: ctx.isoDaysAgo(0), rmssd: 65, hrRest: 56 }
+  ];
+  ctx.hooperLogs = [
+    { id: 'hp1', date: ctx.isoDaysAgo(3), sleep: 3, fatigue: 3, stress: 3, soreness: 4, total: 13 },
+    { id: 'hp2', date: ctx.isoDaysAgo(2), sleep: 3, fatigue: 3, stress: 3, soreness: 4, total: 13 },
+    { id: 'hp3', date: ctx.isoDaysAgo(1), sleep: 3, fatigue: 3, stress: 3, soreness: 4, total: 13 },
+    { id: 'hp4', date: ctx.isoDaysAgo(0), sleep: 3, fatigue: 3, stress: 3, soreness: 3, total: 12 }
+  ];
+  const st = ctx.computeReadinessState();
+  assert.strictEqual(st.badgeText, 'Умеренное утомление');
+  assert.ok(st.adviceText.includes('HRV ниже базы'), 'В рекомендации должна быть указана просадка HRV');
+  assert.ok(!st.adviceText.includes('Хупер 12/28'), 'При хорошем Хупере 12/28 рекомендация не должна обвинять Хупер');
+  assert.ok(st.baselineNote.includes('сейчас по 4 за 21 дн.'), 'Одинаковые счётчики должны выводиться как "по 4 за 21 дн."');
+});
+
 console.log(`\nВсе тесты пройдены (${passed}/${passed}).`);

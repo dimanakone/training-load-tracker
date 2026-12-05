@@ -291,6 +291,9 @@ function renderWeightHistoryTable(sortedAsc) {
         `Вы действительно хотите удалить замер веса${dtLabel ? ` за ${dtLabel}` : ''}? Это действие нельзя отменить.`,
         'Да, удалить',
         () => {
+          if (item && item.date && typeof recordDeletedIcuWeightDate === 'function') {
+            recordDeletedIcuWeightDate(item.date);
+          }
           weightLogs = weightLogs.filter(x => x.id !== id);
           saveState();
           renderWeightPanel();
@@ -562,13 +565,17 @@ function renderHooperPanel() {
   document.getElementById('hooper-val-stress').textContent = `${latest.stress} / 7`;
   document.getElementById('hooper-val-soreness').textContent = `${latest.soreness} / 7`;
 
-  if (latest.total <= 12 && delta < 3) {
+  const hpPeak = Math.max(latest.sleep || 0, latest.fatigue || 0, latest.stress || 0, latest.soreness || 0);
+  if (latest.total <= 12 && delta < 3 && hpPeak < 5) {
     badgeEl.textContent = 'Отличное';
-    badgeEl.setAttribute('data-tip', 'Низкий Индекс Хупера (≤ 12) без скачка от 7-дневной базы — отличное самочувствие и восстановление.');
+    badgeEl.setAttribute('data-tip', 'Низкий Индекс Хупера (≤ 12) без скачка от 7-дневной базы и без просевших пунктов — отличное самочувствие и восстановление.');
     badgeEl.className = 'tip-trigger cursor-help inline-flex items-center align-middle ml-1.5 -mt-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap leading-tight bg-emerald-100 text-emerald-800';
   } else if (latest.total <= 17 && delta < 5) {
     badgeEl.textContent = 'Умеренное';
-    badgeEl.setAttribute('data-tip', 'Умеренный уровень усталости или лёгкий рост балла относительно 7-дневной базы — тренируйтесь по самочувствию.');
+    const peakTip = (latest.total <= 12 && delta < 3 && hpPeak >= 5)
+      ? 'Общий балл в норме, но один из показателей повышен (≥ 5/7) — ориентируйтесь на самочувствие.'
+      : 'Умеренный уровень усталости или лёгкий рост балла относительно 7-дневной базы — тренируйтесь по самочувствию.';
+    badgeEl.setAttribute('data-tip', peakTip);
     badgeEl.className = 'tip-trigger cursor-help inline-flex items-center align-middle ml-1.5 -mt-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap leading-tight bg-amber-100 text-amber-800';
   } else {
     badgeEl.textContent = 'Высокое утомление';

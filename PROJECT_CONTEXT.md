@@ -1,12 +1,12 @@
 # PROJECT CONTEXT — «Трекер нагрузки»
 
 ## 1. Обзор и деплой
-- **Актуальная версия:** `v0.34.2` (кэш Service Worker: `treker-nagruzki-v0.34.2`).
-- **Последний релиз (`v0.34.2`):**
-  - **Модалка RPE (`js/rpe-modal.js`, `js/events-workouts.js`, `index.html`):** реализован умный приоритет отсечек (`getEffectiveRpeMode`). Случайный переход на вкладку «Одна оценка» без выбора балла больше не сбрасывает статус в «Ожидает оценки» и не затирает оценённые отсечки; показывается подсказка о текущем расчёте по отсечкам. Явный клик по баллу 1–10 переключает на единую оценку, а клик по RPE в отсечках возвращает приоритет отсечкам.
-  - **Дедупликация Intervals.icu (`api/intervals-sync.js`):** в ответ API добавлено поле `startedAt` (в UTC ISO из `a.start_date`), чтобы `SyncAdapter.mergeWorkouts` надёжно отсекал дубли с ручным импортом `.fit`/`.tcx` даже при разных ID и смене часового пояса.
-  - **Защита кэша при смене аккаунта (`js/cloud.js`, `js/events-cabinet.js`):** перед входом в другой аккаунт проверяются несинхронизированные данные прежнего аккаунта (`getUnsyncedOwnerInfo` + `flushPendingPushes`) с предупреждением через модалку подтверждения и очисткой осиротевших `dirtyKeys` при подтверждённом переключении.
-  - **Тесты (`tests/metrics.test.js`, `tests/sync-api.test.js`):** добавлены проверки для `isWorkoutPending` / `rpeMode` и сквозной тест `startedAt` + дедупликация с ручным импортом.
+- **Актуальная версия:** `v0.34.3` (кэш Service Worker: `treker-nagruzki-v0.34.3`).
+- **Последний релиз (`v0.34.3`):**
+  - **Умные подсказки готовности (`js/readiness.js`, `js/health-wellness.js`):** вместо жёсткого `if/else` внедрён динамический конструктор причин `buildFatigueReasons()` (HRV с % и симпатическим сдвигом, ЧСС покоя, Хупер с указанием просевшего пункта при `hpPeak >= 5`, высокий ACWR); логика бейджа Хупера на вкладке «Здоровье» синхронизирована с Главной.
+  - **Единая `buildBaselineNote()` (`js/readiness.js`):** убраны 4 копии расчёта; при равных счётчиках выводится `сейчас по N за 21 дн.`, при разных — `сейчас за 21 дн.: HRV — N1, Хупер — N2`.
+  - **Защита от воскрешения удалённых веса и HRV (`js/store.js`, `js/cloud.js`, `js/health-wellness.js`, `js/health-hrv.js`, `js/events-health.js`):** удалённые даты запоминаются в `profile.deletedIcuWeightDates` и `profile.deletedIcuHrvDates` (снимаются при ручном добавлении за ту же дату или переподключении Intervals.icu).
+  - **Тесты (`tests/metrics.test.js`):** добавлена проверка динамического вывода причины HRV в рекомендации и формата `baselineNote`.
 - **Название:** «Трекер нагрузки — контроль тренировок и восстановления» (закрыт от индексации: `robots.txt` + `noindex, nofollow`).
 - **Продакшн-домен:** `https://trload.vercel.app` (Vercel, репозиторий `dimanakone/training-load-tracker`).
 - **Стек:** модульный zero-build PWA (HTML + Tailwind CDN + Chart.js + Lucide + 17 JS-модулей + Service Worker) + серверные функции Vercel (`/api/*`) + Supabase (Auth + PostgreSQL JSONB + RLS).

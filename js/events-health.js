@@ -30,6 +30,7 @@ function initHealthEvents() {
       `Вы действительно хотите удалить замер веса за ${dt}? Это действие нельзя отменить.`,
       'Да, удалить',
       () => {
+        if (typeof recordDeletedIcuWeightDate === 'function') recordDeletedIcuWeightDate(dt);
         weightLogs = weightLogs.filter(x => x.date !== dt);
         saveState();
         renderWeightPanel();
@@ -49,6 +50,7 @@ function initHealthEvents() {
       showToast('Укажите вес или процент жира', 'error');
       return;
     }
+    if (typeof unmarkDeletedIcuWeightDate === 'function') unmarkDeletedIcuWeightDate(dt);
     upsertWeightLog({
       id: 'wlog_' + Date.now(),
       date: dt,
@@ -152,6 +154,7 @@ function initHealthEvents() {
           delete morningRhrMap[dt];
           hrvLogs = hrvLogs.filter(x => x.date !== dt);
           skippedHrvDates = skippedHrvDates.filter(d => d !== dt);
+          if (typeof recordDeletedIcuHrvDate === 'function') recordDeletedIcuHrvDate(dt);
           saveState();
           renderAll();
           modalHrv.classList.add('hidden');
@@ -172,6 +175,7 @@ function initHealthEvents() {
       showToast('Укажите HRV или утренний пульс покоя (ЧСС)', 'error');
       return;
     }
+    if (typeof unmarkDeletedIcuHrvDate === 'function') unmarkDeletedIcuHrvDate(dt);
     if (hasHr) morningRhrMap[dt] = hrIn;
     if (hasRmssd) {
       skippedHrvDates = skippedHrvDates.filter(d => d !== dt);
@@ -362,6 +366,9 @@ function initHealthEvents() {
     const soreness = parseInt(document.getElementById('ci-soreness').value, 10);
     const total = sleep + fatigue + stress + soreness;
 
+    if ((!isNaN(hrRest) && hrRest >= 30 && hrRest <= 140) || (!profile.hrvPaused && !isNaN(rmssd) && rmssd > 0)) {
+      if (typeof unmarkDeletedIcuHrvDate === 'function') unmarkDeletedIcuHrvDate(dt);
+    }
     if (!isNaN(hrRest) && hrRest >= 30 && hrRest <= 140) {
       morningRhrMap[dt] = hrRest;
     }
@@ -402,6 +409,7 @@ function initHealthEvents() {
     const hasW = !isNaN(wKgVal) && wKgVal >= 25 && wKgVal <= 250;
     const hasBf = !isNaN(bfPctVal) && bfPctVal >= 3 && bfPctVal <= 60;
     if (hasW || hasBf) {
+      if (typeof unmarkDeletedIcuWeightDate === 'function') unmarkDeletedIcuWeightDate(dt);
       const prevW = weightLogs.find(x => x.date === dt);
       weightLogs = weightLogs.filter(x => x.date !== dt);
       weightLogs.push({

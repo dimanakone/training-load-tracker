@@ -200,6 +200,42 @@ function recordDeletedIcuWorkout(w) {
   }
 }
 
+function recordDeletedIcuWeightDate(dateStr) {
+  if (!dateStr) return;
+  const d = String(dateStr).slice(0, 10);
+  if (!Array.isArray(profile.deletedIcuWeightDates)) profile.deletedIcuWeightDates = [];
+  if (!profile.deletedIcuWeightDates.includes(d)) {
+    profile.deletedIcuWeightDates.push(d);
+    if (profile.deletedIcuWeightDates.length > 365) {
+      profile.deletedIcuWeightDates = profile.deletedIcuWeightDates.slice(-365);
+    }
+  }
+}
+
+function unmarkDeletedIcuWeightDate(dateStr) {
+  if (!dateStr || !Array.isArray(profile.deletedIcuWeightDates)) return;
+  const d = String(dateStr).slice(0, 10);
+  profile.deletedIcuWeightDates = profile.deletedIcuWeightDates.filter(x => x !== d);
+}
+
+function recordDeletedIcuHrvDate(dateStr) {
+  if (!dateStr) return;
+  const d = String(dateStr).slice(0, 10);
+  if (!Array.isArray(profile.deletedIcuHrvDates)) profile.deletedIcuHrvDates = [];
+  if (!profile.deletedIcuHrvDates.includes(d)) {
+    profile.deletedIcuHrvDates.push(d);
+    if (profile.deletedIcuHrvDates.length > 365) {
+      profile.deletedIcuHrvDates = profile.deletedIcuHrvDates.slice(-365);
+    }
+  }
+}
+
+function unmarkDeletedIcuHrvDate(dateStr) {
+  if (!dateStr || !Array.isArray(profile.deletedIcuHrvDates)) return;
+  const d = String(dateStr).slice(0, 10);
+  profile.deletedIcuHrvDates = profile.deletedIcuHrvDates.filter(x => x !== d);
+}
+
 function saveState() {
   DataStore.set(STORAGE_KEY_PROFILE, profile);
   DataStore.set(STORAGE_KEY_WORKOUTS, workouts);

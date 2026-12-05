@@ -461,9 +461,16 @@ const CloudSync = (() => {
               if (rawD !== null) pendingDays = Math.min(90, Math.max(0, parseInt(rawD, 10) || 0));
               localStorage.removeItem('trimp_icu_pending_days_v1');
             } catch (e) {}
-            if (profile && (profile.workoutsClearedAt || (Array.isArray(profile.deletedIcuIds) && profile.deletedIcuIds.length))) {
+            if (profile && (
+              profile.workoutsClearedAt ||
+              (Array.isArray(profile.deletedIcuIds) && profile.deletedIcuIds.length) ||
+              (Array.isArray(profile.deletedIcuWeightDates) && profile.deletedIcuWeightDates.length) ||
+              (Array.isArray(profile.deletedIcuHrvDates) && profile.deletedIcuHrvDates.length)
+            )) {
               profile.workoutsClearedAt = null;
               profile.deletedIcuIds = [];
+              profile.deletedIcuWeightDates = [];
+              profile.deletedIcuHrvDates = [];
               saveState();
             }
             await syncIntervalsAuto({ force: true, days: pendingDays });
@@ -757,9 +764,16 @@ const CloudSync = (() => {
     if (!resp.ok) return { error: data.error || 'Не удалось подключить' };
     syncIntegrations.icu = true;
     saveUserAuth();
-    if (profile && (profile.workoutsClearedAt || (Array.isArray(profile.deletedIcuIds) && profile.deletedIcuIds.length))) {
+    if (profile && (
+      profile.workoutsClearedAt ||
+      (Array.isArray(profile.deletedIcuIds) && profile.deletedIcuIds.length) ||
+      (Array.isArray(profile.deletedIcuWeightDates) && profile.deletedIcuWeightDates.length) ||
+      (Array.isArray(profile.deletedIcuHrvDates) && profile.deletedIcuHrvDates.length)
+    )) {
       profile.workoutsClearedAt = null;
       profile.deletedIcuIds = [];
+      profile.deletedIcuWeightDates = [];
+      profile.deletedIcuHrvDates = [];
       saveState();
     }
     await syncIntervalsAuto({ force: true, days: safeDays });
@@ -877,17 +891,21 @@ const CloudSync = (() => {
         addedW = res.added || 0;
       }
       if (Array.isArray(data.wellness) && data.wellness.length) {
+        const deletedHrvSet = new Set(Array.isArray(profile && profile.deletedIcuHrvDates) ? profile.deletedIcuHrvDates.map(String) : []);
+        const deletedWeightSet = new Set(Array.isArray(profile && profile.deletedIcuWeightDates) ? profile.deletedIcuWeightDates.map(String) : []);
         let changedWell = false;
         data.wellness.forEach(w => {
-          if (w.hrRest && !morningRhrMap[w.date]) {
+          const skipHrv = deletedHrvSet.has(String(w.date));
+          const skipWeight = deletedWeightSet.has(String(w.date));
+          if (!skipHrv && w.hrRest && !morningRhrMap[w.date]) {
             morningRhrMap[w.date] = w.hrRest;
             changedWell = true;
           }
-          if (w.rmssd && !hrvLogs.some(h => h.date === w.date)) {
+          if (!skipHrv && w.rmssd && !hrvLogs.some(h => h.date === w.date)) {
             hrvLogs.push({ id: `icu_hrv_${w.date}`, date: w.date, rmssd: w.rmssd, hrRest: w.hrRest || null, source: 'Intervals.icu' });
             changedWell = true;
           }
-          if (w.weight && !weightLogs.some(x => x.date === w.date)) {
+          if (!skipWeight && w.weight && !weightLogs.some(x => x.date === w.date)) {
             weightLogs.push({ id: `icu_w_${w.date}`, date: w.date, weight: w.weight, bodyFat: w.bodyFat || null });
             changedWell = true;
           }

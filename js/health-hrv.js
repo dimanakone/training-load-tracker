@@ -166,6 +166,7 @@ function renderHrvHistoryTable(sortedAsc) {
         () => {
           delete morningRhrMap[dt];
           hrvLogs = hrvLogs.filter(x => x.date !== dt);
+          if (typeof recordDeletedIcuHrvDate === 'function') recordDeletedIcuHrvDate(dt);
           saveState();
           renderAll();
           showToast('Утренний замер удалён');
