@@ -176,7 +176,6 @@ function updateCheckinReminderDot() {
   const badge = document.getElementById('recovery-pending-badge');
   const sub = document.getElementById('recovery-pending-subtitle');
   const iconBox = document.getElementById('recovery-pending-icon');
-  const btnLbl = document.getElementById('btn-open-checkin-lbl');
   const list = document.getElementById('recovery-pending-items');
   const addHrvLbl = document.getElementById('btn-add-hrv-lbl');
   const addHpLbl = document.getElementById('btn-add-hooper-lbl');
