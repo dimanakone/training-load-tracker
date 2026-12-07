@@ -378,7 +378,7 @@ function renderWeightPanel() {
   if (chartWeight) chartWeight.destroy();
 
   const sliced = filterByPeriod(sorted, String(weightChartDays));
-  const labels = sliced.map(x => x.date.slice(5));
+  const labels = sliced.map(x => `${x.date.slice(8)}.${x.date.slice(5, 7)}`);
   const wData = sliced.map(x => (x.weight !== null && x.weight !== undefined) ? x.weight : null);
   const bfData = sliced.map(x => (x.bodyFat !== null && x.bodyFat !== undefined) ? x.bodyFat : null);
 

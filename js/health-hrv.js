@@ -335,7 +335,7 @@ function renderHrvPanel(precomputedMetrics) {
     chartHrv = new Chart(document.getElementById('chart-hrv-trend'), {
       type: 'line',
       data: {
-        labels: last14Rhr.map(x => x.date.slice(5)),
+        labels: last14Rhr.map(x => `${x.date.slice(8)}.${x.date.slice(5, 7)}`),
         datasets: [
           { label: 'Утренний ЧСС покоя (уд/мин)', data: last14Rhr.map(x => x.hrRest), borderColor: '#0284c7', backgroundColor: 'rgba(2, 132, 199, 0.12)', pointBackgroundColor: '#0284c7', pointBorderColor: '#0284c7', fill: true, tension: 0.3, pointRadius: 3.5, pointHoverRadius: 5.5 },
           { label: '7-дн. база ЧСС', data: last14Rhr.map(() => Math.round(rhrBaseline * 10) / 10), borderColor: '#94a3b8', backgroundColor: '#94a3b8', pointBackgroundColor: '#94a3b8', borderDash: [5, 5], pointRadius: 0, fill: false }

@@ -577,7 +577,7 @@ function renderHome(precomputedMetrics) {
       if (paceStr) metaParts.push(`Темп ${paceStr}`);
       if (lastW.hrAvg) metaParts.push(`ЧСС ср. ${lastW.hrAvg} уд/м`);
       if (lastW.hrMax) metaParts.push(`ЧСС макс. ${lastW.hrMax} уд/м`);
-      metaEl.textContent = metaParts.length ? `· ${metaParts.join(' · ')}` : '';
+      metaEl.textContent = metaParts.length ? metaParts.join(' · ') : '';
     }
   }
 }

@@ -219,10 +219,12 @@ function initCabinetEvents() {
     const pctPane = document.getElementById('cab-zones-pane-pct');
     if (pctPane && !pctPane.classList.contains('hidden')) {
       const pctRawStr = (document.getElementById('cab-zone-pcts')?.value || '').trim();
-      const pctArr = pctRawStr.split(/[,;\s]+/).map(x => parseFloat(x)).filter(x => !isNaN(x) && x > 20 && x <= 100);
-      if (!pctRawStr || pctArr.length !== 5 || !(pctArr[0] < pctArr[1] && pctArr[1] < pctArr[2] && pctArr[2] < pctArr[3] && pctArr[3] < pctArr[4])) {
-        showToast('Ошибка: укажите 5 возрастающих процентов от ЧСС макс. (например: 50, 60, 70, 80, 90)', 'error');
-        return;
+      if (pctRawStr) {
+        const pctArr = pctRawStr.split(/[,;\s]+/).map(x => parseFloat(x)).filter(x => !isNaN(x) && x > 20 && x <= 100);
+        if (pctArr.length !== 5 || !(pctArr[0] < pctArr[1] && pctArr[1] < pctArr[2] && pctArr[2] < pctArr[3] && pctArr[3] < pctArr[4])) {
+          showToast('Ошибка: укажите 5 возрастающих процентов от ЧСС макс. (например: 50, 60, 70, 80, 90)', 'error');
+          return;
+        }
       }
     }
     const zVals = [1, 2, 3, 4, 5].map(i => parseInt(document.getElementById(`cab-z${i}`).value, 10));

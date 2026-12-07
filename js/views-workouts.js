@@ -122,7 +122,7 @@ function renderWorkoutsJournal() {
       </td>
       <td class="py-3 px-2 lg:px-3 whitespace-nowrap text-slate-700 align-top">${w.durationMin} мин</td>
       <td class="py-3 px-2 lg:px-3 whitespace-nowrap text-slate-700 align-top">${wDistDisplay}</td>
-      <td class="py-3 px-2 lg:px-3 whitespace-nowrap text-slate-600 text-xs align-top">${wPace || '—'}</td>
+      <td class="py-3 px-2 lg:px-3 whitespace-nowrap text-slate-700 align-top">${wPace || '—'}</td>
       <td class="py-3 px-2 lg:px-3 whitespace-nowrap text-slate-700 align-top">${w.hrAvg ? `${w.hrAvg} / ${w.hrMax || '—'}` : '—'}</td>
       <td class="py-3 px-2 lg:px-3 align-top">${rpeBadge}</td>
       <td class="py-3 px-2 lg:px-3 whitespace-nowrap font-bold align-top ${srpe !== null ? 'text-emerald-700' : 'text-slate-400'}">${srpe !== null ? `${srpe}` : '—'}</td>

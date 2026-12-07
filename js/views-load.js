@@ -475,7 +475,7 @@ function renderWeightLoadChart() {
   chartWeightLoad = upsertChart(chartWeightLoad, canvas, {
     type: 'bar',
     data: {
-      labels: dates.map(ds => ds.slice(5)),
+      labels: dates.map(ds => `${ds.slice(8)}.${ds.slice(5, 7)}`),
       datasets: [
         {
           label: 'Нагрузка sRPE',
@@ -609,7 +609,7 @@ function renderLoadResponseChart() {
   chartLoadResponse = upsertChart(chartLoadResponse, canvas, {
     type: 'bar',
     data: {
-      labels: dates.map(ds => ds.slice(5)),
+      labels: dates.map(ds => `${ds.slice(8)}.${ds.slice(5, 7)}`),
       datasets: [
         {
           label: lm.label,
