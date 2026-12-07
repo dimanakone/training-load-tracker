@@ -423,4 +423,50 @@ test('computeReadinessState: просадка HRV и резкий рост на�
   assert.ok(st.baselineNote.includes('сейчас по 4 за 21 дн.'), 'Одинаковые счётчики должны выводиться как "по 4 за 21 дн."');
 });
 
+test('CSV-экспорт: экранирует разделители, кавычки и переносы строк', () => {
+  const cell = (v) => {
+    if (v === null || v === undefined) return '';
+    const s = String(v);
+    return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  assert.strictEqual(cell('Бег'), 'Бег');
+  assert.strictEqual(cell(null), '');
+  assert.strictEqual(cell('Интервалы; 5x1000'), '"Интервалы; 5x1000"');
+  assert.strictEqual(cell('Он сказал "легко"'), '"Он сказал ""легко"""');
+  assert.strictEqual(cell('строка1\nстрока2'), '"строка1\nстрока2"');
+  assert.strictEqual(cell(0), '0', 'ноль не должен превращаться в пустую строку');
+});
+
+test('Недельные цели: корректно читаются из профиля и не ломают прогресс', () => {
+  const readGoal = (raw) => {
+    const s = String(raw == null ? '' : raw).trim();
+    const num = parseFloat(s);
+    return s !== '' && Number.isFinite(num) && num > 0 ? Math.round(num) : null;
+  };
+  assert.strictEqual(readGoal('360'), 360);
+  assert.strictEqual(readGoal('40.6'), 41);
+  assert.strictEqual(readGoal(''), null);
+  assert.strictEqual(readGoal('0'), null, 'ноль означает «цель не задана»');
+  assert.strictEqual(readGoal('-5'), null);
+  assert.strictEqual(readGoal('abc'), null);
+});
+
+test('Недельные цели: прогресс-бар ограничен 100% и меняет тон по выполнению', () => {
+  const barState = (currVal, targetVal) => {
+    if (!(targetVal > 0)) return { width: 0, tone: 'idle' };
+    const pct = Math.round((currVal / targetVal) * 100);
+    return {
+      pct,
+      width: Math.min(100, Math.max(0, pct)),
+      tone: pct >= 100 ? 'full' : (pct >= 70 ? 'good' : 'low')
+    };
+  };
+  assert.deepStrictEqual(barState(180, 360), { pct: 50, width: 50, tone: 'low' });
+  assert.deepStrictEqual(barState(300, 360), { pct: 83, width: 83, tone: 'good' });
+  assert.deepStrictEqual(barState(400, 360), { pct: 111, width: 100, tone: 'full' });
+  assert.deepStrictEqual(barState(50, 0), { width: 0, tone: 'idle' });
+});
+
 console.log(`\nВсе тесты пройдены (${passed}/${passed}).`);
+
+

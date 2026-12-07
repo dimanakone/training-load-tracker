@@ -250,6 +250,15 @@ function initCabinetEvents() {
     profile.birthDate = dobVal || null;
     profile.age = ageVal;
     const lthrRaw = parseInt(document.getElementById('cab-lthr').value, 10); profile.lthr = (!isNaN(lthrRaw) && lthrRaw >= 100 && lthrRaw <= 210) ? lthrRaw : null;
+    const readGoal = (id) => {
+      const raw = (document.getElementById(id)?.value || '').trim();
+      const num = parseFloat(raw);
+      return raw !== '' && Number.isFinite(num) && num > 0 ? Math.round(num) : null;
+    };
+    profile.weeklyGoalTimeMin = readGoal('cab-goal-time');
+    profile.weeklyGoalDistKm = readGoal('cab-goal-dist');
+    profile.weeklyGoalSrpe = readGoal('cab-goal-srpe');
+    profile.weeklyGoalTrimp = readGoal('cab-goal-trimp');
     profile.zoneThresholds = zVals;
     saveUserAuth();
     saveState();
@@ -483,6 +492,49 @@ function initCabinetEvents() {
     showToast('Резервная копия JSON скачана', 'success');
   });
 
+  document.getElementById('btn-export-csv').addEventListener('click', () => {
+    const rows = [...workouts].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    if (!rows.length) {
+      showToast('Журнал тренировок пуст — нечего экспортировать', 'info');
+      return;
+    }
+    const header = ['Дата', 'Время', 'Вид спорта', 'Длительность (мин)', 'Дистанция (км)', 'Ср. ЧСС', 'Макс. ЧСС', 'RPE', 'sRPE', 'HR TRIMP', 'Источник', 'Заметка'];
+    const cell = (v) => {
+      if (v === null || v === undefined) return '';
+      const s = String(v);
+      return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const lines = [header.map(cell).join(';')];
+    for (const w of rows) {
+      const rpe = typeof calcEffectiveRpe === 'function' ? calcEffectiveRpe(w) : w.rpe;
+      lines.push([
+        formatDateDMY(w.date),
+        w.startTime || '',
+        w.sport || '',
+        Number(w.durationMin) || 0,
+        Number(w.distanceKm) || 0,
+        w.hrAvg || '',
+        w.hrMax || '',
+        rpe === null || rpe === undefined || isNaN(rpe) ? '' : Math.round(rpe * 10) / 10,
+        calcSessionRpe(w) ?? '',
+        calcBanisterTrimp(w) ?? '',
+        w.source || '',
+        w.note || ''
+      ].map(cell).join(';'));
+    }
+    // BOM нужен, чтобы Excel корректно открыл кириллицу
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `trimp_workouts_${isoDaysAgo(0)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast(`Экспортировано тренировок: ${rows.length}`, 'success');
+  });
+
   document.getElementById('input-import-json').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     e.target.value = '';
@@ -606,6 +658,48 @@ function initCabinetEvents() {
     saveState();
     renderAll();
     showToast(profile.hrvPaused ? 'Режим без датчика HRV включён: готовность считается по Хуперу, ЧСС покоя и нагрузке' : 'Мониторинг HRV снова активен', 'info');
+  });
+
+  document.getElementById('toggle-reminders')?.addEventListener('change', async (e) => {
+    const on = !!e.target.checked;
+    const lbl = document.getElementById('cab-reminders-switch-lbl');
+    const applyLbl = (val) => {
+      if (!lbl) return;
+      lbl.textContent = val ? 'Вкл' : 'Выкл';
+      lbl.className = `text-[11px] font-semibold ${val ? 'text-emerald-700' : 'text-slate-400'}`;
+    };
+    if (on && 'Notification' in window && Notification.permission === 'default') {
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') {
+          e.target.checked = false;
+          applyLbl(false);
+          profile.remindersEnabled = false;
+          saveState();
+          showToast('Уведомления заблокированы в браузере — напоминания не включены', 'info');
+          return;
+        }
+      } catch (err) {
+        e.target.checked = false;
+        applyLbl(false);
+        profile.remindersEnabled = false;
+        saveState();
+        showToast('Не удалось запросить разрешение на уведомления', 'error');
+        return;
+      }
+    }
+    if (on && !('Notification' in window)) {
+      e.target.checked = false;
+      applyLbl(false);
+      profile.remindersEnabled = false;
+      saveState();
+      showToast('Этот браузер не поддерживает уведомления', 'info');
+      return;
+    }
+    profile.remindersEnabled = on;
+    saveState();
+    applyLbl(on);
+    showToast(on ? 'Напоминания о утреннем чек-ине включены' : 'Напоминания отключены', 'info');
   });
 
   document.getElementById('toggle-coach-mode')?.addEventListener('change', async (e) => {

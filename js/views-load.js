@@ -44,16 +44,32 @@ function renderKpis(precomputedMetrics) {
     }
   };
 
-  const setProgressBar = (wrapId, barId, currVal, targetVal) => {
+  const setProgressBar = (wrapId, barId, currVal, targetVal, goalLabel) => {
     const bar = document.getElementById(barId);
     if (!bar) return;
+    const wrap = document.getElementById(wrapId);
     if (targetVal > 0) {
       const pct = Math.round((currVal / targetVal) * 100);
       bar.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+      bar.className = `h-full rounded-full transition-all ${pct >= 100 ? 'bg-emerald-600' : (pct >= 70 ? 'bg-emerald-500' : 'bg-emerald-400')}`;
+      if (wrap) {
+        wrap.setAttribute('data-tip', `${goalLabel}: выполнено ${pct}% от цели ${Math.round(targetVal)}.`);
+        wrap.classList.add('tip-trigger', 'cursor-help');
+      }
     } else {
       bar.style.width = '0%';
+      if (wrap) {
+        wrap.removeAttribute('data-tip');
+        wrap.classList.remove('tip-trigger', 'cursor-help');
+      }
     }
   };
+
+  const goals = profile || {};
+  const goalTime = Number(goals.weeklyGoalTimeMin) || 0;
+  const goalDist = Number(goals.weeklyGoalDistKm) || 0;
+  const goalSrpe = Number(goals.weeklyGoalSrpe) || 0;
+  const goalTrimp = Number(goals.weeklyGoalTrimp) || 0;
 
   const wkTimeEl = document.getElementById('load-thiswk-time');
   const wkDistEl = document.getElementById('load-thiswk-dist');
@@ -69,10 +85,10 @@ function renderKpis(precomputedMetrics) {
   setWeekDelta('load-thiswk-load-delta', wkSrpe, prevSrpe, v => `${v.toLocaleString('ru-RU')} sRPE`);
   setWeekDelta('load-thiswk-trimp-delta', wkTrimp, prevTrimp, v => `${v.toLocaleString('ru-RU')} TRIMP`);
 
-  setProgressBar('load-thiswk-time-goal-wrap', 'load-thiswk-time-goal-bar', wkTimeMin, prevTimeMin);
-  setProgressBar('load-thiswk-dist-goal-wrap', 'load-thiswk-dist-goal-bar', wkDistKm, prevDistKm);
-  setProgressBar('load-thiswk-load-bar-wrap', 'load-thiswk-load-bar', wkSrpe, prevSrpe);
-  setProgressBar('load-thiswk-trimp-bar-wrap', 'load-thiswk-trimp-bar', wkTrimp, prevTrimp);
+  setProgressBar('load-thiswk-time-goal-wrap', 'load-thiswk-time-goal-bar', wkTimeMin, goalTime || prevTimeMin, 'Цель по времени');
+  setProgressBar('load-thiswk-dist-goal-wrap', 'load-thiswk-dist-goal-bar', wkDistKm, goalDist || prevDistKm, 'Цель по дистанции');
+  setProgressBar('load-thiswk-load-bar-wrap', 'load-thiswk-load-bar', wkSrpe, goalSrpe || prevSrpe, 'Цель по sRPE');
+  setProgressBar('load-thiswk-trimp-bar-wrap', 'load-thiswk-trimp-bar', wkTrimp, goalTrimp || prevTrimp, 'Цель по HR TRIMP');
 
   // Rolling Last 7 Days
   const render7dStrip = (elId, values, dates, tone, fmtVal) => {

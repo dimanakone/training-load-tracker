@@ -125,6 +125,20 @@ function openConfirmModal(title, message, okLabel, onConfirm) {
   refreshIcons();
 }
 
+function getTodayCheckinMissing() {
+  const today = isoDaysAgo(0);
+  const todayPhysRow = hrvLogs.find(h => h.date === today);
+  const hrvToday = (todayPhysRow && todayPhysRow.rmssd !== null && todayPhysRow.rmssd !== undefined) ? todayPhysRow : null;
+  const hooperToday = hooperLogs.find(h => h.date === today);
+  const rhrTodayVal = morningRhrMap[today] || (todayPhysRow && todayPhysRow.hrRest ? todayPhysRow.hrRest : null);
+  const hrvSkippedToday = skippedHrvDates.includes(today);
+  const physDone = profile.hrvPaused ? !!rhrTodayVal : (!!hrvToday || hrvSkippedToday);
+  const missing = [];
+  if (!physDone) missing.push(profile.hrvPaused ? 'утренний пульс покоя' : 'утренний HRV');
+  if (!hooperToday) missing.push('Индекс Хупера');
+  return { count: missing.length, items: missing };
+}
+
 function updateCheckinReminderDot() {
   const today = isoDaysAgo(0);
   const todayPhysRow = hrvLogs.find(h => h.date === today);

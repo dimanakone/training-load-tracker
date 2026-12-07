@@ -354,6 +354,72 @@ document.addEventListener('DOMContentLoaded', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
+  // === Напоминание об утреннем чек-ине (локальное, один раз в день) ===
+  const REMINDER_LAST_SHOWN_KEY = 'trimp_reminder_last_shown_v1';
+  const REMINDER_HOUR = 8;
+  const maybeShowCheckinReminder = () => {
+    if (!profile.remindersEnabled) return;
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    if (document.visibilityState === 'hidden') return;
+    const now = new Date();
+    if (now.getHours() < REMINDER_HOUR) return;
+    const today = isoDaysAgo(0);
+    try {
+      if (localStorage.getItem(REMINDER_LAST_SHOWN_KEY) === today) return;
+    } catch (e) { return; }
+    if (typeof getTodayCheckinMissing !== 'function') return;
+    const missing = getTodayCheckinMissing();
+    if (!missing || missing.count === 0) return;
+    try {
+      const reg = navigator.serviceWorker && navigator.serviceWorker.controller;
+      const title = 'Утренний чек-ин не заполнен';
+      const body = `Осталось внести: ${missing.items.join(', ')}. Это влияет на точность оценки готовности.`;
+      if (reg) {
+        reg.showNotification(title, { body, icon: './icons/icon-192.png', badge: './icons/icon-192.png', tag: 'trimp-checkin' });
+      } else {
+        new Notification(title, { body, icon: './icons/icon-192.png', tag: 'trimp-checkin' });
+      }
+      localStorage.setItem(REMINDER_LAST_SHOWN_KEY, today);
+    } catch (e) {}
+  };
+  maybeShowCheckinReminder();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') maybeShowCheckinReminder();
+  });
+
+  // === Установка PWA (своя кнопка вместо стандартной плашки) ===
+  let deferredInstallPrompt = null;
+  const installBtn = document.getElementById('btn-install-pwa');
+  const hideInstallBtn = () => { if (installBtn) installBtn.classList.add('hidden'); };
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (installBtn) installBtn.classList.remove('hidden');
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    hideInstallBtn();
+    if (typeof showToast === 'function') showToast('Приложение установлено на устройство', 'success');
+  });
+  if (installBtn) {
+    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) hideInstallBtn();
+    installBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) {
+        hideInstallBtn();
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      try {
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome !== 'accepted' && typeof showToast === 'function') {
+          showToast('Установка отложена — кнопка появится снова позже', 'info');
+        }
+      } catch (e) {}
+      deferredInstallPrompt = null;
+      hideInstallBtn();
+    });
+  }
+
 
   document.getElementById('btn-close-day-detail').addEventListener('click', () => {
     document.getElementById('modal-day-detail').classList.add('hidden');

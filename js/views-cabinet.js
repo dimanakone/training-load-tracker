@@ -83,6 +83,13 @@ function renderCabinetPanel() {
   const curAge = getProfileAge(profile);
   if (cabAgeLbl) cabAgeLbl.textContent = curAge !== null ? formatAgeLabel(curAge) : '';
   document.getElementById('cab-lthr').value = profile.lthr ? profile.lthr : '';
+  const goalMap = { 'cab-goal-time': 'weeklyGoalTimeMin', 'cab-goal-dist': 'weeklyGoalDistKm', 'cab-goal-srpe': 'weeklyGoalSrpe', 'cab-goal-trimp': 'weeklyGoalTrimp' };
+  Object.entries(goalMap).forEach(([elId, key]) => {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    const v = Number(profile[key]);
+    el.value = Number.isFinite(v) && v > 0 ? v : '';
+  });
   const noHrvLbl = document.getElementById('cab-nohrv-switch-lbl');
   if (noHrvLbl) {
     noHrvLbl.textContent = profile.hrvPaused ? 'Вкл' : 'Выкл';
@@ -95,6 +102,14 @@ function renderCabinetPanel() {
   if (coachLbl) {
     coachLbl.textContent = coachOn ? 'Вкл' : 'Выкл';
     coachLbl.className = `text-[11px] font-semibold ${coachOn ? 'text-emerald-700' : 'text-slate-400'}`;
+  }
+  const remOn = !!profile.remindersEnabled;
+  const remTog = document.getElementById('toggle-reminders');
+  const remLbl = document.getElementById('cab-reminders-switch-lbl');
+  if (remTog) remTog.checked = remOn;
+  if (remLbl) {
+    remLbl.textContent = remOn ? 'Вкл' : 'Выкл';
+    remLbl.className = `text-[11px] font-semibold ${remOn ? 'text-emerald-700' : 'text-slate-400'}`;
   }
   const zt = getZoneThresholds();
   for (let i = 0; i < 5; i++) {

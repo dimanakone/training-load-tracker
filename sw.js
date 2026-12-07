@@ -1,9 +1,13 @@
-const CACHE_NAME = 'treker-nagruzki-v0.36.0';
+const CACHE_NAME = 'treker-nagruzki-v0.37.0';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './css/styles.css',
   './manifest.json',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon-180.png',
   './vendor/tailwind-3.4.17.js',
   './vendor/chart-4.4.1.min.js',
   './vendor/lucide-0.460.0.min.js',
@@ -61,5 +65,39 @@ self.addEventListener('fetch', (event) => {
         }
         return Response.error();
       })
+  );
+});
+
+// Уведомления: клик по напоминанию открывает приложение.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = new URL('./index.html', self.location.href).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsArr) => {
+      for (const client of clientsArr) {
+        if (client.url.startsWith(self.location.origin)) {
+          if ('focus' in client) return client.focus();
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+      return undefined;
+    })
+  );
+});
+
+// Готовность к серверному Web Push (понадобятся VAPID-ключи на Vercel).
+self.addEventListener('push', (event) => {
+  if (!event.data) return;
+  let payload = {};
+  try { payload = event.data.json(); } catch (e) { payload = { body: event.data.text() }; }
+  const title = payload.title || 'Трекер нагрузки';
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: payload.body || '',
+      icon: './icons/icon-192.png',
+      badge: './icons/icon-192.png',
+      tag: payload.tag || 'trimp-push',
+      data: { url: payload.url || './index.html' }
+    })
   );
 });

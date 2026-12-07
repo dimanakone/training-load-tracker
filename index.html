@@ -8,6 +8,7 @@
   <meta name="description" content="Личный трекер тренировочной нагрузки, пульса и восстановления." />
   <title>Трекер нагрузки — контроль тренировок и восстановления</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%23059669'/%3E%3Cpath d='M8.5 23.5L14.5 17L19 21.5L27 12.5' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='27' cy='12.5' r='2.3' fill='%23a7f3d0'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png" />
   <script src="./vendor/tailwind-3.4.17.js"></script>
   <script src="./vendor/chart-4.4.1.min.js"></script>
   <script src="./vendor/lucide-0.460.0.min.js"></script>
@@ -1237,6 +1238,30 @@
                 <div><label class="block text-[10px] text-slate-500">Z5</label><input id="cab-z5" type="number" min="100" max="225" class="w-full px-1 py-1 text-xs border border-slate-300 rounded text-center" /></div>
               </div>
             </div>
+            <div class="border-t border-slate-100 pt-3 space-y-2.5">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-semibold text-slate-700">Недельные цели</span>
+                <button type="button" data-tip="Ориентиры на календарную неделю. Полоски прогресса на вкладке «Нагрузка» заполняются по этим значениям. Оставьте поле пустым, чтобы вместо цели показывалось сравнение с прошлой неделей." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-3.5 h-3.5 text-[9px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="cab-goal-time" class="block text-[11px] font-medium text-slate-600 mb-1">Время, мин</label>
+                  <input id="cab-goal-time" type="number" min="0" max="3000" step="10" placeholder="напр. 360" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg" />
+                </div>
+                <div>
+                  <label for="cab-goal-dist" class="block text-[11px] font-medium text-slate-600 mb-1">Дистанция, км</label>
+                  <input id="cab-goal-dist" type="number" min="0" max="1000" step="1" placeholder="напр. 40" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg" />
+                </div>
+                <div>
+                  <label for="cab-goal-srpe" class="block text-[11px] font-medium text-slate-600 mb-1">sRPE</label>
+                  <input id="cab-goal-srpe" type="number" min="0" max="20000" step="50" placeholder="напр. 2500" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg" />
+                </div>
+                <div>
+                  <label for="cab-goal-trimp" class="block text-[11px] font-medium text-slate-600 mb-1">HR TRIMP</label>
+                  <input id="cab-goal-trimp" type="number" min="0" max="20000" step="50" placeholder="напр. 600" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg" />
+                </div>
+              </div>
+            </div>
             <button type="submit" class="w-full px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition">Сохранить профиль</button>
           </form>
         </section>
@@ -1272,6 +1297,19 @@
                 </span>
               </label>
             </div>
+            <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-xs inline-flex items-center gap-1.5 font-semibold text-slate-800">
+                <span>Напоминания</span>
+                <button type="button" data-tip="Браузерное напоминание, если утренний чек-ин (HRV/пульс покоя и Индекс Хупера) не заполнен. Показывается один раз в день при открытии приложения после 08:00. Требует разрешения на уведомления." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-3.5 h-3.5 text-[9px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button>
+              </div>
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none px-2 py-1 rounded-lg bg-white border border-slate-200 hover:border-emerald-400 transition">
+                <span id="cab-reminders-switch-lbl" class="text-[11px] font-semibold text-slate-400">Выкл</span>
+                <span class="relative inline-flex items-center">
+                  <input id="toggle-reminders" type="checkbox" class="sr-only peer" />
+                  <span class="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:bg-emerald-600 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"></span>
+                </span>
+              </label>
+            </div>
           </section>
         </div>
       </div>
@@ -1301,7 +1339,13 @@
           </div>
         </div>
         <p id="sync-last-cloud" class="hidden text-[11px] font-medium text-slate-500"></p>
-        <p class="text-[11px] text-slate-400">Скоро появятся интеграции: Strava, Health Connect и Apple Health.</p>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <p class="text-[11px] text-slate-400">Скоро появятся интеграции: Strava, Health Connect и Apple Health.</p>
+          <button id="btn-install-pwa" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            Установить приложение
+          </button>
+        </div>
       </section>
 
       <!-- JSON Backup & Restore -->
@@ -1315,6 +1359,10 @@
           <button id="btn-export-json" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition">
             <i data-lucide="download" class="w-3.5 h-3.5"></i>
             Скачать бэкап (JSON)
+          </button>
+          <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg transition">
+            <i data-lucide="table" class="w-3.5 h-3.5"></i>
+            Экспорт тренировок (CSV)
           </button>
           <label for="input-import-json" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer transition">
             <i data-lucide="upload" class="w-3.5 h-3.5"></i>

@@ -33,7 +33,8 @@
 - `api/intervals-auth.js`, `api/intervals-sync.js` — серверные эндпоинты Intervals.icu (API Key / OAuth2, загрузка `.fit` и wellness-данных)
 - `vendor/` — локальные библиотеки (Tailwind, Chart.js, Lucide, Supabase JS)
 - `tests/metrics.test.js`, `tests/cloud.test.js`, `tests/sync-api.test.js`, `tests/parsers.test.js` — unit-тесты расчётов, облачной синхронизации, API и парсеров (`.fit`/`.csv`)
-- `manifest.json`, `sw.js`, `robots.txt`, `vercel.json` — PWA-манифест, офлайн-кэш, запрет индексации и security-заголовки
+- `manifest.json`, `sw.js`, `robots.txt`, `vercel.json` — PWA-манифест, офлайн-кэш, уведомления, запрет индексации и security-заголовки
+- `icons/`, `tools/generate-icons.js` — PNG-иконки PWA и их генератор без внешних зависимостей
 
 ## Локальная проверка тестов
 
