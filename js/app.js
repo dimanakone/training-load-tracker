@@ -231,12 +231,20 @@ document.addEventListener('DOMContentLoaded', () => {
   // Dark Mode toggle
   const applyTheme = (isDark) => {
     document.documentElement.classList.toggle('dark', isDark);
+    document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) themeColor.setAttribute('content', isDark ? '#0b1120' : '#059669');
     if (window.Chart) {
       Chart.defaults.color = isDark ? '#cbd5e1' : '#475569';
       Chart.defaults.borderColor = isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(148, 163, 184, 0.25)';
     }
     const icon = document.getElementById('theme-icon');
     if (icon) icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+    const themeButton = document.getElementById('btn-toggle-theme');
+    if (themeButton) {
+      themeButton.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+      themeButton.setAttribute('title', isDark ? 'Включена тёмная тема' : 'Включена светлая тема');
+    }
     refreshIcons();
     if (workouts.length || hrvLogs.length || hooperLogs.length) {
       if (activeTab === 'load') {
@@ -253,6 +261,21 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
   };
+
+  let initialDark = false;
+  try {
+    initialDark = localStorage.getItem('trimp_theme_v1') === 'dark';
+  } catch (e) {}
+  applyTheme(initialDark);
+
+  const themeButton = document.getElementById('btn-toggle-theme');
+  themeButton?.addEventListener('click', () => {
+    const nextDark = !document.documentElement.classList.contains('dark');
+    applyTheme(nextDark);
+    try {
+      localStorage.setItem('trimp_theme_v1', nextDark ? 'dark' : 'light');
+    } catch (e) {}
+  });
 
   // Instant Floating Tooltip Popover (hover + click/tap)
   const tipBox = document.getElementById('floating-tooltip');

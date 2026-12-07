@@ -547,14 +547,6 @@ function initWorkoutEvents() {
     if (s > 0) e.target.value = formatSecMSS(s);
   });
   syncManualSportUI();
-  try {
-    if (localStorage.getItem('trimp_theme_v1') === 'dark') applyTheme(true);
-  } catch (e) {}
-  document.getElementById('btn-toggle-theme').addEventListener('click', () => {
-    const nextDark = !document.documentElement.classList.contains('dark');
-    applyTheme(nextDark);
-    try { localStorage.setItem('trimp_theme_v1', nextDark ? 'dark' : 'light'); } catch (e) {}
-  });
 
 
   // Period filters, search, and pagination listeners
