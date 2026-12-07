@@ -20,9 +20,12 @@ jobs:
 
       - name: Syntax check (js/*.js & api/*.js)
         run: |
-          for f in js/*.js api/*.js; do
+          for f in js/*.js api/*.js tools/*.js; do
             node --check "$f"
           done
+
+      - name: Project structure check
+        run: node tools/check-project.js
 
       - name: Run metrics & readiness tests
         run: node tests/metrics.test.js

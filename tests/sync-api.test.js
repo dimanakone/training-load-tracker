@@ -369,6 +369,70 @@ async function run() {
     assert.strictEqual(vm.runInContext("isCloudMergeable('trimp_profile_v1')", ctx), false, 'профиль не сливается автоматически');
   });
 
+  await test('api/log.js: валидация, лимит размера и rate limit', async () => {
+    const handler = require(path.join(root, 'api/log.js'));
+    const makeRes = () => {
+      const out = { statusCode: 200, body: null, ended: false, headers: {} };
+      return {
+        status(code) { out.statusCode = code; return this; },
+        json(obj) { out.body = obj; return out; },
+        end() { out.ended = true; return out; },
+        setHeader(k, v) { out.headers[k] = v; },
+        get result() { return out; }
+      };
+    };
+    const origError = console.error;
+    const logged = [];
+    console.error = (...args) => logged.push(args.join(' '));
+    try {
+      const resGet = makeRes();
+      await handler({ method: 'GET', headers: {}, query: {} }, resGet);
+      assert.strictEqual(resGet.result.statusCode, 405);
+
+      const resEmpty = makeRes();
+      await handler({ method: 'POST', headers: {}, body: '' }, resEmpty);
+      assert.strictEqual(resEmpty.result.statusCode, 400);
+
+      const resBad = makeRes();
+      await handler({ method: 'POST', headers: {}, body: '{oops' }, resBad);
+      assert.strictEqual(resBad.result.statusCode, 400);
+
+      const resNoMsg = makeRes();
+      await handler({ method: 'POST', headers: {}, body: JSON.stringify({ stack: 'x' }) }, resNoMsg);
+      assert.strictEqual(resNoMsg.result.statusCode, 400);
+
+      const resBig = makeRes();
+      await handler({ method: 'POST', headers: {}, body: JSON.stringify({ message: 'x'.repeat(9000) }) }, resBig);
+      assert.strictEqual(resBig.result.statusCode, 413);
+
+      const resOk = makeRes();
+      await handler({
+        method: 'POST',
+        headers: { 'user-agent': 'test-agent', 'x-forwarded-for': '10.9.9.9' },
+        body: JSON.stringify({ message: 'TypeError: boom', stack: 'at foo', source: 'app.js:1' })
+      }, resOk);
+      assert.strictEqual(resOk.result.statusCode, 204);
+      assert.strictEqual(resOk.result.ended, true);
+      assert.ok(logged.some(l => l.includes('[client-error]') && l.includes('TypeError: boom')), 'ошибка попала в лог');
+      assert.ok(!logged.some(l => l.includes('test-agent') === false && l.includes('[client-error]')), 'user-agent пишется в лог');
+
+      // Rate limit: 20 успешных запросов уже израсходованы частично, добиваем до отказа
+      let lastStatus = 0;
+      for (let i = 0; i < 25; i++) {
+        const res = makeRes();
+        await handler({
+          method: 'POST',
+          headers: { 'x-forwarded-for': '10.9.9.9' },
+          body: JSON.stringify({ message: `spam ${i}` })
+        }, res);
+        lastStatus = res.result.statusCode;
+      }
+      assert.strictEqual(lastStatus, 429, 'после лимита возвращается 429');
+    } finally {
+      console.error = origError;
+    }
+  });
+
   console.log(`\nВсе тесты SyncAdapter и API пройдены (${passed}/${passed}).`);
 }
 

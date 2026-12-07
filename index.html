@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#059669" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="description" content="Личный трекер тренировочной нагрузки, пульса и восстановления." />
+  <meta name="app-version" content="0.38.0" />
   <title>Трекер нагрузки — контроль тренировок и восстановления</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%23059669'/%3E%3Cpath d='M8.5 23.5L14.5 17L19 21.5L27 12.5' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='27' cy='12.5' r='2.3' fill='%23a7f3d0'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png" />
@@ -1595,7 +1596,7 @@
   </nav>
 
   <!-- Modal: Rate RPE (Supports both Segments & Overall) -->
-  <div id="modal-rpe" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div role="dialog" aria-modal="true" id="modal-rpe" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-xl overflow-hidden">
       <div class="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 flex items-start justify-between gap-3 shrink-0">
         <div class="min-w-0">
@@ -1766,7 +1767,7 @@
 
   <!-- Modal: Manual Workout -->
   <!-- Modal: Duration Mismatch Warning (z-50 over modal-rpe) -->
-  <div id="modal-rpe-dur-mismatch" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div role="dialog" aria-modal="true" id="modal-rpe-dur-mismatch" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full max-h-[92vh] overflow-y-auto p-5 shadow-2xl border border-slate-200 space-y-4">
       <div class="flex items-start gap-3">
         <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
@@ -1785,7 +1786,7 @@
   </div>
 
   <!-- Modal: Incomplete Segments Warning (z-50 over modal-rpe) -->
-  <div id="modal-rpe-incomplete" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div role="dialog" aria-modal="true" id="modal-rpe-incomplete" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full max-h-[92vh] overflow-y-auto p-5 shadow-2xl border border-slate-200 space-y-4">
       <div class="flex items-start gap-3">
         <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
@@ -1818,7 +1819,7 @@
     </div>
   </div>
 
-  <div id="modal-manual" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div role="dialog" aria-modal="true" id="modal-manual" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full max-h-[92vh] overflow-y-auto p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-lg font-bold text-slate-900">Добавить тренировку</h3>
@@ -1921,7 +1922,7 @@
   </div>
 
   <!-- Modal: Guide -->
-  <div id="modal-guide" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div role="dialog" aria-modal="true" id="modal-guide" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-lg font-bold text-slate-900">Как перенести данные со спортивных часов и Strava</h3>
@@ -1944,7 +1945,7 @@
   </div>
 
   <!-- Modal: Unified Morning Check-in (HRV + Hooper) -->
-  <div id="modal-checkin" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div role="dialog" aria-modal="true" id="modal-checkin" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-xl overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
         <div>
@@ -2038,7 +2039,7 @@
   </div>
 
   <!-- Modal: Add Hooper Index -->
-  <div id="modal-hooper" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div role="dialog" aria-modal="true" id="modal-hooper" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full max-h-[92vh] overflow-y-auto p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
         <div>
@@ -2107,7 +2108,7 @@
   </div>
 
   <!-- Modal: Add / Edit Weight & Body Fat -->
-  <div id="modal-weight" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div role="dialog" aria-modal="true" id="modal-weight" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full max-h-[92vh] overflow-y-auto p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-lg font-bold text-slate-900">Вес и процент жира</h3>
@@ -2145,7 +2146,7 @@
   </div>
 
   <!-- Modal: Add Morning HRV -->
-  <div id="modal-hrv" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div role="dialog" aria-modal="true" id="modal-hrv" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full max-h-[92vh] overflow-y-auto p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 id="hrv-modal-title" class="text-lg font-bold text-slate-900">Утренний замер HRV и ЧСС</h3>
@@ -2193,7 +2194,7 @@
   </div>
 
   <!-- Modal: Auth (Login / Register Template) -->
-  <div id="modal-auth" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div role="dialog" aria-modal="true" id="modal-auth" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full max-h-[92vh] overflow-y-auto p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-lg font-bold text-slate-900">Вход и регистрация</h3>
@@ -2262,7 +2263,7 @@
   </div>
 
   <!-- Modal: Weekly Summary Report (Print / PDF) -->
-  <div id="modal-report" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div role="dialog" aria-modal="true" id="modal-report" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-xl overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0">
         <div>
@@ -2288,7 +2289,7 @@
   <div id="print-report-sheet" class="hidden bg-white text-slate-900 p-8 max-w-3xl mx-auto"></div>
 
   <!-- Modal: Confirmation for Destructive Actions -->
-  <div id="modal-confirm" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div role="dialog" aria-modal="true" id="modal-confirm" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full max-h-[92vh] overflow-y-auto p-6 shadow-xl space-y-4">
       <div class="flex items-start gap-3">
         <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
@@ -2307,7 +2308,7 @@
   </div>
 
   <!-- Modal: Day Summary from Heatmap -->
-  <div id="modal-day-detail" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div role="dialog" aria-modal="true" id="modal-day-detail" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full max-h-[92vh] overflow-y-auto p-5 shadow-xl space-y-3">
       <div class="flex items-center justify-between">
         <h3 id="day-detail-title" class="text-base font-bold text-slate-900">Сводка дня</h3>
@@ -2319,6 +2320,7 @@
     </div>
   </div>
 
+  <script defer src="./js/error-report.js"></script>
   <script defer src="./js/store.js"></script>
   <script defer src="./js/cloud.js"></script>
   <script defer src="./js/utils.js"></script>
@@ -2338,7 +2340,7 @@
   <script defer src="./js/app.js"></script>
 
   <!-- Modal: Intervals.icu Connect -->
-  <div id="modal-intervals-key" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+  <div role="dialog" aria-modal="true" id="modal-intervals-key" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-4 sm:p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-slate-900">Подключение Intervals.icu</h3>
@@ -2376,7 +2378,7 @@
   </div>
 
   <!-- Modal: BLE Live HRV Measurement (15s stabilization + 60s measurement) -->
-  <div id="modal-ble-hrv" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div role="dialog" aria-modal="true" id="modal-ble-hrv" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div>
