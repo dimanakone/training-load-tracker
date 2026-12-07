@@ -376,7 +376,16 @@ function getAgeRmssdRef(age) {
   return '20–45 мс';
 }
 
+let renderAllFrameId = 0;
 function renderAll() {
+  if (renderAllFrameId) return;
+  renderAllFrameId = requestAnimationFrame(() => {
+    renderAllFrameId = 0;
+    renderAllNow();
+  });
+}
+
+function renderAllNow() {
   renderPendingRpe();
   updateCheckinReminderDot();
   const needMetrics = activeTab === 'home' || activeTab === 'load' || activeTab === 'recovery';

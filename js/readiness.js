@@ -3,6 +3,7 @@
 function computeMetrics() {
   const today = new Date();
   today.setHours(23, 59, 59, 999);
+  const loadWorkouts = getFilteredLoadWorkouts();
 
   const getDailyLoadMap = (daysWindow) => {
     const map = {};
@@ -11,7 +12,6 @@ function computeMetrics() {
       d.setDate(d.getDate() - i);
       map[toLocalDateStr(d)] = 0;
     }
-    const loadWorkouts = getFilteredLoadWorkouts();
     for (const w of loadWorkouts) {
       const srpe = calcSessionRpe(w);
       if (srpe !== null && Object.prototype.hasOwnProperty.call(map, w.date)) {
