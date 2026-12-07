@@ -256,6 +256,96 @@ function unmarkDeletedIcuHrvDate(dateStr) {
   removeTombstone('deletedIcuHrvDates', String(dateStr).slice(0, 10));
 }
 
+// === Слияние личных данных между устройствами ===
+// Wellness-логи (HRV, Хупер, вес) и карты по датам объединяются, а не перезаписываются целиком:
+// запись, сделанная на телефоне, не должна исчезать после синхронизации на компьютере и наоборот.
+
+const CLOUD_MERGE_STRATEGIES = {
+  [STORAGE_KEY_HRV]: 'logs',
+  [STORAGE_KEY_HOOPER]: 'logs',
+  [STORAGE_KEY_WEIGHT]: 'logs',
+  [STORAGE_KEY_TAGS]: 'tags',
+  [STORAGE_KEY_RHR]: 'rhr',
+  [STORAGE_KEY_SKIP_HRV]: 'dates'
+};
+
+function isCloudMergeable(key) {
+  return Object.prototype.hasOwnProperty.call(CLOUD_MERGE_STRATEGIES, key);
+}
+
+function mergeLogsByDate(localList, remoteList) {
+  const local = Array.isArray(localList) ? localList.filter(Boolean) : [];
+  const remote = Array.isArray(remoteList) ? remoteList.filter(Boolean) : [];
+  if (!local.length) return remote.slice();
+  if (!remote.length) return local.slice();
+  const dateOf = (x) => (x && x.date ? String(x.date).slice(0, 10) : '');
+  const byDate = new Map();
+  const orphans = [];
+  for (const item of remote) {
+    const d = dateOf(item);
+    if (d) byDate.set(d, item);
+    else orphans.push(item);
+  }
+  for (const item of local) {
+    const d = dateOf(item);
+    if (d) byDate.set(d, item);
+    else orphans.push(item);
+  }
+  const merged = Array.from(byDate.values()).sort((a, b) => dateOf(a).localeCompare(dateOf(b)));
+  return merged.concat(orphans);
+}
+
+function mergeDayTagsMap(localMap, remoteMap) {
+  const safe = (m) => (m && typeof m === 'object' && !Array.isArray(m)) ? m : {};
+  const local = safe(localMap);
+  const remote = safe(remoteMap);
+  const out = {};
+  for (const d of Object.keys(remote)) {
+    if (Array.isArray(remote[d]) && remote[d].length) out[d] = remote[d].slice();
+  }
+  for (const d of Object.keys(local)) {
+    if (!Array.isArray(local[d]) || !local[d].length) continue;
+    const union = Array.isArray(out[d]) ? out[d].slice() : [];
+    for (const tag of local[d]) {
+      if (!union.includes(tag)) union.push(tag);
+    }
+    out[d] = union;
+  }
+  return out;
+}
+
+function mergeMorningRhrMap(localMap, remoteMap) {
+  const safe = (m) => (m && typeof m === 'object' && !Array.isArray(m)) ? m : {};
+  const local = safe(localMap);
+  const remote = safe(remoteMap);
+  const out = { ...remote };
+  for (const d of Object.keys(local)) {
+    const v = local[d];
+    if (v !== null && v !== undefined && v !== '') out[d] = v;
+  }
+  return out;
+}
+
+function mergeDateList(localList, remoteList) {
+  const local = Array.isArray(localList) ? localList : [];
+  const remote = Array.isArray(remoteList) ? remoteList : [];
+  const out = [];
+  for (const d of [...remote, ...local]) {
+    if (d && !out.includes(d)) out.push(d);
+  }
+  return out.sort();
+}
+
+function mergeCloudValue(key, localVal, remoteVal) {
+  switch (CLOUD_MERGE_STRATEGIES[key]) {
+    case 'logs': return mergeLogsByDate(localVal, remoteVal);
+    case 'tags': return mergeDayTagsMap(localVal, remoteVal);
+    case 'rhr': return mergeMorningRhrMap(localVal, remoteVal);
+    case 'dates': return mergeDateList(localVal, remoteVal);
+    default: return remoteVal;
+  }
+}
+
 function saveState() {
   DataStore.set(STORAGE_KEY_PROFILE, profile);
   DataStore.set(STORAGE_KEY_WORKOUTS, workouts);

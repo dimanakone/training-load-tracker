@@ -74,6 +74,9 @@ function createCloudTestEnv({ failPush = false, remoteByUser = {} } = {}) {
             },
             then(resolve, reject) {
               return Promise.resolve({ error: null }).then(resolve, reject);
+            },
+            catch(onRejected) {
+              return Promise.resolve({ error: null }).catch(onRejected);
             }
           };
         }
@@ -141,11 +144,18 @@ function createCloudTestEnv({ failPush = false, remoteByUser = {} } = {}) {
     renderAll: () => {},
     renderCabinetPanel: () => {},
     clearDemoRecordsKeepReal: () => {},
+    getInitialSampleHrv: () => [],
+    getInitialSampleHooper: () => [],
+    getInitialSampleWeight: () => [],
     showToast: () => {},
     fetch: () => Promise.resolve({ ok: false, json: async () => ({}) })
   };
 
   vm.createContext(sandbox);
+  const utilsCode = fs.readFileSync(path.join(root, 'js/utils.js'), 'utf8');
+  vm.runInContext(utilsCode, sandbox, { filename: 'js/utils.js' });
+  const storeCode = fs.readFileSync(path.join(root, 'js/store.js'), 'utf8');
+  vm.runInContext(storeCode, sandbox, { filename: 'js/store.js' });
   const code = fs.readFileSync(path.join(root, 'js/cloud.js'), 'utf8');
   vm.runInContext(code, sandbox, { filename: 'js/cloud.js' });
 
@@ -262,6 +272,75 @@ async function run() {
     assert.strictEqual(leakedToB.length, 0);
     // Local workouts for User B should be empty
     assert.deepStrictEqual(env.sandbox.DataStore.get('trimp_workouts_v2', []), []);
+  });
+
+  // Test 4: wellness-логи сливаются по датам вместо перезаписи целого ключа
+  await test('pullAll сливает wellness-логи по датам и отправляет объединённый результат', async () => {
+    const env = createCloudTestEnv({
+      failPush: false,
+      remoteByUser: {
+        'user-a': {
+          user_data: [
+            { data_key: 'trimp_hrv_v1', data_value: [{ id: 'r1', date: '2026-12-01', rmssd: 50 }] },
+            { data_key: 'trimp_weight_v1', data_value: [{ id: 'rw1', date: '2026-12-01', weight: 70 }] },
+            { data_key: 'trimp_day_tags_v1', data_value: { '2026-12-01': ['Стресс'] } },
+            { data_key: 'trimp_morning_rhr_v1', data_value: { '2026-12-01': 50 } },
+            { data_key: 'trimp_skip_hrv_v1', data_value: ['2026-12-01'] }
+          ],
+          workouts: []
+        }
+      }
+    });
+
+    // Локальные записи сделаны на другом устройстве (другие даты)
+    env.sandbox.DataStore.setLocalOnly('trimp_hrv_v1', [{ id: 'l1', date: '2026-12-02', rmssd: 60 }]);
+    env.sandbox.DataStore.setLocalOnly('trimp_weight_v1', [{ id: 'lw1', date: '2026-12-02', weight: 71 }]);
+    env.sandbox.DataStore.setLocalOnly('trimp_day_tags_v1', { '2026-12-02': ['Недосып'] });
+    env.sandbox.DataStore.setLocalOnly('trimp_morning_rhr_v1', { '2026-12-02': 52 });
+    env.sandbox.DataStore.setLocalOnly('trimp_skip_hrv_v1', ['2026-12-02']);
+
+    await env.CloudSync.signIn('userA@test.com', '123456');
+
+    const hrv = env.sandbox.DataStore.get('trimp_hrv_v1', []);
+    assert.deepStrictEqual(hrv.map(x => x.date), ['2026-12-01', '2026-12-02'], 'HRV с обоих устройств сохранён');
+    const weight = env.sandbox.DataStore.get('trimp_weight_v1', []);
+    assert.deepStrictEqual(weight.map(x => x.date), ['2026-12-01', '2026-12-02'], 'вес с обоих устройств сохранён');
+    const tags = env.sandbox.DataStore.get('trimp_day_tags_v1', {});
+    assert.deepStrictEqual(tags['2026-12-01'], ['Стресс']);
+    assert.deepStrictEqual(tags['2026-12-02'], ['Недосып']);
+    const rhr = env.sandbox.DataStore.get('trimp_morning_rhr_v1', {});
+    assert.strictEqual(rhr['2026-12-01'], 50);
+    assert.strictEqual(rhr['2026-12-02'], 52);
+    assert.deepStrictEqual(env.sandbox.DataStore.get('trimp_skip_hrv_v1', []), ['2026-12-01', '2026-12-02']);
+
+    // Объединённые значения уходят обратно в облако
+    const pushedKeys = env.pushedUserData.filter(r => r.user_id === 'user-a').map(r => r.data_key);
+    assert.ok(pushedKeys.includes('trimp_hrv_v1'), 'объединённый HRV отправлен в облако');
+    assert.ok(pushedKeys.includes('trimp_weight_v1'), 'объединённый вес отправлен в облако');
+    const pushedHrv = env.pushedUserData.find(r => r.data_key === 'trimp_hrv_v1');
+    assert.strictEqual(pushedHrv.data_value.length, 2);
+  });
+
+  // Test 5: локальная запись приоритетнее облачной за ту же дату
+  await test('pullAll: при конфликте за одну дату побеждает локальная запись', async () => {
+    const env = createCloudTestEnv({
+      failPush: false,
+      remoteByUser: {
+        'user-a': {
+          user_data: [
+            { data_key: 'trimp_hooper_v1', data_value: [{ id: 'r1', date: '2026-12-01', score: 10 }] }
+          ],
+          workouts: []
+        }
+      }
+    });
+    env.sandbox.DataStore.setLocalOnly('trimp_hooper_v1', [{ id: 'l1', date: '2026-12-01', score: 22 }]);
+
+    await env.CloudSync.signIn('userA@test.com', '123456');
+
+    const hooper = env.sandbox.DataStore.get('trimp_hooper_v1', []);
+    assert.strictEqual(hooper.length, 1);
+    assert.strictEqual(hooper[0].score, 22, 'ручная запись не перезаписана облачной');
   });
 
   console.log(`\nВсе тесты облачной синхронизации пройдены (${passed}/${passed}).`);

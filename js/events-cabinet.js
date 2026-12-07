@@ -327,16 +327,33 @@ function initCabinetEvents() {
   });
 
   // Integrations & Sync listeners inside Personal Cabinet
-  const formatIcuLastSync = (ts) => {
+  const formatSyncAgo = (ts) => {
     const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-    if (diffSec < 60) return 'Синхронизировано только что';
+    if (diffSec < 60) return 'только что';
     const diffMin = Math.floor(diffSec / 60);
-    if (diffMin < 60) return `Синхронизировано ${diffMin} мин назад`;
+    if (diffMin < 60) return `${diffMin} мин назад`;
     const diffHr = Math.floor(diffMin / 60);
-    if (diffHr < 24) return `Синхронизировано ${diffHr} ч назад`;
+    if (diffHr < 24) return `${diffHr} ч назад`;
     const dt = new Date(ts);
     const pad = (n) => String(n).padStart(2, '0');
-    return `Синхронизировано ${pad(dt.getDate())}-${pad(dt.getMonth() + 1)}-${dt.getFullYear()} в ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+    return `${pad(dt.getDate())}-${pad(dt.getMonth() + 1)}-${dt.getFullYear()} в ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+  };
+
+  const formatIcuLastSync = (ts) => `Синхронизировано ${formatSyncAgo(ts)}`;
+
+  window.updateCloudSyncBadge = () => {
+    const el = document.getElementById('sync-last-cloud');
+    if (!el) return;
+    let lastTs = 0;
+    try { lastTs = parseInt(localStorage.getItem('trimp_cloud_last_pull_v1') || '0', 10) || 0; } catch (e) {}
+    const loggedIn = Boolean(window.CloudSync && typeof window.CloudSync.isLoggedIn === 'function' && window.CloudSync.isLoggedIn());
+    if (loggedIn && lastTs > 0) {
+      el.textContent = `Облако синхронизировано ${formatSyncAgo(lastTs)}`;
+      el.classList.remove('hidden');
+    } else {
+      el.textContent = '';
+      el.classList.add('hidden');
+    }
   };
 
   window.updateSyncBadges = () => {
@@ -395,6 +412,7 @@ function initCabinetEvents() {
   });
 
   window.updateSyncBadges();
+  window.updateCloudSyncBadge();
   document.getElementById('btn-toggle-intervals')?.addEventListener('click', async () => {
     if (syncIntegrations.icu) {
       openConfirmModal(

@@ -196,6 +196,7 @@ const CloudSync = (() => {
     }
     saveUserAuth();
     updateHeaderAuthUI();
+    if (typeof window.updateCloudSyncBadge === 'function') window.updateCloudSyncBadge();
   }
 
   function indexSyncedWorkouts(list) {
@@ -262,6 +263,11 @@ const CloudSync = (() => {
     }
   }
 
+  function markPullCompleted() {
+    try { localStorage.setItem('trimp_cloud_last_pull_v1', String(Date.now())); } catch (e) {}
+    if (typeof window.updateCloudSyncBadge === 'function') window.updateCloudSyncBadge();
+  }
+
   async function pullAll() {
     if (pullPromise) return pullPromise;
     pullPromise = (async () => {
@@ -291,8 +297,21 @@ const CloudSync = (() => {
               if (!hasDedicatedTable && !hasPendingKey(STORAGE_KEY_WORKOUTS)) {
                 DataStore.setLocalOnly(STORAGE_KEY_WORKOUTS, legacyWorkouts);
               }
-            } else if (SYNC_DATA_KEYS.includes(row.data_key) && !hasPendingKey(row.data_key)) {
-              DataStore.setLocalOnly(row.data_key, row.data_value);
+              return;
+            }
+            if (!SYNC_DATA_KEYS.includes(row.data_key)) return;
+            const remoteVal = row.data_value;
+            const canMerge = typeof isCloudMergeable === 'function' && typeof mergeCloudValue === 'function' && isCloudMergeable(row.data_key);
+            if (!canMerge) {
+              if (!hasPendingKey(row.data_key)) DataStore.setLocalOnly(row.data_key, remoteVal);
+              return;
+            }
+            const localVal = DataStore.get(row.data_key, null);
+            const merged = mergeCloudValue(row.data_key, localVal, remoteVal);
+            DataStore.setLocalOnly(row.data_key, merged);
+            if (JSON.stringify(merged) !== JSON.stringify(remoteVal)) {
+              markDirtyKey(row.data_key);
+              pendingValues[row.data_key] = merged;
             }
           });
 
@@ -320,6 +339,7 @@ const CloudSync = (() => {
           if (currentUser.role === 'coach') await fetchCoachAthletes();
           renderAll();
           renderCabinetPanel();
+          markPullCompleted();
           return true;
         } else {
           // First cloud login: strip guest demo data, keep any real entries, then upload
@@ -329,6 +349,7 @@ const CloudSync = (() => {
           renderAll();
           renderCabinetPanel();
           await pushAll();
+          markPullCompleted();
           return false;
         }
       } catch (err) {
@@ -505,6 +526,7 @@ const CloudSync = (() => {
       });
 
       let lastVisiblePullTs = 0;
+      let lastFocusPullTs = 0;
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') {
           flushPendingPushes();
@@ -519,8 +541,23 @@ const CloudSync = (() => {
           }
         }
       });
+      // Возврат к окну/вкладке: подтягиваем изменения с других устройств (не чаще раза в 30 с).
+      window.addEventListener('focus', () => {
+        if (!activeUser || document.visibilityState === 'hidden') return;
+        const now = Date.now();
+        if (now - lastFocusPullTs < 30 * 1000) return;
+        lastFocusPullTs = now;
+        pullAll()
+          .then(() => {
+            if (syncIntegrations && syncIntegrations.icu) {
+              syncIntervalsAuto({ force: false, days: 14, cooldownMs: 2 * 60 * 1000 });
+            }
+          })
+          .catch(() => {});
+      });
       window.addEventListener('online', () => { if (activeUser) flushPendingPushes(); });
       window.addEventListener('pagehide', () => { flushPendingPushes(); });
+      if (typeof window.updateCloudSyncBadge === 'function') window.updateCloudSyncBadge();
     } catch (err) {
       console.warn('Supabase init error:', err);
     }

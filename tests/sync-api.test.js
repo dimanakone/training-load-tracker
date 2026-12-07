@@ -330,6 +330,45 @@ async function run() {
     assert.strictEqual(weightDates.length, 0, 'unmark удаляет tombstone веса');
   });
 
+  await test('store.js: слияние wellness-данных не теряет записи и объединяет теги за один день', async () => {
+    const ctx = loadStoreContext();
+
+    const logs = vm.runInContext(`
+      mergeLogsByDate(
+        [{ id: 'l2', date: '2026-12-02', weight: 71 }, { id: 'nodate', weight: 99 }],
+        [{ id: 'r1', date: '2026-12-01', weight: 70 }, { id: 'r2', date: '2026-12-02', weight: 72 }]
+      )
+    `, ctx);
+    assert.deepStrictEqual(logs.map(x => x.date || 'nodate'), ['2026-12-01', '2026-12-02', 'nodate']);
+    assert.strictEqual(logs[1].id, 'l2', 'запись за ту же дату берётся локальная');
+    assert.strictEqual(logs[2].id, 'nodate', 'записи без даты сохраняются');
+
+    assert.deepStrictEqual(
+      JSON.parse(vm.runInContext("JSON.stringify(mergeLogsByDate([], [{ id: 'r1', date: '2026-12-01' }]))", ctx)),
+      [{ id: 'r1', date: '2026-12-01' }],
+      'пустой локальный список не затирает облачный'
+    );
+
+    const tags = JSON.parse(vm.runInContext(`
+      JSON.stringify(mergeDayTagsMap(
+        { '2026-12-01': ['Стресс'], '2026-12-03': ['Недосып'] },
+        { '2026-12-01': ['Простуда'], '2026-12-02': ['Алкоголь'] }
+      ))
+    `, ctx));
+    assert.deepStrictEqual(tags['2026-12-01'], ['Простуда', 'Стресс'], 'теги за один день объединяются');
+    assert.deepStrictEqual(tags['2026-12-02'], ['Алкоголь']);
+    assert.deepStrictEqual(tags['2026-12-03'], ['Недосып']);
+
+    const rhr = JSON.parse(vm.runInContext(
+      "JSON.stringify(mergeMorningRhrMap({ '2026-12-02': 52 }, { '2026-12-01': 50, '2026-12-02': 48 }))",
+      ctx
+    ));
+    assert.deepStrictEqual(rhr, { '2026-12-01': 50, '2026-12-02': 52 }, 'локальный утренний ЧСС приоритетнее');
+
+    assert.strictEqual(vm.runInContext("isCloudMergeable('trimp_hrv_v1')", ctx), true);
+    assert.strictEqual(vm.runInContext("isCloudMergeable('trimp_profile_v1')", ctx), false, 'профиль не сливается автоматически');
+  });
+
   console.log(`\nВсе тесты SyncAdapter и API пройдены (${passed}/${passed}).`);
 }
 
