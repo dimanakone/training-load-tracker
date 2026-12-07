@@ -78,6 +78,26 @@ html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #2
 html.dark [id^="modal-"] { background-color: rgba(2, 6, 23, 0.78) !important; backdrop-filter: blur(4px); }
 html.dark #inline-rpe-popover { background-color: #1e293b !important; border-color: #475569 !important; }
 html.dark [id^="modal-"] > div { background-color: #1e293b !important; border: 1px solid #475569 !important; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8) !important; }
+html.dark [data-tab-panel="workouts"] section,
+html.dark [data-tab-panel="workouts"] table,
+html.dark [data-tab-panel="workouts"] thead,
+html.dark [data-tab-panel="workouts"] #workouts-mobile-cards > div,
+html.dark [data-tab-panel="workouts"] #inline-rpe-popover,
+html.dark [data-tab-panel="workouts"] [id$="-popover"] {
+  background-color: #162032 !important;
+  color: #e2e8f0;
+}
+html.dark [data-tab-panel="workouts"] #workouts-tbody tr,
+html.dark [data-tab-panel="workouts"] #workouts-mobile-cards > div {
+  background-color: #162032;
+}
+html.dark [data-tab-panel="workouts"] #workouts-tbody tr.bg-slate-50\/80,
+html.dark [data-tab-panel="workouts"] #workouts-tbody tr.seg-row,
+html.dark [data-tab-panel="workouts"] #workouts-mobile-cards > div .bg-slate-50,
+html.dark [data-tab-panel="workouts"] #workouts-mobile-cards > div .bg-slate-50\/80,
+html.dark [data-tab-panel="workouts"] #workouts-mobile-cards > div .bg-white {
+  background-color: #0f172a !important;
+}
 @media print {
   body > *:not(#print-report-sheet) { display: none !important; }
   #print-report-sheet { display: block !important; position: static !important; box-shadow: none !important; padding: 0 !important; }
