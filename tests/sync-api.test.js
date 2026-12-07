@@ -223,6 +223,75 @@ async function run() {
     }
   });
 
+  await test('api/intervals-sync.js: обновляет истёкший OAuth-токен и повторяет запрос', async () => {
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-key';
+    process.env.INTERVALS_CLIENT_ID = 'test-client';
+    process.env.INTERVALS_CLIENT_SECRET = 'test-secret';
+    const handler = require(path.join(root, 'api/intervals-sync.js'));
+    const origFetch = global.fetch;
+    const makeRes = () => {
+      const out = { statusCode: 200, body: null };
+      return {
+        status(code) { out.statusCode = code; return this; },
+        json(obj) { out.body = obj; return out; },
+        get result() { return out; }
+      };
+    };
+
+    try {
+      let refreshed = false;
+      global.fetch = async (url, options = {}) => {
+        const u = String(url);
+        if (u.includes('/auth/v1/user')) {
+          return { ok: true, status: 200, json: async () => ({ id: 'u1' }) };
+        }
+        if (u.includes('/rest/v1/user_integrations') && String(options.method || 'GET') === 'GET') {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ([{
+              athlete_id: '0',
+              access_token: 'expired-access',
+              refresh_token: 'refresh-token',
+              expires_at: Math.floor(Date.now() / 1000) - 60
+            }])
+          };
+        }
+        if (u.includes('/oauth/token')) {
+          refreshed = true;
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              access_token: 'new-access',
+              refresh_token: 'new-refresh',
+              expires_in: 3600
+            })
+          };
+        }
+        if (u.includes('/rest/v1/user_integrations') && String(options.method) === 'PATCH') {
+          return { ok: true, status: 204, json: async () => ({}) };
+        }
+        if (u.includes('/activities?') || u.includes('/wellness?')) {
+          const auth = options.headers && options.headers.Authorization;
+          if (auth === 'Bearer expired-access') {
+            return { ok: false, status: 401, json: async () => ({}) };
+          }
+          return { ok: true, status: 200, json: async () => (u.includes('/activities?') ? [] : []) };
+        }
+        return { ok: false, status: 404, json: async () => ({}) };
+      };
+
+      const resOk = makeRes();
+      await handler({ headers: { authorization: 'Bearer tok' }, query: { oldest: '2026-12-01' } }, resOk);
+      assert.strictEqual(resOk.result.statusCode, 200);
+      assert.strictEqual(resOk.result.body.connected, true);
+      assert.strictEqual(refreshed, true);
+    } finally {
+      global.fetch = origFetch;
+    }
+  });
+
   console.log(`\nВсе тесты SyncAdapter и API пройдены (${passed}/${passed}).`);
 }
 

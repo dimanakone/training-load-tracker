@@ -393,7 +393,7 @@ test('isWorkoutPending: корректно различает оценённые
   assert.strictEqual(ctx.isWorkoutPending(wOverallEmpty), true);
 });
 
-test('computeReadinessState: при просадке HRV и хорошем Хупере в рекомендации указан HRV, а baselineNote без "4 и 4"', () => {
+test('computeReadinessState: просадка HRV и резкий рост нагрузки дают «Высокое утомление», а рекомендации не обвиняют хороший Хупер', () => {
   ctx.workouts = [{
     id: 'w_hrv_1',
     date: ctx.isoDaysAgo(1),
@@ -417,7 +417,7 @@ test('computeReadinessState: при просадке HRV и хорошем Ху�
     { id: 'hp4', date: ctx.isoDaysAgo(0), sleep: 3, fatigue: 3, stress: 3, soreness: 3, total: 12 }
   ];
   const st = ctx.computeReadinessState();
-  assert.strictEqual(st.badgeText, 'Умеренное утомление');
+  assert.strictEqual(st.badgeText, 'Высокое утомление');
   assert.ok(st.adviceText.includes('HRV ниже базы'), 'В рекомендации должна быть указана просадка HRV');
   assert.ok(!st.adviceText.includes('Хупер 12/28'), 'При хорошем Хупере 12/28 рекомендация не должна обвинять Хупер');
   assert.ok(st.baselineNote.includes('сейчас по 4 за 21 дн.'), 'Одинаковые счётчики должны выводиться как "по 4 за 21 дн."');

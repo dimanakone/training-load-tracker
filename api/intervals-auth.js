@@ -157,10 +157,13 @@ module.exports = async (req, res) => {
   }
 
   try {
+    const redirectUri = `${origin}/api/intervals-auth`;
     const params = new URLSearchParams({
       client_id: clientId,
       client_secret: clientSecret,
-      code
+      code,
+      grant_type: 'authorization_code',
+      redirect_uri: redirectUri
     });
     const tokenResp = await fetch('https://intervals.icu/api/oauth/token', {
       method: 'POST',
@@ -171,6 +174,10 @@ module.exports = async (req, res) => {
     if (!tokenResp.ok || !tokenData.access_token) {
       return res.redirect(`${origin}/?intervals=token_error`);
     }
+    const expiresIn = Number(tokenData.expires_in);
+    const expiresAt = Number.isFinite(expiresIn) && expiresIn > 0
+      ? Math.floor(Date.now() / 1000) + Math.floor(expiresIn)
+      : (tokenData.expires_at ? Number(tokenData.expires_at) : 0);
 
     const saveResp = await fetch(`${supabaseUrl}/rest/v1/user_integrations?on_conflict=user_id,provider`, {
       method: 'POST',
@@ -180,8 +187,8 @@ module.exports = async (req, res) => {
         provider: 'intervals',
         athlete_id: tokenData.athlete && tokenData.athlete.id ? String(tokenData.athlete.id) : '0',
         access_token: tokenData.access_token,
-        refresh_token: '',
-        expires_at: 0,
+        refresh_token: tokenData.refresh_token || '',
+        expires_at: expiresAt,
         updated_at: new Date().toISOString()
       })
     });

@@ -51,6 +51,54 @@ function buildAuthHeader(storedToken) {
   return `Bearer ${storedToken}`;
 }
 
+async function refreshIntervalsOAuth(integration, userId, supabaseUrl, serviceKey) {
+  const refreshToken = String(integration && integration.refresh_token || '').trim();
+  const clientId = process.env.INTERVALS_CLIENT_ID;
+  const clientSecret = process.env.INTERVALS_CLIENT_SECRET;
+  if (!refreshToken || !clientId || !clientSecret) return null;
+
+  const params = new URLSearchParams({
+    client_id: clientId,
+    client_secret: clientSecret,
+    grant_type: 'refresh_token',
+    refresh_token: refreshToken
+  });
+  const resp = await fetch('https://intervals.icu/api/oauth/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: params.toString()
+  });
+  if (!resp.ok) return null;
+  const tokenData = await resp.json().catch(() => null);
+  if (!tokenData || !tokenData.access_token) return null;
+
+  const expiresIn = Number(tokenData.expires_in);
+  const expiresAt = Number.isFinite(expiresIn) && expiresIn > 0
+    ? Math.floor(Date.now() / 1000) + Math.floor(expiresIn)
+    : (tokenData.expires_at ? Number(tokenData.expires_at) : 0);
+  const nextRefreshToken = String(tokenData.refresh_token || refreshToken);
+  const saveResp = await fetch(
+    `${supabaseUrl}/rest/v1/user_integrations?user_id=eq.${encodeURIComponent(userId)}&provider=eq.intervals`,
+    {
+      method: 'PATCH',
+      headers: buildServiceHeaders(serviceKey, { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        access_token: tokenData.access_token,
+        refresh_token: nextRefreshToken,
+        expires_at: expiresAt,
+        updated_at: new Date().toISOString()
+      })
+    }
+  );
+  if (!saveResp.ok) return null;
+  return {
+    ...integration,
+    access_token: tokenData.access_token,
+    refresh_token: nextRefreshToken,
+    expires_at: expiresAt
+  };
+}
+
 async function getSupabaseUser(accessToken, supabaseUrl, serviceKey) {
   if (!accessToken || !supabaseUrl || !serviceKey) return null;
   const resp = await fetch(`${supabaseUrl}/auth/v1/user`, {
@@ -434,7 +482,17 @@ module.exports = async (req, res) => {
     if (!integration) return res.status(200).json({ connected: false, workouts: [], wellness: [] });
     if (req.query.status === '1') return res.status(200).json({ connected: true, athleteId: integration.athlete_id });
 
-    const icuAuth = buildAuthHeader(integration.access_token);
+    let activeIntegration = integration;
+    const expiresAt = Number(integration.expires_at || 0);
+    if (
+      !String(integration.access_token || '').startsWith('apikey:') &&
+      expiresAt > 0 &&
+      expiresAt * 1000 <= Date.now() + 5 * 60 * 1000
+    ) {
+      const refreshed = await refreshIntervalsOAuth(integration, user.id, supabaseUrl, serviceKey);
+      if (refreshed) activeIntegration = refreshed;
+    }
+    let icuAuth = buildAuthHeader(activeIntegration.access_token);
     const parsedDays = parseInt(req.query.days ?? '30', 10);
     const days = isNaN(parsedDays) ? 30 : Math.min(365, Math.max(0, parsedDays));
     const zonesRaw = String(req.query.zones || '').split(',').map(v => parseInt(v, 10)).filter(n => !isNaN(n) && n > 30 && n < 230);
@@ -455,10 +513,21 @@ module.exports = async (req, res) => {
         .filter(Boolean)
     );
 
-    const [actResp, wellResp] = await Promise.all([
+    let [actResp, wellResp] = await Promise.all([
       fetchWithTimeout(`https://intervals.icu/api/v1/athlete/0/activities?oldest=${oldest}&newest=${newest}`, { headers: { Authorization: icuAuth } }, 5000),
       fetchWithTimeout(`https://intervals.icu/api/v1/athlete/0/wellness?oldest=${oldest}&newest=${newest}`, { headers: { Authorization: icuAuth } }, 5000)
     ]);
+    if (actResp.status === 401 || actResp.status === 403 || wellResp.status === 401 || wellResp.status === 403) {
+      const refreshed = await refreshIntervalsOAuth(activeIntegration, user.id, supabaseUrl, serviceKey);
+      if (refreshed) {
+        activeIntegration = refreshed;
+        icuAuth = buildAuthHeader(activeIntegration.access_token);
+        [actResp, wellResp] = await Promise.all([
+          fetchWithTimeout(`https://intervals.icu/api/v1/athlete/0/activities?oldest=${oldest}&newest=${newest}`, { headers: { Authorization: icuAuth } }, 5000),
+          fetchWithTimeout(`https://intervals.icu/api/v1/athlete/0/wellness?oldest=${oldest}&newest=${newest}`, { headers: { Authorization: icuAuth } }, 5000)
+        ]);
+      }
+    }
     if (actResp.status === 401 || actResp.status === 403 || wellResp.status === 401 || wellResp.status === 403) {
       return res.status(401).json({ connected: false, error: 'Intervals.icu authorization expired or revoked' });
     }
