@@ -6,9 +6,10 @@
 
 ## Стек
 
-- **Фронтенд:** zero-build PWA (HTML5, Tailwind CSS CDN, Chart.js, Lucide Icons, Service Worker, 17 модульных JS-файлов)
+- **Фронтенд:** zero-build PWA (HTML5, Tailwind, Chart.js, Lucide Icons, Service Worker, 17 модульных JS-файлов); библиотеки лежат локально в `vendor/` с зафиксированными версиями
 - **Облако и авторизация:** Supabase (Auth + PostgreSQL + RLS)
 - **Серверные функции:** Vercel Serverless Functions (`/api/*`) для синхронизации с **Intervals.icu**
+- **Безопасность:** `vercel.json` с CSP/HSTS и security-заголовками, OAuth `state` с TTL, rate limit на сохранение API-ключа
 - **Тестирование:** автономные unit-тесты на Node.js без сторонних зависимостей + GitHub Actions (`.github/workflows/tests.yml`)
 
 ## Структура проекта
@@ -30,8 +31,9 @@
 - `js/rpe-modal.js` — модальное окно редактирования тренировки, отсечек и шкалы RPE
 - `js/events-workouts.js`, `js/events-health.js`, `js/events-cabinet.js`, `js/app.js` — модульные обработчики событий, тема, тултипы и регистрация Service Worker
 - `api/intervals-auth.js`, `api/intervals-sync.js` — серверные эндпоинты Intervals.icu (API Key / OAuth2, загрузка `.fit` и wellness-данных)
+- `vendor/` — локальные библиотеки (Tailwind, Chart.js, Lucide, Supabase JS)
 - `tests/metrics.test.js`, `tests/cloud.test.js`, `tests/sync-api.test.js`, `tests/parsers.test.js` — unit-тесты расчётов, облачной синхронизации, API и парсеров (`.fit`/`.csv`)
-- `manifest.json`, `sw.js`, `robots.txt` — PWA-манифест, офлайн-кэш и запрет индексации
+- `manifest.json`, `sw.js`, `robots.txt`, `vercel.json` — PWA-манифест, офлайн-кэш, запрет индексации и security-заголовки
 
 ## Локальная проверка тестов
 

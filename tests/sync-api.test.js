@@ -292,6 +292,44 @@ async function run() {
     }
   });
 
+  await test('api/intervals-auth.js: OAuth state истекает по TTL и отвергает подделку', async () => {
+    const handler = require(path.join(root, 'api/intervals-auth.js'));
+    const secret = 'test-secret';
+    const state = handler.signState('user-123', secret);
+    assert.strictEqual(handler.verifyState(state, secret), 'user-123');
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    assert.strictEqual(handler.verifyState(state, secret, nowSec + 16 * 60), null, 'state старше 15 минут должен отвергаться');
+    assert.strictEqual(handler.verifyState(state, 'other-secret'), null, 'подпись другим секретом не проходит');
+    assert.strictEqual(handler.verifyState(`${state}x`, secret), null, 'изменённая подпись не проходит');
+    assert.strictEqual(handler.verifyState('user-123.deadbeefdeadbeefdeadbeef', secret), null, 'legacy-формат без метки времени не проходит');
+  });
+
+  await test('store.js: tombstones хранят время удаления, читают legacy-строки и истекают по TTL', async () => {
+    const ctx = loadStoreContext();
+    ctx.recordDeletedIcuWorkout({ id: 'icu_1', source: 'Intervals.icu' });
+    ctx.recordDeletedIcuWorkout({ id: 'icu_1', source: 'Intervals.icu' });
+    ctx.recordDeletedIcuWorkout({ id: 'manual_1', source: 'manual' });
+    const raw = JSON.parse(vm.runInContext('JSON.stringify(profile.deletedIcuIds)', ctx));
+    assert.strictEqual(raw.length, 1, 'дубли не добавляются, ручные тренировки не попадают в tombstones');
+    assert.strictEqual(raw[0].v, 'icu_1');
+    assert.ok(raw[0].at > 0, 'у записи должна быть метка времени удаления');
+
+    vm.runInContext("profile.deletedIcuIds = ['icu_old', 'icu_2'];", ctx);
+    const legacy = vm.runInContext("Array.from(tombstoneSet(profile.deletedIcuIds)).sort().join(',')", ctx);
+    assert.strictEqual(legacy, 'icu_2,icu_old', 'старый формат массива строк читается');
+
+    const expiredAt = Date.now() - 200 * 24 * 60 * 60 * 1000;
+    vm.runInContext(`profile.deletedIcuIds = [{ v: 'icu_expired', at: ${expiredAt} }, { v: 'icu_fresh', at: ${Date.now()} }];`, ctx);
+    const fresh = vm.runInContext("Array.from(tombstoneSet(profile.deletedIcuIds)).join(',')", ctx);
+    assert.strictEqual(fresh, 'icu_fresh', 'просроченный tombstone отбрасывается');
+
+    vm.runInContext("profile.deletedIcuWeightDates = [{ v: '2026-12-01', at: 1 }];", ctx);
+    ctx.unmarkDeletedIcuWeightDate('2026-12-01');
+    const weightDates = JSON.parse(vm.runInContext('JSON.stringify(profile.deletedIcuWeightDates)', ctx));
+    assert.strictEqual(weightDates.length, 0, 'unmark удаляет tombstone веса');
+  });
+
   console.log(`\nВсе тесты SyncAdapter и API пройдены (${passed}/${passed}).`);
 }
 

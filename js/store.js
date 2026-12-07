@@ -187,53 +187,73 @@ function loadState() {
 }
 
 
+// Tombstones для удалённых из Intervals.icu записей: хранят время удаления и истекают по TTL,
+// а не обрезаются по количеству (иначе старые удаления «воскресают» при следующей синхронизации).
+const TOMBSTONE_TTL_MS = 180 * 24 * 60 * 60 * 1000;
+const TOMBSTONE_MAX_ITEMS = 2000;
+
+function normalizeTombstones(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const item of list) {
+    if (item === null || item === undefined || item === '') continue;
+    if (typeof item === 'object') {
+      if (item.v === null || item.v === undefined) continue;
+      out.push({ v: String(item.v), at: Number(item.at) || 0 });
+    } else {
+      out.push({ v: String(item), at: 0 });
+    }
+  }
+  return out;
+}
+
+function pruneTombstones(list, now = Date.now()) {
+  const fresh = normalizeTombstones(list).filter(t => !t.at || (now - t.at) < TOMBSTONE_TTL_MS);
+  return fresh.length > TOMBSTONE_MAX_ITEMS ? fresh.slice(-TOMBSTONE_MAX_ITEMS) : fresh;
+}
+
+function tombstoneSet(list, now = Date.now()) {
+  return new Set(pruneTombstones(list, now).map(t => t.v));
+}
+
+function addTombstone(key, value) {
+  if (!value) return;
+  const now = Date.now();
+  const list = pruneTombstones(profile[key], now).filter(t => t.v !== value);
+  list.push({ v: value, at: now });
+  profile[key] = list;
+}
+
+function removeTombstone(key, value) {
+  if (!value) return;
+  profile[key] = pruneTombstones(profile[key]).filter(t => t.v !== value);
+}
+
 function recordDeletedIcuWorkout(w) {
   if (!w || !w.id) return;
   const idStr = String(w.id);
   if (w.source !== 'Intervals.icu' && !idStr.startsWith('icu_')) return;
-  if (!Array.isArray(profile.deletedIcuIds)) profile.deletedIcuIds = [];
-  if (!profile.deletedIcuIds.includes(idStr)) {
-    profile.deletedIcuIds.push(idStr);
-    if (profile.deletedIcuIds.length > 300) {
-      profile.deletedIcuIds = profile.deletedIcuIds.slice(-300);
-    }
-  }
+  addTombstone('deletedIcuIds', idStr);
 }
 
 function recordDeletedIcuWeightDate(dateStr) {
   if (!dateStr) return;
-  const d = String(dateStr).slice(0, 10);
-  if (!Array.isArray(profile.deletedIcuWeightDates)) profile.deletedIcuWeightDates = [];
-  if (!profile.deletedIcuWeightDates.includes(d)) {
-    profile.deletedIcuWeightDates.push(d);
-    if (profile.deletedIcuWeightDates.length > 365) {
-      profile.deletedIcuWeightDates = profile.deletedIcuWeightDates.slice(-365);
-    }
-  }
+  addTombstone('deletedIcuWeightDates', String(dateStr).slice(0, 10));
 }
 
 function unmarkDeletedIcuWeightDate(dateStr) {
-  if (!dateStr || !Array.isArray(profile.deletedIcuWeightDates)) return;
-  const d = String(dateStr).slice(0, 10);
-  profile.deletedIcuWeightDates = profile.deletedIcuWeightDates.filter(x => x !== d);
+  if (!dateStr) return;
+  removeTombstone('deletedIcuWeightDates', String(dateStr).slice(0, 10));
 }
 
 function recordDeletedIcuHrvDate(dateStr) {
   if (!dateStr) return;
-  const d = String(dateStr).slice(0, 10);
-  if (!Array.isArray(profile.deletedIcuHrvDates)) profile.deletedIcuHrvDates = [];
-  if (!profile.deletedIcuHrvDates.includes(d)) {
-    profile.deletedIcuHrvDates.push(d);
-    if (profile.deletedIcuHrvDates.length > 365) {
-      profile.deletedIcuHrvDates = profile.deletedIcuHrvDates.slice(-365);
-    }
-  }
+  addTombstone('deletedIcuHrvDates', String(dateStr).slice(0, 10));
 }
 
 function unmarkDeletedIcuHrvDate(dateStr) {
-  if (!dateStr || !Array.isArray(profile.deletedIcuHrvDates)) return;
-  const d = String(dateStr).slice(0, 10);
-  profile.deletedIcuHrvDates = profile.deletedIcuHrvDates.filter(x => x !== d);
+  if (!dateStr) return;
+  removeTombstone('deletedIcuHrvDates', String(dateStr).slice(0, 10));
 }
 
 function saveState() {

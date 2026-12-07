@@ -871,7 +871,9 @@ const CloudSync = (() => {
       if (typeof updateSyncBadges === 'function') updateSyncBadges();
 
       let incomingWorkouts = Array.isArray(data.workouts) ? data.workouts : [];
-      const deletedSet = new Set(Array.isArray(profile && profile.deletedIcuIds) ? profile.deletedIcuIds.map(String) : []);
+      const deletedSet = typeof tombstoneSet === 'function'
+        ? tombstoneSet(profile && profile.deletedIcuIds)
+        : new Set(Array.isArray(profile && profile.deletedIcuIds) ? profile.deletedIcuIds.map(String) : []);
       if (deletedSet.size > 0 && incomingWorkouts.length > 0) {
         incomingWorkouts = incomingWorkouts.filter(w => w && w.id && !deletedSet.has(String(w.id)));
       }
@@ -891,8 +893,12 @@ const CloudSync = (() => {
         addedW = res.added || 0;
       }
       if (Array.isArray(data.wellness) && data.wellness.length) {
-        const deletedHrvSet = new Set(Array.isArray(profile && profile.deletedIcuHrvDates) ? profile.deletedIcuHrvDates.map(String) : []);
-        const deletedWeightSet = new Set(Array.isArray(profile && profile.deletedIcuWeightDates) ? profile.deletedIcuWeightDates.map(String) : []);
+        const deletedHrvSet = typeof tombstoneSet === 'function'
+          ? tombstoneSet(profile && profile.deletedIcuHrvDates)
+          : new Set(Array.isArray(profile && profile.deletedIcuHrvDates) ? profile.deletedIcuHrvDates.map(String) : []);
+        const deletedWeightSet = typeof tombstoneSet === 'function'
+          ? tombstoneSet(profile && profile.deletedIcuWeightDates)
+          : new Set(Array.isArray(profile && profile.deletedIcuWeightDates) ? profile.deletedIcuWeightDates.map(String) : []);
         let changedWell = false;
         data.wellness.forEach(w => {
           const skipHrv = deletedHrvSet.has(String(w.date));

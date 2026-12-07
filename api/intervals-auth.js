@@ -8,35 +8,78 @@ function buildServiceHeaders(serviceKey, extra = {}) {
 
 const crypto = require('crypto');
 
+// OAuth state живёт ограниченное время: защита от replay и повторного использования ссылки.
+const STATE_TTL_SECONDS = 15 * 60;
+const STATE_CLOCK_SKEW_SECONDS = 60;
+
 function signState(userId, secret) {
-  const sig = crypto.createHmac('sha256', secret).update(userId).digest('hex').slice(0, 24);
-  return `${userId}.${sig}`;
+  const ts = Math.floor(Date.now() / 1000);
+  const payload = `${userId}.${ts}`;
+  const sig = crypto.createHmac('sha256', secret).update(payload).digest('hex').slice(0, 24);
+  return `${payload}.${sig}`;
 }
 
-function verifyState(state, secret) {
-  const raw = String(state || '');
-  if (!/^[^.]+\.[a-f0-9]{24}$/i.test(raw)) return null;
-  const [userId, sig] = raw.split('.');
-  const expected = crypto.createHmac('sha256', secret).update(userId).digest('hex').slice(0, 24);
+function verifyState(state, secret, nowSec = Math.floor(Date.now() / 1000)) {
+  const parts = String(state || '').split('.');
+  if (parts.length !== 3) return null;
+  const [userId, tsStr, sig] = parts;
+  if (!userId || !/^\d+$/.test(tsStr) || !/^[a-f0-9]{24}$/i.test(sig)) return null;
+  const ts = parseInt(tsStr, 10);
+  if (!Number.isFinite(ts) || ts <= 0) return null;
+  if (nowSec - ts > STATE_TTL_SECONDS || ts - nowSec > STATE_CLOCK_SKEW_SECONDS) return null;
+  const expected = crypto.createHmac('sha256', secret).update(`${userId}.${tsStr}`).digest('hex').slice(0, 24);
   const sigBuf = Buffer.from(sig.toLowerCase(), 'utf8');
   const expBuf = Buffer.from(expected, 'utf8');
   if (sigBuf.length !== expBuf.length) return null;
   return crypto.timingSafeEqual(sigBuf, expBuf) ? userId : null;
 }
 
-async function getSupabaseUser(accessToken, supabaseUrl, serviceKey) {
-  if (!accessToken || !supabaseUrl || !serviceKey) return null;
-  const resp = await fetch(`${supabaseUrl}/auth/v1/user`, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      apikey: serviceKey
-    }
-  });
-  if (!resp.ok) return null;
-  return await resp.json();
+// Best-effort ограничение частоты запросов на инстанс (защита от перебора API-ключей).
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+const RATE_LIMIT_MAX = 10;
+const rateBuckets = new Map();
+
+function getClientIp(req) {
+  const headers = (req && req.headers) || {};
+  const xff = String(headers['x-forwarded-for'] || '').split(',')[0].trim();
+  if (xff) return xff;
+  const realIp = String(headers['x-real-ip'] || '').trim();
+  if (realIp) return realIp;
+  return String((req.socket && req.socket.remoteAddress) || 'unknown');
 }
 
-module.exports = async (req, res) => {
+function isRateLimited(key, now = Date.now()) {
+  const bucket = rateBuckets.get(key);
+  if (!bucket || now - bucket.start > RATE_LIMIT_WINDOW_MS) {
+    rateBuckets.set(key, { start: now, count: 1 });
+    if (rateBuckets.size > 5000) {
+      for (const [k, b] of rateBuckets) {
+        if (now - b.start > RATE_LIMIT_WINDOW_MS) rateBuckets.delete(k);
+      }
+    }
+    return false;
+  }
+  bucket.count += 1;
+  return bucket.count > RATE_LIMIT_MAX;
+}
+
+async function getSupabaseUser(accessToken, supabaseUrl, serviceKey) {
+  if (!accessToken || !supabaseUrl || !serviceKey) return null;
+  try {
+    const resp = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        apikey: serviceKey
+      }
+    });
+    if (!resp.ok) return null;
+    return await resp.json();
+  } catch (e) {
+    return null;
+  }
+}
+
+async function handler(req, res) {
   const clientId = process.env.INTERVALS_CLIENT_ID;
   const clientSecret = process.env.INTERVALS_CLIENT_SECRET;
   const supabaseUrl = process.env.SUPABASE_URL || 'https://xfjkddggepfgjtlceuvj.supabase.co';
@@ -65,6 +108,11 @@ module.exports = async (req, res) => {
     const user = await getSupabaseUser(token, supabaseUrl, serviceKey);
     if (!user || !user.id) return res.status(401).json({ error: 'Unauthorized' });
 
+    if (isRateLimited(`${getClientIp(req)}:${user.id}`)) {
+      res.setHeader('Retry-After', String(Math.ceil(RATE_LIMIT_WINDOW_MS / 1000)));
+      return res.status(429).json({ error: 'Слишком много попыток. Повторите позже.' });
+    }
+
     let body = {};
     if (typeof req.body === 'string') {
       try {
@@ -77,29 +125,40 @@ module.exports = async (req, res) => {
     }
     const apiKey = String(body.apiKey || '').trim();
     if (!apiKey || apiKey.length > 256) return res.status(400).json({ error: 'API ключ не указан или слишком длинный' });
+    if (!/^[\x21-\x7E]{8,256}$/.test(apiKey)) return res.status(400).json({ error: 'API ключ содержит недопустимые символы' });
 
     const basic = Buffer.from(`API_KEY:${apiKey}`).toString('base64');
-    const testResp = await fetch('https://intervals.icu/api/v1/athlete/0', {
-      headers: { Authorization: `Basic ${basic}` }
-    });
+    let testResp;
+    try {
+      testResp = await fetch('https://intervals.icu/api/v1/athlete/0', {
+        headers: { Authorization: `Basic ${basic}` }
+      });
+    } catch (e) {
+      return res.status(502).json({ error: 'Intervals.icu недоступен. Повторите позже.' });
+    }
     if (!testResp.ok) {
       return res.status(400).json({ error: 'Неверный API ключ Intervals.icu' });
     }
-    const ath = await testResp.json();
+    const ath = await testResp.json().catch(() => null);
 
-    const saveResp = await fetch(`${supabaseUrl}/rest/v1/user_integrations?on_conflict=user_id,provider`, {
-      method: 'POST',
-      headers: buildServiceHeaders(serviceKey, { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' }),
-      body: JSON.stringify({
-        user_id: user.id,
-        provider: 'intervals',
-        athlete_id: ath && ath.id ? String(ath.id) : '0',
-        access_token: `apikey:${apiKey}`,
-        refresh_token: '',
-        expires_at: 0,
-        updated_at: new Date().toISOString()
-      })
-    });
+    let saveResp;
+    try {
+      saveResp = await fetch(`${supabaseUrl}/rest/v1/user_integrations?on_conflict=user_id,provider`, {
+        method: 'POST',
+        headers: buildServiceHeaders(serviceKey, { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' }),
+        body: JSON.stringify({
+          user_id: user.id,
+          provider: 'intervals',
+          athlete_id: ath && ath.id ? String(ath.id) : '0',
+          access_token: `apikey:${apiKey}`,
+          refresh_token: '',
+          expires_at: 0,
+          updated_at: new Date().toISOString()
+        })
+      });
+    } catch (e) {
+      return res.status(502).json({ error: 'Не удалось сохранить ключ: облачное хранилище недоступно.' });
+    }
     if (!saveResp.ok) {
       const errTxt = await saveResp.text().catch(() => '');
       return res.status(500).json({ error: `Ошибка сохранения в Supabase: ${errTxt || saveResp.status}` });
@@ -114,10 +173,15 @@ module.exports = async (req, res) => {
     const user = await getSupabaseUser(token, supabaseUrl, serviceKey);
     if (!user || !user.id) return res.status(401).json({ error: 'Unauthorized' });
 
-    const delResp = await fetch(`${supabaseUrl}/rest/v1/user_integrations?user_id=eq.${encodeURIComponent(user.id)}&provider=eq.intervals`, {
-      method: 'DELETE',
-      headers: buildServiceHeaders(serviceKey)
-    });
+    let delResp;
+    try {
+      delResp = await fetch(`${supabaseUrl}/rest/v1/user_integrations?user_id=eq.${encodeURIComponent(user.id)}&provider=eq.intervals`, {
+        method: 'DELETE',
+        headers: buildServiceHeaders(serviceKey)
+      });
+    } catch (e) {
+      return res.status(502).json({ error: 'Облачное хранилище недоступно. Повторите позже.' });
+    }
     if (!delResp.ok) {
       const errTxt = await delResp.text().catch(() => '');
       console.error('Intervals.icu disconnect error:', delResp.status, errTxt);
@@ -197,4 +261,8 @@ module.exports = async (req, res) => {
   } catch (err) {
     return res.redirect(`${origin}/?intervals=error`);
   }
-};
+}
+
+module.exports = handler;
+module.exports.signState = signState;
+module.exports.verifyState = verifyState;

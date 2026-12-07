@@ -1,9 +1,13 @@
-const CACHE_NAME = 'treker-nagruzki-v0.34.5';
+const CACHE_NAME = 'treker-nagruzki-v0.35.0';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './css/styles.css',
   './manifest.json',
+  './vendor/tailwind-3.4.17.js',
+  './vendor/chart-4.4.1.min.js',
+  './vendor/lucide-0.460.0.min.js',
+  './vendor/supabase-js-2.120.0.min.js',
   './js/store.js',
   './js/cloud.js',
   './js/utils.js',
@@ -35,16 +39,27 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET' || new URL(event.request.url).pathname.startsWith('/api/')) return;
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
   event.respondWith(
-    fetch(event.request)
+    fetch(request)
       .then(resp => {
         if (resp && resp.status === 200 && resp.type === 'basic') {
           const clone = resp.clone();
-          caches.open(CACHE_NAME).then(c => c.put(event.request, clone));
+          caches.open(CACHE_NAME).then(c => c.put(request, clone)).catch(() => {});
         }
         return resp;
       })
-      .catch(() => caches.match(event.request))
+      .catch(async () => {
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        if (request.mode === 'navigate') {
+          const fallback = await caches.match('./index.html');
+          if (fallback) return fallback;
+        }
+        return Response.error();
+      })
   );
 });
