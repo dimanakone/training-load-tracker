@@ -4,13 +4,13 @@ const STORAGE_KEY_USER = 'trimp_user_v1';
 const STORAGE_KEY_SYNC = 'trimp_sync_v1';
 let syncIntegrations = { icu: false };
 let currentUser = { name: 'Гость', email: '', role: 'athlete', loggedIn: false };
-let coachesWithAccess = [];
-let coachAthletes = [
+const coachesWithAccess = [];
+const coachAthletes = [
   { id: 'self', name: 'Вы (Личный профиль)', sport: 'Личный профиль', isSelf: true }
 ];
 let selectedCoachAthleteId = 'self';
 let chartCoachAthlete = null;
-let authMode = 'login';
+const authMode = 'login';
 
 function loadUserAuth() {
   const u = DataStore.get(STORAGE_KEY_USER, null);

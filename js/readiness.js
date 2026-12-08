@@ -270,9 +270,9 @@ function computeReadinessState(precomputedMetrics) {
   const hasFreshHrv = !profile.hrvPaused && !isHrvCalibrating && !skippedHrvDates.includes(todayStr) && latest && latest.date === todayStr;
   const recentHrv = (!hasFreshHrv && !profile.hrvPaused && !isHrvCalibrating)
     ? sorted.filter(h => {
-        const diff = daysBetweenDates(h.date, todayStr);
-        return diff >= 1 && diff <= 2 && !hadExtremeWorkoutSince(h.date);
-      })
+      const diff = daysBetweenDates(h.date, todayStr);
+      return diff >= 1 && diff <= 2 && !hadExtremeWorkoutSince(h.date);
+    })
     : [];
   const hasRecentHrv = recentHrv.length > 0 && baseline > 0;
   const recentAvg = hasRecentHrv ? (recentHrv.reduce((a, b) => a + b.rmssd, 0) / recentHrv.length) : 0;
@@ -286,9 +286,9 @@ function computeReadinessState(precomputedMetrics) {
   const hasFreshRhr = !isRhrCalibrating && rhrTodayVal !== null;
   const recentRhr12 = (!isRhrCalibrating && !hasFreshRhr && rhrSeries.length)
     ? rhrSeries.filter(x => {
-        const diff = daysBetweenDates(x.date, todayStr);
-        return diff >= 1 && diff <= 2 && !hadExtremeWorkoutSince(x.date);
-      })
+      const diff = daysBetweenDates(x.date, todayStr);
+      return diff >= 1 && diff <= 2 && !hadExtremeWorkoutSince(x.date);
+    })
     : [];
   const rhrMode = hasFreshRhr ? 'full' : (recentRhr12.length ? 'recent' : 'none');
   const rhrEvalVal = hasFreshRhr ? rhrTodayVal : (recentRhr12.length ? (recentRhr12.reduce((a, b) => a + b.hrRest, 0) / recentRhr12.length) : null);
@@ -369,10 +369,10 @@ function computeReadinessState(precomputedMetrics) {
       return `${leadText} полезно набрать около 7 дней отметок Хупера (сейчас ${hpCount} за 21 дн.).`;
     }
     if (hasPhysHistory && hpCount === 0 && !hasHpHistory) {
-      return `Текущий процент рассчитан по доступным данным: при желании можно подключить и отметки Хупера для более полного учёта самочувствия.`;
+      return 'Текущий процент рассчитан по доступным данным: при желании можно подключить и отметки Хупера для более полного учёта самочувствия.';
     }
     if (hasHpHistory && physCount === 0 && !hasPhysHistory) {
-      return `Текущий процент рассчитан по доступным данным: расчёт идёт по Хуперу и нагрузке — при наличии датчика или утреннего пульса покоя точность можно дополнить.`;
+      return 'Текущий процент рассчитан по доступным данным: расчёт идёт по Хуперу и нагрузке — при наличии датчика или утреннего пульса покоя точность можно дополнить.';
     }
     return '';
   };

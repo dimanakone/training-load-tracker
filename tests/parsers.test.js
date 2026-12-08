@@ -89,13 +89,13 @@ function buildSyntheticFit({ session, laps = [], records = [] }) {
 
   // Local 0: Session (global 18)
   const sessFields = [
-    { num: 2, size: 4, baseType: 0x86 },   // start_time (uint32)
-    { num: 5, size: 1, baseType: 0x00 },   // sport (enum)
-    { num: 8, size: 4, baseType: 0x86 },   // total_timer_time (ms)
-    { num: 9, size: 4, baseType: 0x86 },   // total_distance (cm)
-    { num: 16, size: 1, baseType: 0x02 },  // avg_heart_rate
-    { num: 17, size: 1, baseType: 0x02 },  // max_heart_rate
-    { num: 193, size: 1, baseType: 0x02 }  // workout_rpe (10..100)
+    { num: 2, size: 4, baseType: 0x86 }, // start_time (uint32)
+    { num: 5, size: 1, baseType: 0x00 }, // sport (enum)
+    { num: 8, size: 4, baseType: 0x86 }, // total_timer_time (ms)
+    { num: 9, size: 4, baseType: 0x86 }, // total_distance (cm)
+    { num: 16, size: 1, baseType: 0x02 }, // avg_heart_rate
+    { num: 17, size: 1, baseType: 0x02 }, // max_heart_rate
+    { num: 193, size: 1, baseType: 0x02 } // workout_rpe (10..100)
   ];
   writeDef(0, 18, sessFields);
   writeData(0, sessFields, session);
@@ -103,12 +103,12 @@ function buildSyntheticFit({ session, laps = [], records = [] }) {
   // Local 1: Lap (global 19)
   if (laps.length) {
     const lapFields = [
-      { num: 2, size: 4, baseType: 0x86 },   // start_time
-      { num: 8, size: 4, baseType: 0x86 },   // total_timer_time (ms)
-      { num: 9, size: 4, baseType: 0x86 },   // total_distance (cm)
-      { num: 15, size: 1, baseType: 0x02 },  // avg_heart_rate
-      { num: 23, size: 1, baseType: 0x00 },  // intensity
-      { num: 24, size: 1, baseType: 0x00 }   // lap_trigger (0=manual, 2=distance)
+      { num: 2, size: 4, baseType: 0x86 }, // start_time
+      { num: 8, size: 4, baseType: 0x86 }, // total_timer_time (ms)
+      { num: 9, size: 4, baseType: 0x86 }, // total_distance (cm)
+      { num: 15, size: 1, baseType: 0x02 }, // avg_heart_rate
+      { num: 23, size: 1, baseType: 0x00 }, // intensity
+      { num: 24, size: 1, baseType: 0x00 } // lap_trigger (0=manual, 2=distance)
     ];
     writeDef(1, 19, lapFields);
     for (const lap of laps) writeData(1, lapFields, lap);
@@ -118,7 +118,7 @@ function buildSyntheticFit({ session, laps = [], records = [] }) {
   if (records.length) {
     const recFields = [
       { num: 253, size: 4, baseType: 0x86 }, // timestamp
-      { num: 3, size: 1, baseType: 0x02 }    // heart_rate
+      { num: 3, size: 1, baseType: 0x02 } // heart_rate
     ];
     writeDef(2, 20, recFields);
     for (const rec of records) writeData(2, recFields, rec);
@@ -178,23 +178,23 @@ test('parseFIT: читает сессию, RPE из поля 193, зоны ЧС�
   const buf = buildSyntheticFit({
     session: {
       2: startFitTs,
-      5: 1,              // running -> Бег
-      8: 1800 * 1000,    // 30:00 (total_timer_time)
-      9: 6000 * 100,     // 6.00 км
-      16: 152,           // avg HR
-      17: 176,           // max HR
-      193: 70            // RPE 70 -> 7
+      5: 1, // running -> Бег
+      8: 1800 * 1000, // 30:00 (total_timer_time)
+      9: 6000 * 100, // 6.00 км
+      16: 152, // avg HR
+      17: 176, // max HR
+      193: 70 // RPE 70 -> 7
     },
     laps: [
-      { 2: startFitTs, 8: 300 * 1000, 9: 1000 * 100, 15: 135, 23: 0, 24: 2 },        // автокруг 1 км
-      { 2: startFitTs + 300, 8: 300 * 1000, 9: 1000 * 100, 15: 139, 23: 0, 24: 0 },  // конец разминки (ручной)
-      { 2: startFitTs + 600, 8: 600 * 1000, 9: 2500 * 100, 15: 168, 23: 5, 24: 0 },  // интервал 2.5 км
-      { 2: startFitTs + 1200, 8: 600 * 1000, 9: 1500 * 100, 15: 136, 23: 3, 24: 0 }  // заминка 1.5 км
+      { 2: startFitTs, 8: 300 * 1000, 9: 1000 * 100, 15: 135, 23: 0, 24: 2 }, // автокруг 1 км
+      { 2: startFitTs + 300, 8: 300 * 1000, 9: 1000 * 100, 15: 139, 23: 0, 24: 0 }, // конец разминки (ручной)
+      { 2: startFitTs + 600, 8: 600 * 1000, 9: 2500 * 100, 15: 168, 23: 5, 24: 0 }, // интервал 2.5 км
+      { 2: startFitTs + 1200, 8: 600 * 1000, 9: 1500 * 100, 15: 136, 23: 3, 24: 0 } // заминка 1.5 км
     ],
     records: [
-      { 253: startFitTs + 10, 3: 135 },  // Z3
-      { 253: startFitTs + 20, 3: 155 },  // Z4
-      { 253: startFitTs + 30, 3: 174 }   // Z5
+      { 253: startFitTs + 10, 3: 135 }, // Z3
+      { 253: startFitTs + 20, 3: 155 }, // Z4
+      { 253: startFitTs + 30, 3: 174 } // Z5
     ]
   });
 

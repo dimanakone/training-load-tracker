@@ -294,9 +294,7 @@ function initHealthEvents() {
     if (profile.hrvPaused) {
       const hrV = parseInt(document.getElementById('ci-hr').value, 10);
       if (ciWrap) ciWrap.innerHTML = `Утр. ЧСС: <strong id="ci-preview-hrv">${!isNaN(hrV) ? `${hrV} уд/мин` : '—'}</strong>`;
-    } else {
-      if (ciWrap) ciWrap.innerHTML = `HRV: <strong id="ci-preview-hrv">${!isNaN(rmssdVal) && rmssdVal > 0 ? `${rmssdVal} мс` : 'не указан'}</strong>`;
-    }
+    } else if (ciWrap) ciWrap.innerHTML = `HRV: <strong id="ci-preview-hrv">${!isNaN(rmssdVal) && rmssdVal > 0 ? `${rmssdVal} мс` : 'не указан'}</strong>`;
   };
   ['ci-sleep', 'ci-fatigue', 'ci-stress', 'ci-soreness', 'ci-rmssd', 'ci-hr'].forEach(id => {
     document.getElementById(id).addEventListener('input', syncCheckinPreview);

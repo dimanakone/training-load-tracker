@@ -83,28 +83,28 @@ const STORAGE_KEY_RHR = 'trimp_morning_rhr_v1';
 const STORAGE_KEY_SKIP_HRV = 'trimp_skip_hrv_v1';
 const STORAGE_KEY_WEIGHT = 'trimp_weight_v1';
 let weightLogs = [];
-let chartWeight = null;
-let weightChartMode = 'weight'; // 'weight' | 'bodyfat' | 'ratio'
-let weightChartDays = 14;
-let weightHistoryPeriod = '14';
-let weightVisibleLimit = 14;
-let zoneSummaryDays = 7;
-let calendarMetric = 'vol'; // 'vol' | 'load'
-let weeklyChartMode = 'time'; // 'time' | 'dist' | 'srpe'
-let weeklyChartCount = 4; // 4 | 8
+const chartWeight = null;
+const weightChartMode = 'weight'; // 'weight' | 'bodyfat' | 'ratio'
+const weightChartDays = 14;
+const weightHistoryPeriod = '14';
+const weightVisibleLimit = 14;
+const zoneSummaryDays = 7;
+const calendarMetric = 'vol'; // 'vol' | 'load'
+const weeklyChartMode = 'time'; // 'time' | 'dist' | 'srpe'
+const weeklyChartCount = 4; // 4 | 8
 let morningRhrMap = {};
 let skippedHrvDates = [];
 const AVAILABLE_DAY_TAGS = ['Недосып', 'Перелёт/Переезд', 'Стресс', 'Простуда', 'Тяжёлые ноги', 'Алкоголь'];
 let dayTagsMap = {};
-let selectedCheckinTags = [];
-let selectedHooperTags = [];
-let responseLoadMetric = 'dist'; // 'dist' | 'time' | 'srpe' | 'trimp'
-let responseChartDays = 14;
-let chartLoadResponse = null;
-let zonesViewMode = 'bar'; // 'bar' | 'chart'
-let chartZonesDoughnut = null;
-let weightLoadDays = 14;
-let chartWeightLoad = null;
+const selectedCheckinTags = [];
+const selectedHooperTags = [];
+const responseLoadMetric = 'dist'; // 'dist' | 'time' | 'srpe' | 'trimp'
+const responseChartDays = 14;
+const chartLoadResponse = null;
+const zonesViewMode = 'bar'; // 'bar' | 'chart'
+const chartZonesDoughnut = null;
+const weightLoadDays = 14;
+const chartWeightLoad = null;
 
 const SEGMENT_TYPES = {
   warmup: { label: 'Разминка', badge: 'bg-sky-100 text-sky-800' },
@@ -130,16 +130,16 @@ const RPE_SCALE = [
 
 let profile = { hrRest: 58, hrMax: 188, sex: 'male', level: 'amateur', age: 30, hrvPaused: false, lthr: null, zoneThresholds: [94, 113, 132, 150, 169] };
 let workouts = [];
-let workoutsSportFilter = 'all';
-let loadSportFilter = 'all';
-let workoutsVisibleLimit = 15;
-let workoutsDateFrom = '';
-let workoutsDateTo = '';
-let workoutsSearchQuery = '';
-let hrvPeriod = '14';
-let hrvVisibleLimit = 14;
-let hooperPeriod = '14';
-let hooperVisibleLimit = 14;
+const workoutsSportFilter = 'all';
+const loadSportFilter = 'all';
+const workoutsVisibleLimit = 15;
+const workoutsDateFrom = '';
+const workoutsDateTo = '';
+const workoutsSearchQuery = '';
+const hrvPeriod = '14';
+const hrvVisibleLimit = 14;
+const hooperPeriod = '14';
+const hooperVisibleLimit = 14;
 
 function filterByPeriod(items, periodVal) {
   if (periodVal === 'all') return items;
@@ -148,23 +148,23 @@ function filterByPeriod(items, periodVal) {
   const cutoff = isoDaysAgo(days - 1);
   return items.filter(x => (x.date || '') >= cutoff);
 }
-let activeRpeWorkoutId = null;
-let isNewRpeWorkout = false;
-let rpeModalMode = 'segments'; // 'segments' | 'overall'
-let draftSegments = [];
-let selectedRpeValue = null;
-let chartCompare = null;
-let chartWeekly = null;
+const activeRpeWorkoutId = null;
+const isNewRpeWorkout = false;
+const rpeModalMode = 'segments'; // 'segments' | 'overall'
+const draftSegments = [];
+const selectedRpeValue = null;
+const chartCompare = null;
+const chartWeekly = null;
 let hrvLogs = [];
-let chartHrv = null;
-let bleDevice = null;
-let bleRrBuffer = [];
-let bleTimerInterval = null;
-let blePhase = 'idle'; // 'stabilize' | 'measure' | 'idle'
-let bleSecondsLeft = 0;
-let bleLastHr = null;
+const chartHrv = null;
+const bleDevice = null;
+const bleRrBuffer = [];
+const bleTimerInterval = null;
+const blePhase = 'idle'; // 'stabilize' | 'measure' | 'idle'
+const bleSecondsLeft = 0;
+const bleLastHr = null;
 let hooperLogs = [];
-let chartHooper = null;
+const chartHooper = null;
 
 function loadState() {
   const p = DataStore.get(STORAGE_KEY_PROFILE, null);
@@ -338,11 +338,11 @@ function mergeDateList(localList, remoteList) {
 
 function mergeCloudValue(key, localVal, remoteVal) {
   switch (CLOUD_MERGE_STRATEGIES[key]) {
-    case 'logs': return mergeLogsByDate(localVal, remoteVal);
-    case 'tags': return mergeDayTagsMap(localVal, remoteVal);
-    case 'rhr': return mergeMorningRhrMap(localVal, remoteVal);
-    case 'dates': return mergeDateList(localVal, remoteVal);
-    default: return remoteVal;
+  case 'logs': return mergeLogsByDate(localVal, remoteVal);
+  case 'tags': return mergeDayTagsMap(localVal, remoteVal);
+  case 'rhr': return mergeMorningRhrMap(localVal, remoteVal);
+  case 'dates': return mergeDateList(localVal, remoteVal);
+  default: return remoteVal;
   }
 }
 

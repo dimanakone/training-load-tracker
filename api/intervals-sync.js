@@ -227,18 +227,18 @@ function extractFitSegmentsFromBuffer(rawBuf, actId, zoneThresholds = [94, 113, 
     const elemSize = typeSizes[bt] || 1;
     if (bt === 7 || size < elemSize || size > elemSize || pos + elemSize > dataEnd) return null;
     switch (bt) {
-      case 0: case 2: { const v = view.getUint8(pos); return v === 0xFF ? null : v; }
-      case 1: { const v = view.getInt8(pos); return v === 0x7F ? null : v; }
-      case 3: { const v = view.getInt16(pos, littleEndian); return v === 0x7FFF ? null : v; }
-      case 4: { const v = view.getUint16(pos, littleEndian); return v === 0xFFFF ? null : v; }
-      case 5: { const v = view.getInt32(pos, littleEndian); return v === 0x7FFFFFFF ? null : v; }
-      case 6: { const v = view.getUint32(pos, littleEndian); return v === 0xFFFFFFFF ? null : v; }
-      case 8: { const v = view.getFloat32(pos, littleEndian); return isNaN(v) ? null : v; }
-      case 9: { const v = view.getFloat64(pos, littleEndian); return isNaN(v) ? null : v; }
-      case 10: { const v = view.getUint8(pos); return v === 0 ? null : v; }
-      case 11: { const v = view.getUint16(pos, littleEndian); return v === 0 ? null : v; }
-      case 12: { const v = view.getUint32(pos, littleEndian); return v === 0 ? null : v; }
-      default: return null;
+    case 0: case 2: { const v = view.getUint8(pos); return v === 0xFF ? null : v; }
+    case 1: { const v = view.getInt8(pos); return v === 0x7F ? null : v; }
+    case 3: { const v = view.getInt16(pos, littleEndian); return v === 0x7FFF ? null : v; }
+    case 4: { const v = view.getUint16(pos, littleEndian); return v === 0xFFFF ? null : v; }
+    case 5: { const v = view.getInt32(pos, littleEndian); return v === 0x7FFFFFFF ? null : v; }
+    case 6: { const v = view.getUint32(pos, littleEndian); return v === 0xFFFFFFFF ? null : v; }
+    case 8: { const v = view.getFloat32(pos, littleEndian); return isNaN(v) ? null : v; }
+    case 9: { const v = view.getFloat64(pos, littleEndian); return isNaN(v) ? null : v; }
+    case 10: { const v = view.getUint8(pos); return v === 0 ? null : v; }
+    case 11: { const v = view.getUint16(pos, littleEndian); return v === 0 ? null : v; }
+    case 12: { const v = view.getUint32(pos, littleEndian); return v === 0 ? null : v; }
+    default: return null;
     }
   };
 
@@ -668,14 +668,14 @@ module.exports = async (req, res) => {
 
     const mappedWellness = Array.isArray(wellnessRaw)
       ? wellnessRaw
-          .filter(w => w && w.id)
-          .map(w => ({
-            date: String(w.id).slice(0, 10),
-            rmssd: typeof w.hrv === 'number' && w.hrv > 0 ? Math.round(w.hrv * 10) / 10 : null,
-            hrRest: typeof w.restingHR === 'number' && w.restingHR >= 30 ? Math.round(w.restingHR) : null,
-            weight: typeof w.weight === 'number' && w.weight > 20 ? Math.round(w.weight * 10) / 10 : null,
-            bodyFat: typeof w.bodyFat === 'number' && w.bodyFat > 1 ? Math.round(w.bodyFat * 10) / 10 : null
-          }))
+        .filter(w => w && w.id)
+        .map(w => ({
+          date: String(w.id).slice(0, 10),
+          rmssd: typeof w.hrv === 'number' && w.hrv > 0 ? Math.round(w.hrv * 10) / 10 : null,
+          hrRest: typeof w.restingHR === 'number' && w.restingHR >= 30 ? Math.round(w.restingHR) : null,
+          weight: typeof w.weight === 'number' && w.weight > 20 ? Math.round(w.weight * 10) / 10 : null,
+          bodyFat: typeof w.bodyFat === 'number' && w.bodyFat > 1 ? Math.round(w.bodyFat * 10) / 10 : null
+        }))
       : [];
 
     return res.status(200).json({ connected: true, workouts: mappedWorkouts, wellness: mappedWellness });

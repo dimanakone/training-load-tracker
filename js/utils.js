@@ -17,8 +17,8 @@ function normalizeTimeInput(raw, fallback = '08:00') {
   const digits = String(raw || '').replace(/\D/g, '');
   if (digits.length < 3) return fallback;
   const padded = digits.length === 3 ? '0' + digits : digits.slice(0, 4);
-  let hh = Math.min(23, Math.max(0, parseInt(padded.slice(0, 2), 10) || 0));
-  let mm = Math.min(59, Math.max(0, parseInt(padded.slice(2, 4), 10) || 0));
+  const hh = Math.min(23, Math.max(0, parseInt(padded.slice(0, 2), 10) || 0));
+  const mm = Math.min(59, Math.max(0, parseInt(padded.slice(2, 4), 10) || 0));
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 

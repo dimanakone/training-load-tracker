@@ -251,12 +251,10 @@ function renderLoadHeatmap() {
         else if (dayTime >= 75 || dayDist >= 11) cls = 'bg-amber-400 text-amber-950 border-amber-500';
         else if (dayTime >= 45 || dayDist >= 6) cls = 'bg-emerald-400 text-emerald-950 border-emerald-500';
         else cls = 'bg-emerald-200 text-emerald-900 border-emerald-300';
-      } else {
-        if (dayLoad > 700 || dayTrimp > 220) cls = 'bg-indigo-600 text-white border-indigo-700';
-        else if (dayLoad >= 450 || dayTrimp >= 140) cls = 'bg-amber-400 text-amber-950 border-amber-500';
-        else if (dayLoad >= 250 || dayTrimp >= 80) cls = 'bg-emerald-400 text-emerald-950 border-emerald-500';
-        else cls = 'bg-emerald-200 text-emerald-900 border-emerald-300';
-      }
+      } else if (dayLoad > 700 || dayTrimp > 220) cls = 'bg-indigo-600 text-white border-indigo-700';
+      else if (dayLoad >= 450 || dayTrimp >= 140) cls = 'bg-amber-400 text-amber-950 border-amber-500';
+      else if (dayLoad >= 250 || dayTrimp >= 80) cls = 'bg-emerald-400 text-emerald-950 border-emerald-500';
+      else cls = 'bg-emerald-200 text-emerald-900 border-emerald-300';
     }
 
     const primaryValHtml = !hasActivity
@@ -916,7 +914,7 @@ function renderWeeklyChart() {
 
   const wkCfgMap = {
     time:  { label: 'Время (мин)', data: weekTimes, color: '#0d9488', fill: 'rgba(13, 148, 136, 0.18)', axis: 'мин' },
-    dist:  { label: 'Объём (км)',  data: weekDists, color: '#0284c7', fill: 'rgba(2, 132, 199, 0.18)',  axis: 'км' },
+    dist:  { label: 'Объём (км)', data: weekDists, color: '#0284c7', fill: 'rgba(2, 132, 199, 0.18)', axis: 'км' },
     srpe:  { label: 'Нагрузка sRPE', data: weekSums, color: '#10b981', fill: 'rgba(16, 185, 129, 0.18)', axis: 'sRPE' },
     trimp: { label: 'HR TRIMP', data: weekTrimp, color: '#2563eb', fill: 'rgba(37, 99, 235, 0.18)', axis: 'HR TRIMP' }
   };

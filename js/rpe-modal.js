@@ -214,7 +214,7 @@ function renderSegmentsEditor(w) {
     card.innerHTML = `
       <div class="flex items-start justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
-          ${canReorder ? `<span class="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-700 p-0.5 shrink-0 inline-flex items-center" title="Перетащить отсечку"><i data-lucide="grip-vertical" class="w-4 h-4"></i></span>` : ''}
+          ${canReorder ? '<span class="cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-700 p-0.5 shrink-0 inline-flex items-center" title="Перетащить отсечку"><i data-lucide="grip-vertical" class="w-4 h-4"></i></span>' : ''}
           <select data-seg-type="${idx}" class="px-2 py-1 text-xs font-medium text-slate-800 bg-white border border-slate-300 rounded-md shrink-0 focus:outline-none focus:ring-1 focus:ring-emerald-500">
             ${Object.entries(SEGMENT_TYPES).map(([k, v]) => `<option value="${k}" ${seg.type === k ? 'selected' : ''}>${v.label}</option>`).join('')}
           </select>
@@ -495,15 +495,13 @@ function updateRpePreviewSummary(w) {
     srpeEl.textContent = durRated > 0 ? `${Math.round(sum)}` : '—';
     effStr = durRated > 0 ? (sum / durRated).toFixed(1) : '—';
     weightedEl.textContent = `Взвешенный RPE: ${effStr} / 10`;
+  } else if (selectedRpeValue === null || selectedRpeValue === undefined) {
+    srpeEl.textContent = '—';
+    weightedEl.textContent = 'Единый RPE: —';
   } else {
-    if (selectedRpeValue === null || selectedRpeValue === undefined) {
-      srpeEl.textContent = '—';
-      weightedEl.textContent = 'Единый RPE: —';
-    } else {
-      const total = Math.round((getWorkoutSec(w) / 60) * selectedRpeValue);
-      srpeEl.textContent = `${total}`;
-      weightedEl.textContent = `Единый RPE: ${selectedRpeValue} / 10`;
-    }
+    const total = Math.round((getWorkoutSec(w) / 60) * selectedRpeValue);
+    srpeEl.textContent = `${total}`;
+    weightedEl.textContent = `Единый RPE: ${selectedRpeValue} / 10`;
   }
 
   if (segHintEl) {

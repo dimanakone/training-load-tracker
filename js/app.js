@@ -54,9 +54,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
 
-
-
-
   // Модульные обработчики событий
   if (typeof initWorkoutEvents === 'function') initWorkoutEvents();
   if (typeof initHealthEvents === 'function') initHealthEvents();
@@ -187,7 +184,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.bottom-tab-btn').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.getAttribute('data-bottom-tab')));
   });
-
 
 
   // Combined Load vs Response Chart toggles
@@ -449,4 +445,4 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
 });
-  
+

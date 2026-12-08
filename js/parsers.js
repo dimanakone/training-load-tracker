@@ -96,18 +96,18 @@ function parseFIT(arrayBuffer, fileName) {
     if (size < elemSize || size > elemSize) return null;
     if (pos + elemSize > dataEnd) return null;
     switch (bt) {
-      case 0: case 2: { const v = view.getUint8(pos); return v === 0xFF ? null : v; }
-      case 1: { const v = view.getInt8(pos); return v === 0x7F ? null : v; }
-      case 3: { const v = view.getInt16(pos, littleEndian); return v === 0x7FFF ? null : v; }
-      case 4: { const v = view.getUint16(pos, littleEndian); return v === 0xFFFF ? null : v; }
-      case 5: { const v = view.getInt32(pos, littleEndian); return v === 0x7FFFFFFF ? null : v; }
-      case 6: { const v = view.getUint32(pos, littleEndian); return v === 0xFFFFFFFF ? null : v; }
-      case 8: { const v = view.getFloat32(pos, littleEndian); return isNaN(v) ? null : v; }
-      case 9: { const v = view.getFloat64(pos, littleEndian); return isNaN(v) ? null : v; }
-      case 10: { const v = view.getUint8(pos); return v === 0 ? null : v; }
-      case 11: { const v = view.getUint16(pos, littleEndian); return v === 0 ? null : v; }
-      case 12: { const v = view.getUint32(pos, littleEndian); return v === 0 ? null : v; }
-      default: return null;
+    case 0: case 2: { const v = view.getUint8(pos); return v === 0xFF ? null : v; }
+    case 1: { const v = view.getInt8(pos); return v === 0x7F ? null : v; }
+    case 3: { const v = view.getInt16(pos, littleEndian); return v === 0x7FFF ? null : v; }
+    case 4: { const v = view.getUint16(pos, littleEndian); return v === 0xFFFF ? null : v; }
+    case 5: { const v = view.getInt32(pos, littleEndian); return v === 0x7FFFFFFF ? null : v; }
+    case 6: { const v = view.getUint32(pos, littleEndian); return v === 0xFFFFFFFF ? null : v; }
+    case 8: { const v = view.getFloat32(pos, littleEndian); return isNaN(v) ? null : v; }
+    case 9: { const v = view.getFloat64(pos, littleEndian); return isNaN(v) ? null : v; }
+    case 10: { const v = view.getUint8(pos); return v === 0 ? null : v; }
+    case 11: { const v = view.getUint16(pos, littleEndian); return v === 0 ? null : v; }
+    case 12: { const v = view.getUint32(pos, littleEndian); return v === 0 ? null : v; }
+    default: return null;
     }
   };
 
@@ -246,15 +246,15 @@ function parseFIT(arrayBuffer, fileName) {
       dMeters,
       hrAvg: lapHr,
       intensity: lap[23], // 0=active, 1=rest, 2=warmup, 3=cooldown, 4=recovery, 5=interval
-      trigger: lap[24]    // 0=manual, 1=time, 2=distance, 7=session_end
+      trigger: lap[24] // 0=manual, 1=time, 2=distance, 7=session_end
     });
   });
 
   // 2. Merge auto-laps (distance=2 / time=1) into surrounding manual/structured segments
   const hasTriggerMeta = extractedLaps.some(l => l.trigger !== undefined && l.trigger !== null);
   const isApproxFixedAutoDist = (dM) => (
-    (dM >= 980 && dM <= 1020) ||   // 1 km auto-lap
-    (dM >= 1590 && dM <= 1630)     // 1 mile auto-lap
+    (dM >= 980 && dM <= 1020) || // 1 km auto-lap
+    (dM >= 1590 && dM <= 1630) // 1 mile auto-lap
   );
   const allNonLastLookAuto = !hasTriggerMeta && extractedLaps.length >= 2 &&
     extractedLaps.slice(0, -1).every(l => isApproxFixedAutoDist(l.dMeters) && (!l.intensity || l.intensity === 0));

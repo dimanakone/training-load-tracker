@@ -194,11 +194,11 @@ function renderWorkoutsJournal() {
             <div class="text-sm font-bold ${srpe !== null ? 'text-emerald-700' : 'text-slate-400'} mt-0.5">${srpe !== null ? srpe : '—'}</div>
           </div>
           ${isPend
-            ? `<button type="button" data-rpe-pick-workout="${escapeHtml(w.id)}" class="text-left rounded-xl bg-rose-50/70 border-rose-200 border px-3 py-2 transition hover:border-rose-300">
+    ? `<button type="button" data-rpe-pick-workout="${escapeHtml(w.id)}" class="text-left rounded-xl bg-rose-50/70 border-rose-200 border px-3 py-2 transition hover:border-rose-300">
                 <div class="text-xs font-medium text-rose-600 flex items-center justify-between"><span>RPE</span><i data-lucide="chevron-down" class="w-3 h-3 opacity-70"></i></div>
                 <div class="text-sm font-bold text-rose-700 mt-0.5">Оценить</div>
               </button>`
-            : `<div class="rounded-xl bg-slate-50/80 border border-slate-200/80 px-3 py-2">
+    : `<div class="rounded-xl bg-slate-50/80 border border-slate-200/80 px-3 py-2">
                 <div class="text-xs font-medium text-slate-500">RPE</div>
                 <div class="text-sm font-bold text-slate-800 mt-0.5">${effRpe !== null ? `${effRpe} / 10` : '—'}</div>
               </div>`}
@@ -247,19 +247,19 @@ function renderWorkoutsJournal() {
       </div>
       <div class="grid grid-cols-1 gap-1 max-h-64 overflow-y-auto pt-1">
         ${RPE_SCALE.map(r => {
-          const isSel = hasVal && Math.round(Number(currentVal)) === r.val;
-          return `<button type="button" data-pop-rpe="${r.val}" class="w-full text-left px-2 py-1.5 rounded-lg text-xs flex items-center gap-2 border transition ${isSel ? 'ring-2 ring-emerald-500 font-bold ' + r.color : 'border-transparent hover:bg-slate-50 text-slate-700'}">
+    const isSel = hasVal && Math.round(Number(currentVal)) === r.val;
+    return `<button type="button" data-pop-rpe="${r.val}" class="w-full text-left px-2 py-1.5 rounded-lg text-xs flex items-center gap-2 border transition ${isSel ? 'ring-2 ring-emerald-500 font-bold ' + r.color : 'border-transparent hover:bg-slate-50 text-slate-700'}">
             <span class="w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-bold shrink-0 border ${r.color}">${r.val}</span>
             <span class="truncate">${r.short}</span>
           </button>`;
-        }).join('')}
+  }).join('')}
       </div>
     `;
     pop.classList.remove('hidden');
     const rect = triggerEl.getBoundingClientRect();
     const popW = 256;
     const popH = Math.min(310, pop.offsetHeight || 290);
-    let left = Math.min(window.innerWidth - popW - 12, Math.max(12, rect.left));
+    const left = Math.min(window.innerWidth - popW - 12, Math.max(12, rect.left));
     let top = rect.bottom + 6;
     if (top + popH > window.innerHeight - 12) {
       top = Math.max(12, rect.top - popH - 6);

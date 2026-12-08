@@ -257,11 +257,11 @@ function updateCheckinReminderDot() {
 
   const hrvCardHtml = hrvPaused
     ? (rhrTodayVal
-        ? `<div class="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-200/80 min-w-0 flex flex-col justify-between">
+      ? `<div class="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-200/80 min-w-0 flex flex-col justify-between">
             <div class="text-xs font-semibold text-slate-800 flex items-center gap-1 min-w-0"><span class="text-emerald-600 font-bold shrink-0">✓</span><span class="truncate">Утр. ЧСС</span></div>
             <div class="text-[11px] text-slate-500 mt-0.5 truncate">${rhrTodayVal} уд/м</div>
           </div>`
-        : `<div class="p-2.5 sm:p-3 rounded-xl bg-white border border-rose-200 min-w-0 flex flex-col justify-between">
+      : `<div class="p-2.5 sm:p-3 rounded-xl bg-white border border-rose-200 min-w-0 flex flex-col justify-between">
             <div class="text-xs font-semibold text-slate-900 truncate">Утр. ЧСС</div>
             <div class="text-[11px] text-rose-600 mt-0.5 truncate">Не заполнено</div>
           </div>`)
@@ -270,12 +270,12 @@ function updateCheckinReminderDot() {
           <div class="text-xs font-semibold text-slate-800 flex items-center gap-1 min-w-0"><span class="text-emerald-600 font-bold shrink-0">✓</span><span class="truncate">Утренний HRV</span></div>
           <div class="text-[11px] text-slate-500 mt-0.5 truncate">${hrvToday.rmssd} мс${hrvToday.hrRest ? ` · ЧСС ${hrvToday.hrRest}` : ''}</div>
         </div>`
-    : hrvSkippedToday
-      ? `<div class="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-200/80 min-w-0 flex flex-col justify-between">
+      : hrvSkippedToday
+        ? `<div class="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-200/80 min-w-0 flex flex-col justify-between">
           <div class="text-xs font-semibold text-slate-800 truncate">HRV пропущен</div>
           <div class="text-[11px] text-slate-500 mt-0.5 truncate">${rhrTodayVal ? `ЧСС ${rhrTodayVal} уд/м` : 'По Хуперу'}</div>
         </div>`
-      : `<div class="p-2.5 sm:p-3 rounded-xl bg-white border border-rose-200 min-w-0 flex flex-col justify-between">
+        : `<div class="p-2.5 sm:p-3 rounded-xl bg-white border border-rose-200 min-w-0 flex flex-col justify-between">
           <div class="text-xs font-semibold text-slate-900 truncate">Утренний HRV</div>
           <div class="text-[11px] text-rose-600 mt-0.5 truncate">Не заполнено</div>
         </div>`;
@@ -360,8 +360,8 @@ function getLevelThresholds() {
   const lvl = profile.level || 'amateur';
   const map = {
     beginner: { label: 'Начинающий', acwrOptMax: 1.25, acwrHigh: 1.40, tsbFatigue: -15, hrvMod: -4, hrvHigh: -9 },
-    amateur:  { label: 'Любитель',   acwrOptMax: 1.30, acwrHigh: 1.50, tsbFatigue: -25, hrvMod: -5, hrvHigh: -12 },
-    pro:      { label: 'Профи',      acwrOptMax: 1.40, acwrHigh: 1.60, tsbFatigue: -35, hrvMod: -7, hrvHigh: -15 }
+    amateur:  { label: 'Любитель', acwrOptMax: 1.30, acwrHigh: 1.50, tsbFatigue: -25, hrvMod: -5, hrvHigh: -12 },
+    pro:      { label: 'Профи', acwrOptMax: 1.40, acwrHigh: 1.60, tsbFatigue: -35, hrvMod: -7, hrvHigh: -15 }
   };
   if (lvl === 'advanced') return map.pro;
   return map[lvl] || map.amateur;
@@ -538,7 +538,7 @@ function renderHome(precomputedMetrics) {
       rpeBadge.textContent = '';
       rpeBadge.className = 'hidden';
       if (rpeSub) rpeSub.textContent = 'Все тренировки оценены — показатели нагрузки актуальны.';
-      rpeList.innerHTML = `<div class="px-3.5 py-3 sm:min-h-[58px] rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 flex items-center gap-2"><span class="text-emerald-600 font-bold">✓</span><span>Неоценённых тренировок нет</span></div>`;
+      rpeList.innerHTML = '<div class="px-3.5 py-3 sm:min-h-[58px] rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 flex items-center gap-2"><span class="text-emerald-600 font-bold">✓</span><span>Неоценённых тренировок нет</span></div>';
     } else {
       rpeCard.className = 'bg-rose-50/60 rounded-2xl border-2 border-rose-300 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-3.5 transition';
       document.querySelectorAll('.home-rpe-link-sync').forEach(rpeLink => {
@@ -696,9 +696,9 @@ function openDayDetailModal(ds) {
 
   const wHtml = dayWorkouts.length
     ? dayWorkouts.map(w => {
-        const srpeVal = calcSessionRpe(w);
-        const trimpVal = calcBanisterTrimp(w);
-        return `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center gap-3">
+      const srpeVal = calcSessionRpe(w);
+      const trimpVal = calcBanisterTrimp(w);
+      return `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between items-center gap-3">
           <div class="min-w-0">
             <div class="font-semibold text-slate-900">${escapeHtml(w.sport)}</div>
             <div class="text-[11px] text-slate-500">${w.durationMin} мин${w.hrAvg ? ` · ${w.hrAvg} уд/м` : ''}${w.note ? ` · ${escapeHtml(w.note)}` : ''}</div>
@@ -708,7 +708,7 @@ function openDayDetailModal(ds) {
             <div class="text-[11px] font-semibold ${trimpVal !== null ? 'text-sky-700' : 'text-slate-400'} whitespace-nowrap">${trimpVal !== null ? `TRIMP ${trimpVal}` : 'TRIMP —'}</div>
           </div>
         </div>`;
-      }).join('')
+    }).join('')
     : '<div class="text-slate-400">День отдыха (тренировок нет)</div>';
 
   const physStr = dayPhys

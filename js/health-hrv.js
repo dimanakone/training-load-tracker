@@ -146,8 +146,8 @@ function renderHrvHistoryTable(sortedAsc) {
       const item = hrvLogs.find(x => x.date === dt);
       document.getElementById('h-date').value = dt;
       document.getElementById('h-rmssd-wrap').classList.toggle('hidden', !!profile.hrvPaused);
-    document.getElementById('hrv-ble-bar')?.classList.toggle('hidden', !!profile.hrvPaused);
-    document.getElementById('hrv-no-hrv-hint').classList.toggle('hidden', !profile.hrvPaused);
+      document.getElementById('hrv-ble-bar')?.classList.toggle('hidden', !!profile.hrvPaused);
+      document.getElementById('hrv-no-hrv-hint').classList.toggle('hidden', !profile.hrvPaused);
       document.getElementById('hrv-modal-title').textContent = profile.hrvPaused ? 'Утренний пульс покоя (RHR)' : 'Утренний замер HRV и ЧСС';
       document.getElementById('h-rmssd').value = item ? item.rmssd : '';
       document.getElementById('h-hr').value = morningRhrMap[dt] || (item && item.hrRest) || '';
@@ -233,7 +233,7 @@ function renderHrvPanel(precomputedMetrics) {
       ? '—'
       : (isRhrCalibrating
         ? `Калибровка базы ЧСС (${recentRhrPool.length + 1}/3 замеров)`
-        : `Отклонение от 7-дневной базы`);
+        : 'Отклонение от 7-дневной базы');
     const dPill = document.getElementById('hrv-delta-pill');
     if (dPill) {
       if (latestRhr && isRhrCalibrating) {
@@ -258,7 +258,7 @@ function renderHrvPanel(precomputedMetrics) {
     baseEl.textContent = isHrvCalibrating ? 'Калибр.' : baseline.toFixed(1);
     deltaEl.textContent = isHrvCalibrating
       ? `Калибровка базы после паузы (${recentHrvPrev.length + 1}/3 замеров)`
-      : `Отклонение от 7-дневной нормы`;
+      : 'Отклонение от 7-дневной нормы';
     const dPill = document.getElementById('hrv-delta-pill');
     if (dPill) {
       if (isHrvCalibrating) {
@@ -282,7 +282,6 @@ function renderHrvPanel(precomputedMetrics) {
 
   const isHighHooper = latestHooper && (latestHooper.total >= 18 || hpDelta >= 5);
   const isModHooper = latestHooper && (latestHooper.total >= 13 || hpDelta >= 3 || hpPeak >= 5);
-
 
 
   // Autonomic Nervous System (Sympathetic vs Parasympathetic) status badge inline right after '?'
