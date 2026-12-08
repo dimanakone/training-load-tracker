@@ -307,20 +307,20 @@ function renderHrvPanel(precomputedMetrics) {
       const rhrDiffAns = (lastRhrObj && rhrBaseAns !== null) ? (lastRhrObj.hrRest - rhrBaseAns) : 0;
 
       if (deltaPct <= -10 || (deltaPct <= -5 && rhrDiffAns >= 4)) {
-        ansBadge.textContent = 'Ниже базы';
-        ansBadge.setAttribute('data-tip', 'HRV заметно ниже вашей базы. Это может быть связано с нагрузкой, недосыпом или стрессом. Оцените самочувствие и другие показатели восстановления, прежде чем менять план.');
+        ansBadge.textContent = 'Симпатика';
+        ansBadge.setAttribute('data-tip', 'HRV ниже вашей 7-дневной базы. Такое отклонение иногда связывают с усилением симпатической активности, но HRV не измеряет её напрямую. На показатель также влияют нагрузка, сон и стресс; учитывайте самочувствие, пульс покоя и другие признаки восстановления.');
         ansBadge.className = `${ansBaseCls} ${deltaPct <= -12 ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}`;
       } else if (deltaPct >= 15 && (isHighHooper || isModHooper || (tsb !== null && tsb < -15))) {
-        ansBadge.textContent = 'Возможная усталость';
-        ansBadge.setAttribute('data-tip', 'HRV выше вашей базы, но есть и признаки усталости. Повышенное HRV не всегда означает полное восстановление: учитывайте самочувствие, сон и другие показатели.');
+        ansBadge.textContent = 'Парасимпатика';
+        ansBadge.setAttribute('data-tip', 'HRV выше вашей базы, и одновременно есть признаки усталости. Иногда такую реакцию описывают как парасимпатический сдвиг, но по HRV нельзя установить причину или диагностировать перегрузку. Учитывайте сон, самочувствие, пульс покоя и динамику показателей.');
         ansBadge.className = `${ansBaseCls} bg-amber-100 text-amber-800`;
       } else if (deltaPct >= 7) {
-        ansBadge.textContent = 'Выше базы';
-        ansBadge.setAttribute('data-tip', 'HRV выше вашей базы. Это может быть обычным колебанием или признаком восстановления; само по себе значение не подтверждает готовность к интенсивной работе.');
+        ansBadge.textContent = 'Парасимпатика';
+        ansBadge.setAttribute('data-tip', 'HRV выше вашей базы. Это может быть индивидуальным колебанием или совпадать с восстановлением; иногда такой уровень связывают с парасимпатической активностью, но HRV не измеряет её напрямую и не подтверждает готовность к интенсивной работе. Учитывайте самочувствие и другие показатели.');
         ansBadge.className = `${ansBaseCls} bg-slate-100 text-slate-700`;
       } else {
-        ansBadge.textContent = 'В диапазоне';
-        ansBadge.setAttribute('data-tip', 'HRV находится в пределах вашей базы. Рассматривайте это как один из ориентиров и учитывайте самочувствие, сон и пульс покоя.');
+        ansBadge.textContent = 'Норма';
+        ansBadge.setAttribute('data-tip', 'По текущим порогам HRV не отмечено заметного отклонения от вашей 7-дневной базы — в приложении это обозначено как «Норма». Это не вывод о точном балансе симпатической и парасимпатической систем; учитывайте самочувствие, сон и пульс покоя.');
         ansBadge.className = `${ansBaseCls} bg-emerald-50 text-emerald-700 border border-emerald-200`;
       }
     }

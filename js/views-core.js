@@ -158,7 +158,7 @@ function updateCheckinReminderDot() {
   if (secTitle) secTitle.textContent = hrvPaused ? 'Утренний пульс покоя (RHR)' : 'Вариабельность сердечного ритма (HRV)';
   if (secTip) secTip.setAttribute('data-tip', hrvPaused
     ? 'Утренний пульс покоя (RHR) сопоставляется с вашей 7-дневной базой, ACWR и Индексом Хупера для оценки утомления. Вернуть замеры HRV можно в Личном кабинете.'
-    : 'Утренний HRV сопоставляется с ACWR и Индексом Хупера для точной оценки утомления. Если у вас нет датчика, режим «Без HRV» можно включить в Личном кабинете.');
+    : 'Утренний HRV учитывается вместе с ACWR и Индексом Хупера как один из ориентиров нагрузки и восстановления. Сам по себе показатель не определяет готовность. Если у вас нет датчика, режим «Без HRV» можно включить в Личном кабинете.');
   const hTitle = document.getElementById('hrv-history-title');
   if (hTitle) hTitle.textContent = hrvPaused ? 'История утреннего ЧСС покоя' : 'История замеров HRV';
   const lrTip = document.getElementById('load-resp-tip');

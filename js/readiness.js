@@ -400,7 +400,7 @@ function computeReadinessState(precomputedMetrics) {
     if (hrvFlag) {
       const pct = Math.round(activeHrvDelta * 10) / 10;
       const pctStr = `${pct > 0 ? '+' : ''}${pct.toFixed(1)}%`;
-      reasons.push(`HRV ниже базы на ${pctStr} (симпатический сдвиг)`);
+      reasons.push(`HRV ниже базы на ${pctStr} (возможен сдвиг в сторону симпатической активности)`);
     }
     if (rhrFlag && rhrDelta !== null) {
       reasons.push(`утренний пульс покоя выше нормы на +${rhrDelta} уд/мин`);
