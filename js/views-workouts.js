@@ -88,18 +88,18 @@ function renderWorkoutsJournal() {
         : '';
       const segPace = showSegDist ? formatSegmentPace(segSec, s.distanceKm, w.sport) : '';
       const metaParts = [formatSegDuration(s), segDist, segPace, s.hrAvg ? `${s.hrAvg} уд/м` : ''].filter(Boolean).join(' · ');
-      return `<div class="py-2 px-2.5 rounded-lg bg-slate-50 border border-slate-200/70 text-[11px] space-y-1">
+      return `<div class="py-2 px-2.5 rounded-lg bg-slate-50 border border-slate-200/70 text-xs space-y-1">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
             <span class="text-slate-400 font-medium">${idx + 1}.</span>
             <span class="font-medium text-slate-800 truncate">${escapeHtml(s.name)}</span>
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-medium ${st.badge} shrink-0">${st.label}</span>
+            <span class="px-1.5 py-0.5 rounded text-[11px] font-medium ${st.badge} shrink-0">${st.label}</span>
           </div>
           <div class="shrink-0">
             ${isPend ? `<button type="button" data-rpe-pick-seg="${escapeHtml(w.id)}" data-seg-idx="${idx}" class="inline-flex items-center gap-0.5 px-2 py-0.5 text-[11px] font-semibold rounded-md border ${s.rpe ? 'bg-white text-slate-800 border-slate-200' : 'bg-rose-50 text-rose-700 border-rose-200'}"><span>${s.rpe ? `RPE ${s.rpe}` : 'RPE —'}</span><i data-lucide="chevron-down" class="w-2.5 h-2.5 opacity-60"></i></button>` : `<span class="font-semibold text-slate-800">${s.rpe ? `RPE ${s.rpe}` : '—'}</span>`}
           </div>
         </div>
-        <div class="text-[11px] text-slate-500 pl-4">${metaParts}</div>
+        <div class="text-xs text-slate-500 pl-4">${metaParts}</div>
       </div>`;
     }).join('') : '';
 
@@ -163,7 +163,7 @@ function renderWorkoutsJournal() {
     if (mobCards) {
 
       const mobStatusHtml = (isPend && hasSegs && ratedSegs > 0)
-        ? `<span class="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold rounded-full bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">Отсечки: ${ratedSegs}/${w.segments.length}</span>`
+        ? `<span class="inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">Отсечки: ${ratedSegs}/${w.segments.length}</span>`
         : '';
 
       const card = document.createElement('div');
@@ -187,20 +187,20 @@ function renderWorkoutsJournal() {
         </div>
         <div class="grid grid-cols-3 gap-2">
           <div class="rounded-xl bg-emerald-50/70 border border-emerald-200/70 px-3 py-2">
-            <div class="text-[10px] font-medium text-emerald-700">sRPE</div>
+            <div class="text-xs font-medium text-emerald-700">sRPE</div>
             <div class="text-sm font-bold ${srpe !== null ? 'text-emerald-700' : 'text-slate-400'} mt-0.5">${srpe !== null ? srpe : '—'}</div>
           </div>
           ${isPend
             ? `<button type="button" data-rpe-pick-workout="${escapeHtml(w.id)}" class="text-left rounded-xl bg-rose-50/70 border-rose-200 border px-3 py-2 transition hover:border-rose-300">
-                <div class="text-[10px] font-medium text-rose-600 flex items-center justify-between"><span>RPE</span><i data-lucide="chevron-down" class="w-3 h-3 opacity-70"></i></div>
+                <div class="text-xs font-medium text-rose-600 flex items-center justify-between"><span>RPE</span><i data-lucide="chevron-down" class="w-3 h-3 opacity-70"></i></div>
                 <div class="text-sm font-bold text-rose-700 mt-0.5">Оценить</div>
               </button>`
             : `<div class="rounded-xl bg-slate-50/80 border border-slate-200/80 px-3 py-2">
-                <div class="text-[10px] font-medium text-slate-400">RPE</div>
+                <div class="text-xs font-medium text-slate-500">RPE</div>
                 <div class="text-sm font-bold text-slate-800 mt-0.5">${effRpe !== null ? `${effRpe} / 10` : '—'}</div>
               </div>`}
           <div class="rounded-xl bg-sky-50/70 border border-sky-200/70 px-3 py-2">
-            <div class="text-[10px] font-medium text-sky-700">HR TRIMP</div>
+            <div class="text-xs font-medium text-sky-700">HR TRIMP</div>
             <div class="text-sm font-bold ${hrTrimp !== null ? 'text-sky-700' : 'text-slate-400'} mt-0.5">${hrTrimp !== null ? hrTrimp : '—'}</div>
           </div>
         </div>

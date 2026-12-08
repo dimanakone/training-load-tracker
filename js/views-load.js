@@ -34,13 +34,21 @@ function renderKpis(precomputedMetrics) {
     if (prevVal > 0) {
       const pct = Math.round(((currVal - prevVal) / prevVal) * 100);
       const pctStr = pct > 0 ? `+${pct}%` : (pct < 0 ? `${pct}%` : '0%');
-      el.textContent = pctStr;
-      el.setAttribute('data-tip', `Изменение к прошлой неделе (${pctStr}): сейчас ${fmtVal(currVal)}, на прошлой неделе было ${fmtVal(prevVal)}.`);
-      el.className = `tip-trigger cursor-help inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${pct > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : (pct < 0 ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100 text-slate-600 border border-slate-200')}`;
+      const direction = pct > 0 ? '↑' : (pct < 0 ? '↓' : '→');
+      el.textContent = `${direction} ${pctStr}`;
+      el.setAttribute('data-tip', `Изменение к прошлой неделе (${pctStr}): сейчас ${fmtVal(currVal)}, на прошлой неделе было ${fmtVal(prevVal)}. Текущая неделя ещё продолжается.`);
+      el.className = 'tip-trigger cursor-help inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 border border-slate-200';
+      el.setAttribute('aria-label', `Изменение к прошлой неделе: ${pctStr}.`);
+    } else if (currVal > 0) {
+      el.textContent = '↑ впервые';
+      el.setAttribute('data-tip', `На прошлой неделе нагрузки не было, сейчас ${fmtVal(currVal)}. Текущая неделя ещё продолжается.`);
+      el.className = 'tip-trigger cursor-help inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 bg-slate-100 text-slate-600 border border-slate-200';
+      el.setAttribute('aria-label', 'Нагрузка появилась впервые по сравнению с прошлой неделей.');
     } else {
-      el.textContent = '0%';
+      el.textContent = '';
       el.removeAttribute('data-tip');
-      el.className = 'invisible inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0';
+      el.removeAttribute('aria-label');
+      el.className = 'hidden';
     }
   };
 
@@ -239,12 +247,12 @@ function renderLoadHeatmap() {
     let cls = 'bg-slate-100 text-slate-500 border-slate-200';
     if (hasActivity) {
       if (isVolMode) {
-        if (dayTime >= 110 || dayDist >= 18) cls = 'bg-rose-500 text-white border-rose-600';
+        if (dayTime >= 110 || dayDist >= 18) cls = 'bg-indigo-600 text-white border-indigo-700';
         else if (dayTime >= 75 || dayDist >= 11) cls = 'bg-amber-400 text-amber-950 border-amber-500';
         else if (dayTime >= 45 || dayDist >= 6) cls = 'bg-emerald-400 text-emerald-950 border-emerald-500';
         else cls = 'bg-emerald-200 text-emerald-900 border-emerald-300';
       } else {
-        if (dayLoad > 700 || dayTrimp > 220) cls = 'bg-rose-500 text-white border-rose-600';
+        if (dayLoad > 700 || dayTrimp > 220) cls = 'bg-indigo-600 text-white border-indigo-700';
         else if (dayLoad >= 450 || dayTrimp >= 140) cls = 'bg-amber-400 text-amber-950 border-amber-500';
         else if (dayLoad >= 250 || dayTrimp >= 80) cls = 'bg-emerald-400 text-emerald-950 border-emerald-500';
         else cls = 'bg-emerald-200 text-emerald-900 border-emerald-300';
