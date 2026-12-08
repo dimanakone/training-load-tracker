@@ -29,7 +29,7 @@ function renderWorkoutsJournal() {
   const moreWrap = document.getElementById('workouts-more-wrap');
   const moreBtn = document.getElementById('btn-workouts-more');
   const shownCountEl = document.getElementById('workouts-shown-count');
-  if (moreWrap) moreWrap.classList.toggle('hidden', workouts.length === 0);
+  if (moreWrap) moreWrap.classList.toggle('hidden', workouts.length === 0 || allMatched.length === 0);
   const clearBtnEl = document.getElementById('btn-clear-all');
   if (clearBtnEl) clearBtnEl.classList.toggle('hidden', workouts.length === 0);
   if (shownCountEl) shownCountEl.textContent = `Показано ${visible.length} из ${allMatched.length}`;
@@ -39,8 +39,11 @@ function renderWorkoutsJournal() {
   }
 
   if (visible.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-sm text-slate-400">Тренировки за выбранный период не найдены.</td></tr>`;
-    if (mobCards) mobCards.innerHTML = `<div class="py-8 px-4 text-center text-sm text-slate-400">Тренировки за выбранный период не найдены.</div>`;
+    const emptyState = workouts.length === 0
+      ? '<p>Пока нет тренировок. Нажмите «Добавить тренировку», чтобы начать вести журнал.</p>'
+      : '<div class="space-y-2"><p>По текущим фильтрам тренировок не найдено.</p><button type="button" data-clear-workout-filters class="inline-flex items-center px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition">Сбросить фильтры</button></div>';
+    tbody.innerHTML = `<tr><td colspan="10" class="py-8 px-4 text-center text-sm text-slate-500">${emptyState}</td></tr>`;
+    if (mobCards) mobCards.innerHTML = `<div class="py-8 px-4 text-center text-sm text-slate-500">${emptyState}</div>`;
     return;
   }
 

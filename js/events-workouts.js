@@ -610,6 +610,21 @@ function initWorkoutEvents() {
     workoutsVisibleLimit = 15;
     renderWorkoutsJournal();
   });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-clear-workout-filters]')) return;
+    workoutsSearchQuery = '';
+    workoutsSportFilter = 'all';
+    workoutsDateFrom = '';
+    workoutsDateTo = '';
+    workoutsVisibleLimit = 15;
+    document.getElementById('workouts-search').value = '';
+    document.getElementById('workouts-sport-filter').value = 'all';
+    document.getElementById('workouts-date-from').value = '';
+    document.getElementById('workouts-date-to').value = '';
+    if (periodPop) periodPop.classList.add('hidden');
+    syncWorkoutsPeriodUI();
+    renderWorkoutsJournal();
+  });
   document.getElementById('btn-workouts-more').addEventListener('click', () => {
     workoutsVisibleLimit += 15;
     renderWorkoutsJournal();

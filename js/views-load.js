@@ -461,6 +461,30 @@ function renderZonesSummary() {
   }
 }
 
+function setChartEmptyState(canvas, chart, message) {
+  if (!canvas?.parentElement) return chart;
+  const wrapper = canvas.parentElement;
+  let state = wrapper.querySelector('[data-chart-empty-state]');
+
+  if (!message) {
+    canvas.classList.remove('hidden');
+    state?.remove();
+    return chart;
+  }
+
+  if (chart) chart.destroy();
+  canvas.classList.add('hidden');
+  if (!state) {
+    state = document.createElement('div');
+    state.setAttribute('data-chart-empty-state', '');
+    state.setAttribute('role', 'status');
+    state.className = 'absolute inset-0 flex items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 text-center text-sm text-slate-500';
+    wrapper.appendChild(state);
+  }
+  state.textContent = message;
+  return null;
+}
+
 function renderWeightLoadChart() {
   updateWeightStatusBadges([...weightLogs].sort((a, b) => a.date.localeCompare(b.date)));
   const canvas = document.getElementById('chart-weight-load');
@@ -495,6 +519,13 @@ function renderWeightLoadChart() {
   const validF = fatSeries.filter(v => v !== null && !isNaN(v));
   const fMin = validF.length ? Math.max(0, Math.floor(Math.min(...validF) - 1)) : 8;
   const fMax = validF.length ? Math.ceil(Math.max(...validF) + 1) : 25;
+  const hasData = validW.length > 0 || validF.length > 0 || loadSeries.some(value => value > 0);
+  chartWeightLoad = setChartEmptyState(
+    canvas,
+    chartWeightLoad,
+    hasData ? '' : 'За выбранный период нет замеров веса и тренировок с оценкой RPE.'
+  );
+  if (!hasData) return;
 
   chartWeightLoad = upsertChart(chartWeightLoad, canvas, {
     type: 'bar',
@@ -624,6 +655,18 @@ function renderLoadResponseChart() {
     const item = hooperLogs.find(h => h.date === ds);
     return item ? item.total : null;
   });
+  const hasLoadData = loadSeries.some(value => value > 0);
+  const hasResponseData = [...physSeries, ...hooperSeries].some(value =>
+    value !== null && value !== undefined && Number.isFinite(Number(value))
+  );
+  const hasData = hasLoadData || hasResponseData;
+  chartLoadResponse = setChartEmptyState(
+    canvas,
+    chartLoadResponse,
+    hasData ? '' : 'За выбранный период нет тренировок и утренних отметок для сравнения.'
+  );
+  if (!hasData) return;
+
   const maxRespLoad = Math.max(...loadSeries, 5);
   const yRespMax = maxRespLoad <= 50 ? Math.ceil((maxRespLoad * 1.15) / 5) * 5 : Math.ceil((maxRespLoad * 1.15) / 10) * 10;
   const validPhys = physSeries.filter(v => v !== null && !isNaN(v));
@@ -792,8 +835,15 @@ function renderLoadComparisonChart() {
   const labels1 = rated.map(w => `${w.date.slice(5)} (${w.sport.slice(0, 3)})`);
   const dataSrpe = rated.map(w => calcSessionRpe(w));
   const dataHrTrimp = rated.map(w => calcBanisterTrimp(w) || 0);
+  const canvas = document.getElementById('chart-trimp-compare');
+  if (!canvas) return;
+  chartCompare = setChartEmptyState(
+    canvas,
+    chartCompare,
+    rated.length ? '' : 'Добавьте тренировку с оценкой RPE, чтобы увидеть сравнение sRPE и HR TRIMP.'
+  );
 
-  chartCompare = upsertChart(chartCompare, document.getElementById('chart-trimp-compare'), {
+  const chartConfig = {
     type: 'line',
     data: {
       labels: labels1,
@@ -830,7 +880,8 @@ function renderLoadComparisonChart() {
       },
       scales: { y: { beginAtZero: true } }
     }
-  });
+  };
+  if (rated.length) chartCompare = upsertChart(chartCompare, canvas, chartConfig);
 
   const wkBody = document.getElementById('weekly-chart-body');
   if (wkBody && !wkBody.classList.contains('hidden')) renderWeeklyChart();
@@ -870,7 +921,17 @@ function renderWeeklyChart() {
     trimp: { label: 'HR TRIMP', data: weekTrimp, color: '#2563eb', fill: 'rgba(37, 99, 235, 0.18)', axis: 'HR TRIMP' }
   };
   const wkCfg = wkCfgMap[weeklyChartMode] || wkCfgMap.time;
-  chartWeekly = upsertChart(chartWeekly, document.getElementById('chart-weekly-load'), {
+  const canvas = document.getElementById('chart-weekly-load');
+  if (!canvas) return;
+  const hasData = wkCfg.data.some(value => value > 0);
+  chartWeekly = setChartEmptyState(
+    canvas,
+    chartWeekly,
+    hasData ? '' : 'За выбранный период нет данных для этого показателя.'
+  );
+  if (!hasData) return;
+
+  chartWeekly = upsertChart(chartWeekly, canvas, {
     type: 'line',
     data: {
       labels: weekLabels,
