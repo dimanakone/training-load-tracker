@@ -221,7 +221,7 @@ function renderHrvPanel(precomputedMetrics) {
   const c1Tip = document.getElementById('hrv-card1-tip');
   if (profile.hrvPaused) {
     if (c1Lbl) c1Lbl.textContent = 'Последний утр. ЧСС';
-    if (c1Tip) c1Tip.setAttribute('data-tip', 'Утренний пульс покоя сразу после пробуждения. Рост на +5 и более уд/мин выше вашей 7-дневной нормы указывает на утомление или начало болезни.');
+    if (c1Tip) c1Tip.setAttribute('data-tip', 'Утренний пульс покоя сразу после пробуждения. Рост относительно вашей 7-дневной базы может быть связан с нагрузкой, недосыпом, стрессом или недомоганием. Оценивайте его вместе с самочувствием.');
     if (c1Unit) c1Unit.textContent = 'уд/м';
     if (c2Lbl) c2Lbl.textContent = 'База ЧСС (7 дн.)';
     if (c2Unit) c2Unit.textContent = 'уд/м';
@@ -248,7 +248,7 @@ function renderHrvPanel(precomputedMetrics) {
     }
   } else {
     if (c1Lbl) c1Lbl.textContent = 'Последний HRV';
-    if (c1Tip) c1Tip.setAttribute('data-tip', 'Вариабельность сердечного ритма (показатель RMSSD в миллисекундах). Чем выше относительно вашей 7-дневной нормы, тем лучше восстановлена нервная система.');
+    if (c1Tip) c1Tip.setAttribute('data-tip', 'Вариабельность сердечного ритма (RMSSD, мс). Сравнивайте показатель с вашей 7-дневной базой: отдельное повышение или снижение само по себе не определяет готовность. Учитывайте также сон, самочувствие и пульс покоя.');
     if (c1Unit) c1Unit.textContent = 'мс';
     if (c2Lbl) c2Lbl.textContent = 'База (7 дн. ср.)';
     if (c2Unit) c2Unit.textContent = 'мс';
@@ -297,7 +297,7 @@ function renderHrvPanel(precomputedMetrics) {
       ansBadge.className = `${ansBaseCls} bg-slate-100 text-slate-600`;
     } else if (isHrvCalibrating) {
       ansBadge.textContent = 'Калибровка';
-      ansBadge.setAttribute('data-tip', 'Калибровка базы: нужно минимум 3 утренних замера HRV за 21 день, чтобы определить ваш индивидуальный вегетативный баланс.');
+      ansBadge.setAttribute('data-tip', 'Для первичной калибровки нужно минимум 3 утренних замера HRV за 21 день. База помогает сравнивать ваши значения между собой, но не определяет готовность сама по себе.');
       ansBadge.className = `${ansBaseCls} bg-sky-100 text-sky-800`;
     } else {
       const rhrSeriesAns = getCombinedRhrSeries();
@@ -307,20 +307,20 @@ function renderHrvPanel(precomputedMetrics) {
       const rhrDiffAns = (lastRhrObj && rhrBaseAns !== null) ? (lastRhrObj.hrRest - rhrBaseAns) : 0;
 
       if (deltaPct <= -10 || (deltaPct <= -5 && rhrDiffAns >= 4)) {
-        ansBadge.textContent = 'Симпатика';
-        ansBadge.setAttribute('data-tip', 'Симпатический сдвиг (стресс, напряжение или недовосстановление). HRV ниже вашей нормы — лучше снизить интенсивность.');
+        ansBadge.textContent = 'Ниже базы';
+        ansBadge.setAttribute('data-tip', 'HRV заметно ниже вашей базы. Это может быть связано с нагрузкой, недосыпом или стрессом. Оцените самочувствие и другие показатели восстановления, прежде чем менять план.');
         ansBadge.className = `${ansBaseCls} ${deltaPct <= -12 ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}`;
       } else if (deltaPct >= 15 && (isHighHooper || isModHooper || (tsb !== null && tsb < -15))) {
-        ansBadge.textContent = 'Перегрузка';
-        ansBadge.setAttribute('data-tip', 'Парасимпатическая перегрузка: HRV аномально выше нормы на фоне усталости (Хупер или накопленный минус по форме) — организм включает защитное торможение для восстановления.');
+        ansBadge.textContent = 'Возможная усталость';
+        ansBadge.setAttribute('data-tip', 'HRV выше вашей базы, но есть и признаки усталости. Повышенное HRV не всегда означает полное восстановление: учитывайте самочувствие, сон и другие показатели.');
         ansBadge.className = `${ansBaseCls} bg-amber-100 text-amber-800`;
       } else if (deltaPct >= 7) {
-        ansBadge.textContent = 'Свежесть';
-        ansBadge.setAttribute('data-tip', 'Парасимпатика (свежесть): преобладает парасимпатический тонус при хорошем самочувствии — нервная система отлично восстановлена и готова к работе.');
-        ansBadge.className = `${ansBaseCls} bg-emerald-100 text-emerald-800`;
+        ansBadge.textContent = 'Выше базы';
+        ansBadge.setAttribute('data-tip', 'HRV выше вашей базы. Это может быть обычным колебанием или признаком восстановления; само по себе значение не подтверждает готовность к интенсивной работе.');
+        ansBadge.className = `${ansBaseCls} bg-slate-100 text-slate-700`;
       } else {
-        ansBadge.textContent = 'Баланс';
-        ansBadge.setAttribute('data-tip', 'Вегетативный баланс: HRV в пределах вашего индивидуального коридора нормы — симпатическая и парасимпатическая системы в равновесии.');
+        ansBadge.textContent = 'В диапазоне';
+        ansBadge.setAttribute('data-tip', 'HRV находится в пределах вашей базы. Рассматривайте это как один из ориентиров и учитывайте самочувствие, сон и пульс покоя.');
         ansBadge.className = `${ansBaseCls} bg-emerald-50 text-emerald-700 border border-emerald-200`;
       }
     }

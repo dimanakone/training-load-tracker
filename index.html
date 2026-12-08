@@ -303,15 +303,13 @@
 
       <!-- KPI Cards: Unified Volume Block with Left-Aligned "За эту неделю" | "Последние 7 дней" Switcher -->
     <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-3.5">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 shrink-0">
-          <div class="inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-xs font-semibold shrink-0">
-            <button type="button" data-load-vol-mode="week" class="load-vol-mode-btn px-2.5 sm:px-3 py-1 rounded-md bg-white text-slate-900 shadow-sm whitespace-nowrap">За эту неделю</button>
-            <button type="button" data-load-vol-mode="7d" class="load-vol-mode-btn px-2.5 sm:px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 whitespace-nowrap">Последние 7 дней</button>
-          </div>
-          <button type="button" data-tip="«За эту неделю» считает календарную неделю с понедельника по сегодня в сравнении с прошлой неделей. «Последние 7 дней» — скользящий объём за последние 7 суток." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold cursor-help shrink-0 focus:outline-none">?</button>
+      <div class="grid grid-cols-2 items-center gap-2 sm:flex sm:justify-between">
+        <div class="col-span-2 sm:col-span-1 inline-flex rounded-lg bg-slate-100 border border-slate-200/80 p-0.5 text-xs font-semibold shrink-0">
+          <button type="button" data-load-vol-mode="week" class="load-vol-mode-btn px-2 sm:px-3 py-1 rounded-md bg-white text-slate-900 shadow-sm whitespace-nowrap">За эту неделю</button>
+          <button type="button" data-load-vol-mode="7d" class="load-vol-mode-btn px-2 sm:px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 whitespace-nowrap">Последние 7 дней</button>
         </div>
-        <span id="load-week-range-pill" class="text-[11px] sm:text-xs font-medium text-slate-400 whitespace-nowrap"></span>
+        <button type="button" data-tip="«За эту неделю» считает календарную неделю с понедельника по сегодня в сравнении с прошлой неделей. «Последние 7 дней» — скользящий объём за последние 7 суток." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle w-4 h-4 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold cursor-help shrink-0 justify-self-start focus:outline-none">?</button>
+        <span id="load-week-range-pill" class="text-[11px] sm:text-xs font-medium text-slate-400 whitespace-nowrap justify-self-end sm:ml-auto"></span>
       </div>
 
       <!-- Mode A: This Calendar Week (Mon–Sun) -->
@@ -427,7 +425,7 @@
       </div>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         <div class="bg-slate-50/80 rounded-xl border border-slate-200/80 p-2.5 sm:p-3.5 flex flex-col justify-between gap-2 min-w-0">
-          <div class="text-[11px] sm:text-xs text-slate-500 leading-tight">Темп роста <span class="whitespace-nowrap">нагрузки<button type="button" data-tip="Отношение нагрузки за последнюю неделю к среднему уровню за 4 недели (ACWR). Оптимальный коридор — 0.8–1.3 для плавного прогресса без риска перегруза. После старта с нуля или длинной паузы показатель выходит на рабочий уровень за 2–4 недели." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle ml-1 -mt-0.5 w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></span></div>
+          <div class="text-[11px] sm:text-xs text-slate-500 leading-tight">Темп роста <span class="whitespace-nowrap">нагрузки<button type="button" data-tip="Отношение нагрузки за последнюю неделю к средней за 4 недели (ACWR). Это ориентир для сравнения с недавней базой, а не оценка безопасности или прогноз травм; пороги статуса зависят от выбранного уровня. После старта или паузы показателю нужно время и данные, чтобы стать устойчивее." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle ml-1 -mt-0.5 w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></span></div>
           <div class="flex items-center justify-between gap-1 flex-wrap">
             <span id="kpi-acwr" class="text-base sm:text-2xl font-bold text-slate-900 leading-tight shrink-0">—</span>
             <span id="kpi-acwr-zone" class="text-[10px] sm:text-xs font-medium px-1.5 sm:px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">Нет данных</span>
@@ -435,7 +433,7 @@
         </div>
 
         <div class="bg-slate-50/80 rounded-xl border border-slate-200/80 p-2.5 sm:p-3.5 flex flex-col justify-between gap-2 min-w-0">
-          <div class="text-[11px] sm:text-xs text-slate-500 leading-tight">Свежесть и <span class="whitespace-nowrap">форма<button type="button" data-tip="Баланс накопленной формы за 6 недель (CTL) и свежей усталости за 7 дней (ATL). Плюс — свежесть, умеренный минус — рабочий набор формы, глубокий минус — пора отдохнуть. После старта с нуля или паузы фон вызревает за 2–4 недели." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle ml-1 -mt-0.5 w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></span></div>
+          <div class="text-[11px] sm:text-xs text-slate-500 leading-tight">Свежесть и <span class="whitespace-nowrap">форма<button type="button" data-tip="Баланс накопленной формы за 6 недель (CTL) и свежей усталости за 7 дней (ATL). Плюс — баланс в пользу свежести; умеренный минус может сопровождать набор нагрузки, а глубокий — повод оценить усталость и восстановление. После старта или паузы показателю нужно время и данные, чтобы стать устойчивее." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center align-middle ml-1 -mt-0.5 w-3.5 h-3.5 rounded-full bg-slate-200 text-slate-600 text-[9px] font-bold cursor-help shrink-0 focus:outline-none">?</button></span></div>
           <div class="flex items-center justify-between gap-1 flex-wrap">
             <span id="kpi-tsb" class="text-base sm:text-2xl font-bold text-slate-900 leading-tight shrink-0">—</span>
             <span id="kpi-tsb-zone" class="text-[10px] sm:text-xs font-medium px-1.5 sm:px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">Нет данных</span>
@@ -492,7 +490,7 @@
         <div class="space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="text-sm font-semibold text-slate-900 inline-flex items-center gap-1.5">Распределение по зонам ЧСС <button type="button" data-tip="Показывает, сколько времени вы провели в каждой пульсовой зоне за 7 или 28 дней. По принципу 80/20 около 75–85% времени лучше работать спокойно (Z1–Z2), а 15–20% — интенсивно (Z4–Z5), не застревая в «серой зоне» Z3." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></h3>
+              <h3 class="text-sm font-semibold text-slate-900 inline-flex items-center gap-1.5">Распределение по зонам ЧСС <button type="button" data-tip="Показывает время в каждой пульсовой зоне за 7 или 28 дней. Распределение около 80/20 (больше лёгкой работы, меньше интенсивной) используют как ориентир в некоторых планах выносливостной подготовки, а не как универсальную норму. Доля Z3 зависит от плана и метода подсчёта." aria-label="Подсказка" class="tip-trigger inline-flex items-center justify-center w-4 h-4 text-[10px] rounded-full bg-slate-200/90 text-slate-600 font-bold cursor-help shrink-0 focus:outline-none">?</button></h3>
               <span id="zones-summary-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">—</span>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
