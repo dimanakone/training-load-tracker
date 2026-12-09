@@ -10,7 +10,8 @@ const coachAthletes = [
 ];
 let selectedCoachAthleteId = 'self';
 let chartCoachAthlete = null;
-const authMode = 'login';
+// eslint-disable-next-line prefer-const
+let authMode = 'login';
 
 function loadUserAuth() {
   const u = DataStore.get(STORAGE_KEY_USER, null);

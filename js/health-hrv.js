@@ -422,13 +422,13 @@ function updateBleTimerUI() {
     badge.textContent = `Стабилизация · ${bleSecondsLeft}с`;
     badge.className = 'inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold mr-1.5';
     status.textContent = `${hrStr}успокойте дыхание, сидите спокойно…`;
-    bar.style.width = `${Math.round(((10 - bleSecondsLeft) / 10) * 100)}%`;
+    bar.style.width = `${Math.round(((BLE_STABILIZE_SEC - bleSecondsLeft) / BLE_STABILIZE_SEC) * 100)}%`;
     bar.className = 'h-full bg-amber-500 transition-all duration-300';
   } else if (blePhase === 'measure') {
     badge.textContent = `Замер HRV · ${bleSecondsLeft}с`;
     badge.className = 'inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold mr-1.5';
     status.textContent = `${hrStr}собрано ${bleRrBuffer.length} R-R интервалов`;
-    bar.style.width = `${Math.round(((60 - bleSecondsLeft) / 60) * 100)}%`;
+    bar.style.width = `${Math.round(((BLE_MEASURE_SEC - bleSecondsLeft) / BLE_MEASURE_SEC) * 100)}%`;
     bar.className = 'h-full bg-emerald-600 transition-all duration-300';
   }
 }
@@ -463,7 +463,7 @@ async function connectHrSensorBle() {
       if (blePhase === 'stabilize' && bleSecondsLeft <= 0) {
         blePhase = 'measure';
         bleRrBuffer = [];
-        bleSecondsLeft = 60;
+        bleSecondsLeft = BLE_MEASURE_SEC;
         showToast('Стабилизация завершена — начался 60-секундный замер HRV', 'info');
       } else if (blePhase === 'measure' && bleSecondsLeft <= 0) {
         clearInterval(bleTimerInterval);

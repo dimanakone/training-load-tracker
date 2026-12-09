@@ -17,6 +17,14 @@
     }
   }
 
+  function safePageUrl() {
+    try {
+      return `${location.origin}${location.pathname}`;
+    } catch (e) {
+      return '';
+    }
+  }
+
   function report(payload) {
     if (sent >= MAX_REPORTS) return;
     const message = String(payload.message || '').slice(0, 500);
@@ -29,7 +37,7 @@
       message,
       stack: String(payload.stack || '').slice(0, 2000),
       source: String(payload.source || '').slice(0, 200),
-      url: location.href.slice(0, 500),
+      url: safePageUrl().slice(0, 500),
       release: releaseTag(),
       ts: new Date().toISOString()
     });

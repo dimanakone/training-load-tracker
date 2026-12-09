@@ -79,6 +79,11 @@ async function run() {
     console.log(`✓ ${name}`);
   }
 
+  await test('authMode позволяет переключать режим входа и регистрации', () => {
+    const viewsCabinetCode = fs.readFileSync(path.join(root, 'js/views-cabinet.js'), 'utf8');
+    assert.match(viewsCabinetCode, /let authMode\s*=\s*['"]login['"]/);
+  });
+
   // 1. mergeLogsByDate: локальные и удалённые по разным датам сохраняются оба, отсортированы
   await test('mergeLogsByDate объединяет записи по разным датам и сортирует', () => {
     const ctx = createStoreTestEnv().sandbox;
