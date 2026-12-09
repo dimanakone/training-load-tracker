@@ -76,27 +76,27 @@ function renderCabinetPanel() {
   const parts = (currentUser.name || '').trim().split(/\s+/);
   document.getElementById('cab-input-first-name').value = currentUser.firstName || parts[0] || '';
   document.getElementById('cab-input-last-name').value = currentUser.lastName ?? parts.slice(1).join(' ');
-  document.getElementById('cab-hr-rest').value = profile.hrRest;
-  document.getElementById('cab-hr-max').value = profile.hrMax;
-  document.getElementById('cab-sex').value = profile.sex;
-  document.getElementById('cab-level').value = profile.level || 'amateur';
+  document.getElementById('cab-hr-rest').value = AppState.profile.hrRest;
+  document.getElementById('cab-hr-max').value = AppState.profile.hrMax;
+  document.getElementById('cab-sex').value = AppState.profile.sex;
+  document.getElementById('cab-level').value = AppState.profile.level || 'amateur';
   const cabDobEl = document.getElementById('cab-birthdate');
   const cabAgeLbl = document.getElementById('cab-age-calc');
-  if (cabDobEl) cabDobEl.value = profile.birthDate || '';
-  const curAge = getProfileAge(profile);
+  if (cabDobEl) cabDobEl.value = AppState.profile.birthDate || '';
+  const curAge = getProfileAge(AppState.profile);
   if (cabAgeLbl) cabAgeLbl.textContent = curAge !== null ? formatAgeLabel(curAge) : '';
-  document.getElementById('cab-lthr').value = profile.lthr ? profile.lthr : '';
+  document.getElementById('cab-lthr').value = AppState.profile.lthr ? AppState.profile.lthr : '';
   const goalMap = { 'cab-goal-time': 'weeklyGoalTimeMin', 'cab-goal-dist': 'weeklyGoalDistKm', 'cab-goal-srpe': 'weeklyGoalSrpe', 'cab-goal-trimp': 'weeklyGoalTrimp' };
   Object.entries(goalMap).forEach(([elId, key]) => {
     const el = document.getElementById(elId);
     if (!el) return;
-    const v = Number(profile[key]);
+    const v = Number(AppState.profile[key]);
     el.value = Number.isFinite(v) && v > 0 ? v : '';
   });
   const noHrvLbl = document.getElementById('cab-nohrv-switch-lbl');
   if (noHrvLbl) {
-    noHrvLbl.textContent = profile.hrvPaused ? 'Вкл' : 'Выкл';
-    noHrvLbl.className = `text-[11px] font-semibold ${profile.hrvPaused ? 'text-emerald-700' : 'text-slate-400'}`;
+    noHrvLbl.textContent = AppState.profile.hrvPaused ? 'Вкл' : 'Выкл';
+    noHrvLbl.className = `text-[11px] font-semibold ${AppState.profile.hrvPaused ? 'text-emerald-700' : 'text-slate-400'}`;
   }
   const coachOn = currentUser.role === 'coach';
   const coachTog = document.getElementById('toggle-coach-mode');
@@ -106,7 +106,7 @@ function renderCabinetPanel() {
     coachLbl.textContent = coachOn ? 'Вкл' : 'Выкл';
     coachLbl.className = `text-[11px] font-semibold ${coachOn ? 'text-emerald-700' : 'text-slate-400'}`;
   }
-  const remOn = !!profile.remindersEnabled;
+  const remOn = !!AppState.profile.remindersEnabled;
   const remTog = document.getElementById('toggle-reminders');
   const remLbl = document.getElementById('cab-reminders-switch-lbl');
   if (remTog) remTog.checked = remOn;
@@ -156,7 +156,7 @@ function buildAthleteSnapshot(id, name, sportLabel, wList, hList, hpList, pObj) 
   const safeW = Array.isArray(wList) ? wList : [];
   const safeH = Array.isArray(hList) ? hList : [];
   const safeHp = Array.isArray(hpList) ? hpList : [];
-  const prof = pObj || profile;
+  const prof = pObj || AppState.profile;
 
   const weekSum = (startDaysAgo, endDaysAgo, metricFn) => {
     const startDt = isoDaysAgo(startDaysAgo);
@@ -262,7 +262,7 @@ function buildAthleteSnapshot(id, name, sportLabel, wList, hList, hpList, pObj) 
 }
 
 function getSelfAthleteSnapshot() {
-  return buildAthleteSnapshot('self', `${currentUser.name} (Вы)`, 'Личный профиль', workouts, hrvLogs, hooperLogs, profile);
+  return buildAthleteSnapshot('self', `${currentUser.name} (Вы)`, 'Личный профиль', AppState.workouts, AppState.hrvLogs, AppState.hooperLogs, AppState.profile);
 }
 
 function renderCoachPanel() {

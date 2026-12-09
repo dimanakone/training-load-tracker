@@ -39,14 +39,17 @@ function loadParsersContext() {
       setItem: () => {},
       removeItem: () => {}
     },
-    profile: {
-      hrRest: 58,
-      hrMax: 188,
-      sex: 'male',
-      level: 'amateur',
-      age: 30,
-      hrvPaused: false,
-      zoneThresholds: [94, 113, 132, 150, 169]
+    AppState: {
+      profile: {
+        hrRest: 58,
+        hrMax: 188,
+        sex: 'male',
+        level: 'amateur',
+        age: 30,
+        hrvPaused: false,
+        zoneThresholds: [94, 113, 132, 150, 169]
+      },
+      workouts: []
     }
   };
   vm.createContext(sandbox);

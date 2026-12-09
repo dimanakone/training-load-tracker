@@ -151,18 +151,18 @@ function calcEffectiveRpe(w) {
 }
 
 function banisterFormula(durationMin, hrAvg) {
-  if (!hrAvg || hrAvg <= profile.hrRest || profile.hrMax <= profile.hrRest) return 0;
-  const hrr = Math.min(1, Math.max(0, (hrAvg - profile.hrRest) / (profile.hrMax - profile.hrRest)));
-  const a = profile.sex === 'female' ? 0.86 : 0.64;
-  const b = profile.sex === 'female' ? 1.67 : 1.92;
+  if (!hrAvg || hrAvg <= AppState.profile.hrRest || AppState.profile.hrMax <= AppState.profile.hrRest) return 0;
+  const hrr = Math.min(1, Math.max(0, (hrAvg - AppState.profile.hrRest) / (AppState.profile.hrMax - AppState.profile.hrRest)));
+  const a = AppState.profile.sex === 'female' ? 0.86 : 0.64;
+  const b = AppState.profile.sex === 'female' ? 1.67 : 1.92;
   return durationMin * hrr * a * Math.exp(b * hrr);
 }
 
 function getZoneThresholds() {
-  if (Array.isArray(profile.zoneThresholds) && profile.zoneThresholds.length === 5) {
-    return profile.zoneThresholds.map(Number);
+  if (Array.isArray(AppState.profile.zoneThresholds) && AppState.profile.zoneThresholds.length === 5) {
+    return AppState.profile.zoneThresholds.map(Number);
   }
-  const m = profile.hrMax || 188;
+  const m = AppState.profile.hrMax || 188;
   return [Math.round(m * 0.5), Math.round(m * 0.6), Math.round(m * 0.7), Math.round(m * 0.8), Math.round(m * 0.9)];
 }
 
@@ -189,8 +189,8 @@ function calcHrZonesFromSamples(hrSamples, totalDurationMin) {
 }
 
 function getFilteredLoadWorkouts() {
-  if (loadSportFilter === 'all') return workouts;
-  return workouts.filter(w => (w.sport || '').toLowerCase().includes(loadSportFilter.toLowerCase()));
+  if (AppState.loadSportFilter === 'all') return AppState.workouts;
+  return AppState.workouts.filter(w => (w.sport || '').toLowerCase().includes(AppState.loadSportFilter.toLowerCase()));
 }
 
 function populateSportFilterOptions() {
@@ -198,11 +198,11 @@ function populateSportFilterOptions() {
   if (!sel) return;
   const baseSports = ['Бег', 'Велосипед', 'Ходьба', 'Силовая', 'Плавание'];
   const found = new Set(baseSports);
-  workouts.forEach(w => {
+  AppState.workouts.forEach(w => {
     const sp = (w.sport || '').split(/[\s(·]/)[0].trim();
     if (sp) found.add(sp);
   });
-  const current = loadSportFilter;
+  const current = AppState.loadSportFilter;
   sel.innerHTML = '<option value="all">Все виды спорта</option>' +
     Array.from(found).map(sp => `<option value="${escapeHtml(sp)}" ${current === sp ? 'selected' : ''}>${escapeHtml(sp)}</option>`).join('');
 }

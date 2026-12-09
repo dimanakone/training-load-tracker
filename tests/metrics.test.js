@@ -36,21 +36,23 @@ function loadAppContext() {
       setItem: () => {},
       removeItem: () => {}
     },
-    profile: {
-      hrRest: 58,
-      hrMax: 188,
-      sex: 'male',
-      level: 'amateur',
-      age: 30,
-      hrvPaused: false,
-      zoneThresholds: [94, 113, 132, 150, 169]
+    AppState: {
+      profile: {
+        hrRest: 58,
+        hrMax: 188,
+        sex: 'male',
+        level: 'amateur',
+        age: 30,
+        hrvPaused: false,
+        zoneThresholds: [94, 113, 132, 150, 169]
+      },
+      workouts: [],
+      hrvLogs: [],
+      hooperLogs: [],
+      morningRhrMap: {},
+      skippedHrvDates: [],
+      loadSportFilter: 'all'
     },
-    workouts: [],
-    hrvLogs: [],
-    hooperLogs: [],
-    morningRhrMap: {},
-    skippedHrvDates: [],
-    loadSportFilter: 'all',
     getLevelThresholds: () => ({ acwrOptMax: 1.30, acwrHigh: 1.50, tsbFatigue: -25, hrvMod: -5, hrvHigh: -12 })
   };
   vm.createContext(sandbox);
@@ -106,16 +108,16 @@ test('sRPE при режиме overall игнорирует отсечки', () 
 
 // 2. Banister HR TRIMP
 test('Banister HR TRIMP (мужчина и женщина)', () => {
-  ctx.profile.hrRest = 58;
-  ctx.profile.hrMax = 188;
-  ctx.profile.sex = 'male';
+  ctx.AppState.profile.hrRest = 58;
+  ctx.AppState.profile.hrMax = 188;
+  ctx.AppState.profile.sex = 'male';
   const maleTrimp = ctx.calcBanisterTrimp({ durationMin: 60, hrAvg: 150, segments: [] });
   assert.ok(maleTrimp > 80 && maleTrimp < 150, `Expected reasonable male TRIMP, got ${maleTrimp}`);
 
-  ctx.profile.sex = 'female';
+  ctx.AppState.profile.sex = 'female';
   const femaleTrimp = ctx.calcBanisterTrimp({ durationMin: 60, hrAvg: 150, segments: [] });
   assert.ok(femaleTrimp > 80 && femaleTrimp < 160, `Expected reasonable female TRIMP, got ${femaleTrimp}`);
-  ctx.profile.sex = 'male';
+  ctx.AppState.profile.sex = 'male';
 });
 
 test('Banister HR TRIMP возвращает null без пульса или при ЧСС <= ЧСС покоя', () => {
@@ -125,7 +127,7 @@ test('Banister HR TRIMP возвращает null без пульса или п�
 
 // 3. Зоны ЧСС
 test('Распределение по зонам ЧСС (Z1–Z5)', () => {
-  ctx.profile.zoneThresholds = [100, 120, 140, 160, 180];
+  ctx.AppState.profile.zoneThresholds = [100, 120, 140, 160, 180];
   assert.strictEqual(ctx.getHrZoneNumber(95), 0);
   assert.strictEqual(ctx.getHrZoneNumber(105), 1);
   assert.strictEqual(ctx.getHrZoneNumber(125), 2);
@@ -161,7 +163,7 @@ test('computeMetrics: ACWR = 1.0 при ровной нагрузке за 28 д
       segments: []
     });
   }
-  ctx.workouts = list;
+  ctx.AppState.workouts = list;
   const m = ctx.computeMetrics();
   assert.strictEqual(m.weeklyLoad, 1400);
   assert.ok(Math.abs(m.acwr - 1.0) < 0.001, `Expected ACWR ~1.0, got ${m.acwr}`);
@@ -213,9 +215,9 @@ test('computeReadinessState: протухший Индекс Хупера (>2 д
       segments: []
     });
   }
-  ctx.workouts = steadyWorkouts;
-  ctx.hrvLogs = [];
-  ctx.hooperLogs = [{
+  ctx.AppState.workouts = steadyWorkouts;
+  ctx.AppState.hrvLogs = [];
+  ctx.AppState.hooperLogs = [{
     id: 'hp_old',
     date: ctx.isoDaysAgo(5),
     sleep: 6,
@@ -231,7 +233,7 @@ test('computeReadinessState: протухший Индекс Хупера (>2 д
 });
 
 test('computeReadinessState: свежий Индекс Хупера с высоким утомлением даёт «Высокое утомление» (< 55%)', () => {
-  ctx.workouts = [{
+  ctx.AppState.workouts = [{
     id: 'w_rec_2',
     date: ctx.isoDaysAgo(1),
     sport: 'Бег',
@@ -241,8 +243,8 @@ test('computeReadinessState: свежий Индекс Хупера с высо�
     rpe: 7,
     segments: []
   }];
-  ctx.hrvLogs = [];
-  ctx.hooperLogs = [{
+  ctx.AppState.hrvLogs = [];
+  ctx.AppState.hooperLogs = [{
     id: 'hp_today',
     date: ctx.isoDaysAgo(0),
     sleep: 5,
@@ -344,7 +346,7 @@ test('parseDurationSec и formatSegmentPace: корректный разбор �
 
 
 test('computeReadinessState: подсказка о наборе недельной базы не спорит с процентом и учитывает выбранные метрики', () => {
-  ctx.workouts = [{
+  ctx.AppState.workouts = [{
     id: 'w_base_1',
     date: ctx.isoDaysAgo(1),
     sport: 'Бег',
@@ -354,8 +356,8 @@ test('computeReadinessState: подсказка о наборе недельно
     rpe: 4,
     segments: []
   }];
-  ctx.hrvLogs = [{ id: 'h_b1', date: ctx.isoDaysAgo(0), rmssd: 64, hrRest: 56 }];
-  ctx.hooperLogs = [{ id: 'hp_b1', date: ctx.isoDaysAgo(0), sleep: 2, fatigue: 2, stress: 2, soreness: 2, total: 8 }];
+  ctx.AppState.hrvLogs = [{ id: 'h_b1', date: ctx.isoDaysAgo(0), rmssd: 64, hrRest: 56 }];
+  ctx.AppState.hooperLogs = [{ id: 'hp_b1', date: ctx.isoDaysAgo(0), sleep: 2, fatigue: 2, stress: 2, soreness: 2, total: 8 }];
   const st = ctx.computeReadinessState();
   assert.ok(typeof st.baselineNote === 'string' && st.baselineNote.includes('7 дней'));
   assert.ok(!st.baselineNote.includes('неверн'));
@@ -394,7 +396,7 @@ test('isWorkoutPending: корректно различает оценённые
 });
 
 test('computeReadinessState: просадка HRV и резкий рост нагрузки дают «Высокое утомление», а рекомендации не обвиняют хороший Хупер', () => {
-  ctx.workouts = [{
+  ctx.AppState.workouts = [{
     id: 'w_hrv_1',
     date: ctx.isoDaysAgo(1),
     sport: 'Бег',
@@ -404,13 +406,13 @@ test('computeReadinessState: просадка HRV и резкий рост на�
     rpe: 4,
     segments: []
   }];
-  ctx.hrvLogs = [
+  ctx.AppState.hrvLogs = [
     { id: 'h1', date: ctx.isoDaysAgo(3), rmssd: 74, hrRest: 56 },
     { id: 'h2', date: ctx.isoDaysAgo(2), rmssd: 75, hrRest: 56 },
     { id: 'h3', date: ctx.isoDaysAgo(1), rmssd: 72, hrRest: 56 },
     { id: 'h4', date: ctx.isoDaysAgo(0), rmssd: 65, hrRest: 56 }
   ];
-  ctx.hooperLogs = [
+  ctx.AppState.hooperLogs = [
     { id: 'hp1', date: ctx.isoDaysAgo(3), sleep: 3, fatigue: 3, stress: 3, soreness: 4, total: 13 },
     { id: 'hp2', date: ctx.isoDaysAgo(2), sleep: 3, fatigue: 3, stress: 3, soreness: 4, total: 13 },
     { id: 'hp3', date: ctx.isoDaysAgo(1), sleep: 3, fatigue: 3, stress: 3, soreness: 4, total: 13 },

@@ -51,16 +51,16 @@ async function submitIntervalsConnect(apiKey, days = 30) {
   if (!resp.ok) return { error: data.error || 'Не удалось подключить' };
   window.syncIntegrations.icu = true;
   if (typeof window.saveUserAuth === 'function') window.saveUserAuth();
-  if (window.profile && (
-    window.profile.workoutsClearedAt ||
-    (Array.isArray(window.profile.deletedIcuIds) && window.profile.deletedIcuIds.length) ||
-    (Array.isArray(window.profile.deletedIcuWeightDates) && window.profile.deletedIcuWeightDates.length) ||
-    (Array.isArray(window.profile.deletedIcuHrvDates) && window.profile.deletedIcuHrvDates.length)
+  if (AppState.profile && (
+    AppState.profile.workoutsClearedAt ||
+    (Array.isArray(AppState.profile.deletedIcuIds) && AppState.profile.deletedIcuIds.length) ||
+    (Array.isArray(AppState.profile.deletedIcuWeightDates) && AppState.profile.deletedIcuWeightDates.length) ||
+    (Array.isArray(AppState.profile.deletedIcuHrvDates) && AppState.profile.deletedIcuHrvDates.length)
   )) {
-    window.profile.workoutsClearedAt = null;
-    window.profile.deletedIcuIds = [];
-    window.profile.deletedIcuWeightDates = [];
-    window.profile.deletedIcuHrvDates = [];
+    AppState.profile.workoutsClearedAt = null;
+    AppState.profile.deletedIcuIds = [];
+    AppState.profile.deletedIcuWeightDates = [];
+    AppState.profile.deletedIcuHrvDates = [];
     window.saveState();
   }
   await syncIntervalsAuto({ force: true, days: safeDays });
@@ -119,11 +119,11 @@ async function syncIntervalsAuto({ force = false, days = 30, cooldownMs = 20 * 1
     if (!force && lastTs && Date.now() - lastTs < cooldownMs) {
       return { connected: !!window.syncIntegrations.icu, added: 0, skippedCooldown: true };
     }
-    const icuWorkouts = window.workouts.filter(w => w.source === 'Intervals.icu' && w.date);
+    const icuWorkouts = AppState.workouts.filter(w => w.source === 'Intervals.icu' && w.date);
     const zParam = typeof window.getZoneThresholds === 'function'
       ? `&zones=${encodeURIComponent(window.getZoneThresholds().join(','))}`
       : '';
-    const clearedAtIso = (!force && window.profile && window.profile.workoutsClearedAt) ? window.profile.workoutsClearedAt : null;
+    const clearedAtIso = (!force && AppState.profile && AppState.profile.workoutsClearedAt) ? AppState.profile.workoutsClearedAt : null;
     const clearedMs = clearedAtIso ? Date.parse(clearedAtIso) : NaN;
     const clearedDateStr = (!isNaN(clearedMs) && typeof window.toLocalDateStr === 'function')
       ? window.toLocalDateStr(new Date(clearedMs))
@@ -161,8 +161,8 @@ async function syncIntervalsAuto({ force = false, days = 30, cooldownMs = 20 * 1
 
     let incomingWorkouts = Array.isArray(data.workouts) ? data.workouts : [];
     const deletedSet = typeof window.tombstoneSet === 'function'
-      ? window.tombstoneSet(window.profile && window.profile.deletedIcuIds)
-      : new Set(Array.isArray(window.profile && window.profile.deletedIcuIds) ? window.profile.deletedIcuIds.map(String) : []);
+      ? window.tombstoneSet(AppState.profile && AppState.profile.deletedIcuIds)
+      : new Set(Array.isArray(AppState.profile && AppState.profile.deletedIcuIds) ? AppState.profile.deletedIcuIds.map(String) : []);
     if (deletedSet.size > 0 && incomingWorkouts.length > 0) {
       incomingWorkouts = incomingWorkouts.filter(w => w && w.id && !deletedSet.has(String(w.id)));
     }
@@ -183,31 +183,31 @@ async function syncIntervalsAuto({ force = false, days = 30, cooldownMs = 20 * 1
     }
     if (Array.isArray(data.wellness) && data.wellness.length) {
       const deletedHrvSet = typeof window.tombstoneSet === 'function'
-        ? window.tombstoneSet(window.profile && window.profile.deletedIcuHrvDates)
-        : new Set(Array.isArray(window.profile && window.profile.deletedIcuHrvDates) ? window.profile.deletedIcuHrvDates.map(String) : []);
+        ? window.tombstoneSet(AppState.profile && AppState.profile.deletedIcuHrvDates)
+        : new Set(Array.isArray(AppState.profile && AppState.profile.deletedIcuHrvDates) ? AppState.profile.deletedIcuHrvDates.map(String) : []);
       const deletedWeightSet = typeof window.tombstoneSet === 'function'
-        ? window.tombstoneSet(window.profile && window.profile.deletedIcuWeightDates)
-        : new Set(Array.isArray(window.profile && window.profile.deletedIcuWeightDates) ? window.profile.deletedIcuWeightDates.map(String) : []);
+        ? window.tombstoneSet(AppState.profile && AppState.profile.deletedIcuWeightDates)
+        : new Set(Array.isArray(AppState.profile && AppState.profile.deletedIcuWeightDates) ? AppState.profile.deletedIcuWeightDates.map(String) : []);
       let changedWell = false;
       data.wellness.forEach(w => {
         const skipHrv = deletedHrvSet.has(String(w.date));
         const skipWeight = deletedWeightSet.has(String(w.date));
-        if (!skipHrv && w.hrRest && !window.morningRhrMap[w.date]) {
-          window.morningRhrMap[w.date] = w.hrRest;
+        if (!skipHrv && w.hrRest && !AppState.morningRhrMap[w.date]) {
+          AppState.morningRhrMap[w.date] = w.hrRest;
           changedWell = true;
         }
-        if (!skipHrv && w.rmssd && !window.hrvLogs.some(h => h.date === w.date)) {
-          window.hrvLogs.push({ id: `icu_hrv_${w.date}`, date: w.date, rmssd: w.rmssd, hrRest: w.hrRest || null, source: 'Intervals.icu' });
+        if (!skipHrv && w.rmssd && !AppState.hrvLogs.some(h => h.date === w.date)) {
+          AppState.hrvLogs.push({ id: `icu_hrv_${w.date}`, date: w.date, rmssd: w.rmssd, hrRest: w.hrRest || null, source: 'Intervals.icu' });
           changedWell = true;
         }
-        if (!skipWeight && w.weight && !window.weightLogs.some(x => x.date === w.date)) {
-          window.weightLogs.push({ id: `icu_w_${w.date}`, date: w.date, weight: w.weight, bodyFat: w.bodyFat || null });
+        if (!skipWeight && w.weight && !AppState.weightLogs.some(x => x.date === w.date)) {
+          AppState.weightLogs.push({ id: `icu_w_${w.date}`, date: w.date, weight: w.weight, bodyFat: w.bodyFat || null });
           changedWell = true;
         }
       });
       if (changedWell) {
-        window.hrvLogs.sort((a, b) => a.date.localeCompare(b.date));
-        window.weightLogs.sort((a, b) => a.date.localeCompare(b.date));
+        AppState.hrvLogs.sort((a, b) => a.date.localeCompare(b.date));
+        AppState.weightLogs.sort((a, b) => a.date.localeCompare(b.date));
         window.saveState();
         window.renderAll();
       }

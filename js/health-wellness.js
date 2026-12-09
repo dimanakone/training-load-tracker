@@ -6,7 +6,7 @@ function renderHooperHistoryTable(sortedAsc) {
   if (!tbody) return;
   tbody.innerHTML = '';
   if (mobList) mobList.innerHTML = '';
-  const desc = [...filterByPeriod(sortedAsc, hooperPeriod)].reverse();
+  const desc = [...filterByPeriod(sortedAsc, AppState.hooperPeriod)].reverse();
   const moreWrap = document.getElementById('hooper-more-wrap');
   const moreBtn = document.getElementById('btn-hooper-more');
   if (desc.length === 0) {
@@ -15,16 +15,16 @@ function renderHooperHistoryTable(sortedAsc) {
     if (mobList) mobList.innerHTML = '<div class="py-4 px-3 text-center text-xs text-slate-400">Оценок Индекса Хупера за выбранный период нет</div>';
     return;
   }
-  const visible = desc.slice(0, hooperVisibleLimit);
+  const visible = desc.slice(0, AppState.hooperVisibleLimit);
   const rem = desc.length - visible.length;
   if (moreWrap && moreBtn) {
     moreWrap.classList.toggle('hidden', rem <= 0);
-    const stepHp = parseInt(hooperPeriod, 10) || 14;
+    const stepHp = parseInt(AppState.hooperPeriod, 10) || 14;
     moreBtn.textContent = `Показать дальше (+${Math.min(stepHp, rem)} · осталось ${rem})`;
   }
   for (const hp of visible) {
-    const tagsHtml = (dayTagsMap[hp.date] && dayTagsMap[hp.date].length)
-      ? `<div class="flex flex-wrap gap-1 mt-0.5">${dayTagsMap[hp.date].map(t => `<span class="px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[9px]">${escapeHtml(t)}</span>`).join('')}</div>`
+    const tagsHtml = (AppState.dayTagsMap[hp.date] && AppState.dayTagsMap[hp.date].length)
+      ? `<div class="flex flex-wrap gap-1 mt-0.5">${AppState.dayTagsMap[hp.date].map(t => `<span class="px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[9px]">${escapeHtml(t)}</span>`).join('')}</div>`
       : '';
     const tr = document.createElement('tr');
     tr.className = 'hover:bg-slate-50';
@@ -70,7 +70,7 @@ function renderHooperHistoryTable(sortedAsc) {
   const hpScope = mobList ? [tbody, mobList] : [tbody];
   hpScope.forEach(root => root.querySelectorAll('[data-edit-hp]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const item = hooperLogs.find(x => x.id === btn.getAttribute('data-edit-hp'));
+      const item = AppState.hooperLogs.find(x => x.id === btn.getAttribute('data-edit-hp'));
       if (!item) return;
       document.getElementById('hp-date').value = item.date;
       document.getElementById('hp-sleep').value = item.sleep;
@@ -78,7 +78,7 @@ function renderHooperHistoryTable(sortedAsc) {
       document.getElementById('hp-stress').value = item.stress;
       document.getElementById('hp-soreness').value = item.soreness;
       document.getElementById('hp-sleep').dispatchEvent(new Event('input'));
-      selectedHooperTags = [...(dayTagsMap[item.date] || [])];
+      AppState.selectedHooperTags = [...(AppState.dayTagsMap[item.date] || [])];
       renderHooperTagsGrid();
       const delHpBtn = document.getElementById('btn-delete-hooper');
       if (delHpBtn) delHpBtn.classList.remove('hidden');
@@ -88,14 +88,14 @@ function renderHooperHistoryTable(sortedAsc) {
   hpScope.forEach(root => root.querySelectorAll('[data-del-hp]').forEach(btn => {
     btn.addEventListener('click', () => {
       const id = btn.getAttribute('data-del-hp');
-      const item = hooperLogs.find(x => x.id === id);
+      const item = AppState.hooperLogs.find(x => x.id === id);
       const dtLabel = item ? item.date : '';
       openConfirmModal(
         'Удалить оценку Индекса Хупера?',
         `Вы действительно хотите удалить оценку Индекса Хупера${dtLabel ? ` за ${dtLabel}` : ''}? Это действие нельзя отменить.`,
         'Да, удалить',
         () => {
-          hooperLogs = hooperLogs.filter(x => x.id !== id);
+          AppState.hooperLogs = AppState.hooperLogs.filter(x => x.id !== id);
           saveState();
           renderAll();
           showToast('Оценка Индекса Хупера удалена');
@@ -213,9 +213,9 @@ function updateWeightStatusBadges(sortedAsc) {
 }
 
 function upsertWeightLog(entry) {
-  weightLogs = weightLogs.filter(x => x.date !== entry.date);
-  weightLogs.push(entry);
-  weightLogs.sort((a, b) => a.date.localeCompare(b.date));
+  AppState.weightLogs = AppState.weightLogs.filter(x => x.date !== entry.date);
+  AppState.weightLogs.push(entry);
+  AppState.weightLogs.sort((a, b) => a.date.localeCompare(b.date));
   saveState();
 }
 
@@ -225,14 +225,14 @@ function renderWeightHistoryTable(sortedAsc) {
   if (!tbody) return;
   tbody.innerHTML = '';
   if (mobList) mobList.innerHTML = '';
-  const desc = [...filterByPeriod(sortedAsc, weightHistoryPeriod)].reverse();
+  const desc = [...filterByPeriod(sortedAsc, AppState.weightHistoryPeriod)].reverse();
   const moreWrap = document.getElementById('weight-more-wrap');
   const moreBtn = document.getElementById('btn-weight-more');
   const totalCount = desc.length;
-  const visible = desc.slice(0, weightVisibleLimit);
+  const visible = desc.slice(0, AppState.weightVisibleLimit);
   const rem = totalCount - visible.length;
   if (moreWrap && moreBtn) {
-    const stepW = parseInt(weightHistoryPeriod, 10) || 14;
+    const stepW = parseInt(AppState.weightHistoryPeriod, 10) || 14;
     moreWrap.classList.toggle('hidden', rem <= 0);
     if (rem > 0) moreBtn.textContent = `Показать дальше (+${Math.min(stepW, rem)} · осталось ${rem})`;
   }
@@ -284,7 +284,7 @@ function renderWeightHistoryTable(sortedAsc) {
   wScope.forEach(root => root.querySelectorAll('[data-del-weight]').forEach(btn => {
     btn.addEventListener('click', () => {
       const id = btn.getAttribute('data-del-weight');
-      const item = weightLogs.find(x => x.id === id);
+      const item = AppState.weightLogs.find(x => x.id === id);
       const dtLabel = item ? item.date : '';
       openConfirmModal(
         'Удалить замер веса?',
@@ -294,7 +294,7 @@ function renderWeightHistoryTable(sortedAsc) {
           if (item && item.date && typeof recordDeletedIcuWeightDate === 'function') {
             recordDeletedIcuWeightDate(item.date);
           }
-          weightLogs = weightLogs.filter(x => x.id !== id);
+          AppState.weightLogs = AppState.weightLogs.filter(x => x.id !== id);
           saveState();
           renderWeightPanel();
           showToast('Замер веса удалён');
@@ -305,10 +305,10 @@ function renderWeightHistoryTable(sortedAsc) {
 }
 
 function renderWeightPanel() {
-  const sorted = [...weightLogs].sort((a, b) => a.date.localeCompare(b.date));
+  const sorted = [...AppState.weightLogs].sort((a, b) => a.date.localeCompare(b.date));
   updateWeightStatusBadges(sorted);
   renderWeightHistoryTable(sorted);
-  const todayW = weightLogs.find(x => x.date === isoDaysAgo(0));
+  const todayW = AppState.weightLogs.find(x => x.date === isoDaysAgo(0));
   const addWLbl = document.getElementById('btn-add-weight-lbl');
   if (addWLbl) addWLbl.textContent = todayW ? 'Изменить вес' : 'Внести вес';
 
@@ -375,9 +375,9 @@ function renderWeightPanel() {
   if (activeTab !== 'recovery') return;
   const canvas = document.getElementById('chart-weight-trend');
   if (!canvas) return;
-  if (chartWeight) chartWeight.destroy();
+  if (AppState.chartWeight) AppState.chartWeight.destroy();
 
-  const sliced = filterByPeriod(sorted, String(weightChartDays));
+  const sliced = filterByPeriod(sorted, String(AppState.weightChartDays));
   const labels = sliced.map(x => `${x.date.slice(8)}.${x.date.slice(5, 7)}`);
   const wData = sliced.map(x => (x.weight !== null && x.weight !== undefined) ? x.weight : null);
   const bfData = sliced.map(x => (x.bodyFat !== null && x.bodyFat !== undefined) ? x.bodyFat : null);
@@ -387,8 +387,8 @@ function renderWeightPanel() {
     return win.length ? Math.round((win.reduce((a, b) => a + b, 0) / win.length) * 10) / 10 : null;
   });
 
-  if (weightChartMode === 'ratio') {
-    chartWeight = new Chart(canvas, {
+  if (AppState.weightChartMode === 'ratio') {
+    AppState.chartWeight = new Chart(canvas, {
       type: 'line',
       data: {
         labels,
@@ -407,8 +407,8 @@ function renderWeightPanel() {
         }
       }
     });
-  } else if (weightChartMode === 'bodyfat') {
-    chartWeight = new Chart(canvas, {
+  } else if (AppState.weightChartMode === 'bodyfat') {
+    AppState.chartWeight = new Chart(canvas, {
       type: 'line',
       data: {
         labels,
@@ -425,7 +425,7 @@ function renderWeightPanel() {
       }
     });
   } else {
-    chartWeight = new Chart(canvas, {
+    AppState.chartWeight = new Chart(canvas, {
       type: 'line',
       data: {
         labels,
@@ -525,15 +525,15 @@ function formatHooperScaleLabel(metric, val) {
 }
 
 function upsertHooperLog(entry) {
-  hooperLogs = hooperLogs.filter(x => x.date !== entry.date);
-  hooperLogs.push(entry);
-  hooperLogs.sort((a, b) => a.date.localeCompare(b.date));
+  AppState.hooperLogs = AppState.hooperLogs.filter(x => x.date !== entry.date);
+  AppState.hooperLogs.push(entry);
+  AppState.hooperLogs.sort((a, b) => a.date.localeCompare(b.date));
   saveState();
   renderAll();
 }
 
 function renderHooperPanel() {
-  const sorted = [...hooperLogs].sort((a, b) => a.date.localeCompare(b.date));
+  const sorted = [...AppState.hooperLogs].sort((a, b) => a.date.localeCompare(b.date));
   const latest = sorted[sorted.length - 1];
   const totalEl = document.getElementById('hooper-latest-total');
   const badgeEl = document.getElementById('hooper-status-badge');
@@ -549,7 +549,7 @@ function renderHooperPanel() {
     badgeEl.textContent = 'Нет данных';
     badgeEl.setAttribute('data-tip', 'Внесите утреннюю оценку сна, усталости, стресса и мышц (от 4 до 28), чтобы видеть статус самочувствия.');
     badgeEl.className = 'tip-trigger cursor-help inline-flex items-center align-middle ml-1.5 -mt-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap leading-tight bg-slate-100 text-slate-600';
-    if (chartHooper) { chartHooper.destroy(); chartHooper = null; }
+    if (AppState.chartHooper) { AppState.chartHooper.destroy(); AppState.chartHooper = null; }
     return;
   }
 
@@ -585,8 +585,8 @@ function renderHooperPanel() {
 
   const last14 = sorted.slice(-14);
   if (activeTab !== 'recovery') return;
-  if (chartHooper) chartHooper.destroy();
-  chartHooper = new Chart(document.getElementById('chart-hooper-trend'), {
+  if (AppState.chartHooper) AppState.chartHooper.destroy();
+  AppState.chartHooper = new Chart(document.getElementById('chart-hooper-trend'), {
     type: 'bar',
     data: {
       labels: last14.map(h => h.date.slice(5)),

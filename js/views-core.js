@@ -100,7 +100,7 @@ function switchTab(tabName) {
       renderLoadComparisonChart();
       renderLoadResponseChart();
       renderWeightLoadChart();
-      if (zonesViewMode === 'chart') renderZonesSummary();
+      if (AppState.zonesViewMode === 'chart') renderZonesSummary();
     });
   } else if (tabName === 'recovery') {
     renderHrvPanel();
@@ -127,26 +127,26 @@ function openConfirmModal(title, message, okLabel, onConfirm) {
 
 function getTodayCheckinMissing() {
   const today = isoDaysAgo(0);
-  const todayPhysRow = hrvLogs.find(h => h.date === today);
+  const todayPhysRow = AppState.hrvLogs.find(h => h.date === today);
   const hrvToday = (todayPhysRow && todayPhysRow.rmssd !== null && todayPhysRow.rmssd !== undefined) ? todayPhysRow : null;
-  const hooperToday = hooperLogs.find(h => h.date === today);
-  const rhrTodayVal = morningRhrMap[today] || (todayPhysRow && todayPhysRow.hrRest ? todayPhysRow.hrRest : null);
-  const hrvSkippedToday = skippedHrvDates.includes(today);
-  const physDone = profile.hrvPaused ? !!rhrTodayVal : (!!hrvToday || hrvSkippedToday);
+  const hooperToday = AppState.hooperLogs.find(h => h.date === today);
+  const rhrTodayVal = AppState.morningRhrMap[today] || (todayPhysRow && todayPhysRow.hrRest ? todayPhysRow.hrRest : null);
+  const hrvSkippedToday = AppState.skippedHrvDates.includes(today);
+  const physDone = AppState.profile.hrvPaused ? !!rhrTodayVal : (!!hrvToday || hrvSkippedToday);
   const missing = [];
-  if (!physDone) missing.push(profile.hrvPaused ? 'утренний пульс покоя' : 'утренний HRV');
+  if (!physDone) missing.push(AppState.profile.hrvPaused ? 'утренний пульс покоя' : 'утренний HRV');
   if (!hooperToday) missing.push('Индекс Хупера');
   return { count: missing.length, items: missing };
 }
 
 function updateCheckinReminderDot() {
   const today = isoDaysAgo(0);
-  const todayPhysRow = hrvLogs.find(h => h.date === today);
+  const todayPhysRow = AppState.hrvLogs.find(h => h.date === today);
   const hrvToday = (todayPhysRow && todayPhysRow.rmssd !== null && todayPhysRow.rmssd !== undefined) ? todayPhysRow : null;
-  const hooperToday = hooperLogs.find(h => h.date === today);
-  const hrvPaused = !!profile.hrvPaused;
-  const rhrTodayVal = morningRhrMap[today] || (todayPhysRow && todayPhysRow.hrRest ? todayPhysRow.hrRest : null);
-  const hrvSkippedToday = skippedHrvDates.includes(today);
+  const hooperToday = AppState.hooperLogs.find(h => h.date === today);
+  const hrvPaused = !!AppState.profile.hrvPaused;
+  const rhrTodayVal = AppState.morningRhrMap[today] || (todayPhysRow && todayPhysRow.hrRest ? todayPhysRow.hrRest : null);
+  const hrvSkippedToday = AppState.skippedHrvDates.includes(today);
   const physDoneToday = hrvPaused ? !!rhrTodayVal : (!!hrvToday || hrvSkippedToday);
   const missingCount = (physDoneToday ? 0 : 1) + (hooperToday ? 0 : 1);
   const pauseChk = document.getElementById('toggle-hrv-paused');
@@ -357,7 +357,7 @@ function renderWorkoutZonesBar(w) {
 }
 
 function getLevelThresholds() {
-  const lvl = profile.level || 'amateur';
+  const lvl = AppState.profile.level || 'amateur';
   const map = {
     beginner: { label: 'Начинающий', acwrOptMax: 1.25, acwrHigh: 1.40, tsbFatigue: -15, hrvMod: -4, hrvHigh: -9 },
     amateur:  { label: 'Любитель', acwrOptMax: 1.30, acwrHigh: 1.50, tsbFatigue: -25, hrvMod: -5, hrvHigh: -12 },
@@ -421,7 +421,7 @@ function renderAllNow() {
 }
 
 function renderHome(precomputedMetrics) {
-  const isEmptyState = workouts.length === 0 && hrvLogs.length === 0 && hooperLogs.length === 0 && weightLogs.length === 0;
+  const isEmptyState = AppState.workouts.length === 0 && AppState.hrvLogs.length === 0 && AppState.hooperLogs.length === 0 && AppState.weightLogs.length === 0;
   const isLogged = Boolean(currentUser && currentUser.loggedIn);
   const demoActive = hasDemoRecords();
 
@@ -458,13 +458,13 @@ function renderHome(precomputedMetrics) {
   if (dstAdvice) dstAdvice.textContent = readinessState.adviceText;
 
   // 2. Pending RPE Card on Home + Preliminary Readiness Disclaimer
-  const pending = workouts.filter(isWorkoutPending);
+  const pending = AppState.workouts.filter(isWorkoutPending);
   const todayCi = isoDaysAgo(0);
-  const hrvPausedCi = !!profile.hrvPaused;
-  const hrvTodayCi = hrvLogs.find(h => h.date === todayCi && h.rmssd !== null && h.rmssd !== undefined);
-  const rhrTodayCi = morningRhrMap[todayCi] || (hrvLogs.find(h => h.date === todayCi && h.hrRest) || {}).hrRest || null;
-  const hpTodayCi = hooperLogs.find(h => h.date === todayCi);
-  const skippedTodayCi = skippedHrvDates.includes(todayCi);
+  const hrvPausedCi = !!AppState.profile.hrvPaused;
+  const hrvTodayCi = AppState.hrvLogs.find(h => h.date === todayCi && h.rmssd !== null && h.rmssd !== undefined);
+  const rhrTodayCi = AppState.morningRhrMap[todayCi] || (AppState.hrvLogs.find(h => h.date === todayCi && h.hrRest) || {}).hrRest || null;
+  const hpTodayCi = AppState.hooperLogs.find(h => h.date === todayCi);
+  const skippedTodayCi = AppState.skippedHrvDates.includes(todayCi);
   const checkinIncomplete = (hrvPausedCi ? !rhrTodayCi : (!hrvTodayCi && !skippedTodayCi)) || !hpTodayCi;
   document.querySelectorAll('.home-health-link-sync').forEach(hLink => {
     const isMob = hLink.hasAttribute('data-mobile-nav-btn');
@@ -572,7 +572,7 @@ function renderHome(precomputedMetrics) {
   const metaEl = document.getElementById('home-last-workout-meta');
   const dateEl = document.getElementById('home-last-workout-date');
   const editLastBtn = document.getElementById('home-btn-edit-last');
-  const sortedW = sortWorkoutsChrono([...workouts]);
+  const sortedW = sortWorkoutsChrono([...AppState.workouts]);
   const lastW = sortedW[0];
   if (editLastBtn) {
     if (lastW) {
@@ -605,7 +605,7 @@ function renderHome(precomputedMetrics) {
 }
 
 function renderPendingRpe() {
-  const pending = workouts.filter(isWorkoutPending);
+  const pending = AppState.workouts.filter(isWorkoutPending);
   const rpeCard = document.getElementById('rpe-pending-card');
   const rpeIcon = document.getElementById('rpe-pending-icon');
   const rpeTitle = document.getElementById('rpe-pending-title');
@@ -688,10 +688,10 @@ function renderPendingRpe() {
 
 
 function openDayDetailModal(ds) {
-  const dayWorkouts = workouts.filter(w => w.date === ds);
-  const dayPhys = hrvLogs.find(h => h.date === ds);
-  const dayHp = hooperLogs.find(h => h.date === ds);
-  const dayTags = dayTagsMap[ds] || [];
+  const dayWorkouts = AppState.workouts.filter(w => w.date === ds);
+  const dayPhys = AppState.hrvLogs.find(h => h.date === ds);
+  const dayHp = AppState.hooperLogs.find(h => h.date === ds);
+  const dayTags = AppState.dayTagsMap[ds] || [];
   document.getElementById('day-detail-title').textContent = `Сводка за ${formatDateDMY(ds)}`;
 
   const wHtml = dayWorkouts.length
@@ -712,7 +712,7 @@ function openDayDetailModal(ds) {
     : '<div class="text-slate-400">День отдыха (тренировок нет)</div>';
 
   const physStr = dayPhys
-    ? `${(!profile.hrvPaused && dayPhys.rmssd) ? `HRV: <strong>${dayPhys.rmssd} мс</strong>` : ''}${dayPhys.hrRest ? `${(!profile.hrvPaused && dayPhys.rmssd) ? ' · ' : ''}Утр. ЧСС: <strong>${dayPhys.hrRest} уд/м</strong>` : ''}`
+    ? `${(!AppState.profile.hrvPaused && dayPhys.rmssd) ? `HRV: <strong>${dayPhys.rmssd} мс</strong>` : ''}${dayPhys.hrRest ? `${(!AppState.profile.hrvPaused && dayPhys.rmssd) ? ' · ' : ''}Утр. ЧСС: <strong>${dayPhys.hrRest} уд/м</strong>` : ''}`
     : 'Нет замера';
   const hpStr = dayHp
     ? `<strong>${dayHp.total} / 28</strong> (Сон ${dayHp.sleep}, Уст. ${dayHp.fatigue}, Стр. ${dayHp.stress}, Мышцы ${dayHp.soreness})`
@@ -736,7 +736,7 @@ function renderHooperTagsGrid() {
   if (!grid) return;
   grid.innerHTML = '';
   for (const tag of AVAILABLE_DAY_TAGS) {
-    const active = selectedHooperTags.includes(tag);
+    const active = AppState.selectedHooperTags.includes(tag);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = active
@@ -744,8 +744,8 @@ function renderHooperTagsGrid() {
       : 'px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition';
     btn.textContent = tag;
     btn.addEventListener('click', () => {
-      if (selectedHooperTags.includes(tag)) selectedHooperTags = selectedHooperTags.filter(t => t !== tag);
-      else selectedHooperTags.push(tag);
+      if (AppState.selectedHooperTags.includes(tag)) AppState.selectedHooperTags = AppState.selectedHooperTags.filter(t => t !== tag);
+      else AppState.selectedHooperTags.push(tag);
       renderHooperTagsGrid();
     });
     grid.appendChild(btn);
@@ -757,7 +757,7 @@ function renderCheckinTagsGrid() {
   if (!grid) return;
   grid.innerHTML = '';
   for (const tag of AVAILABLE_DAY_TAGS) {
-    const active = selectedCheckinTags.includes(tag);
+    const active = AppState.selectedCheckinTags.includes(tag);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = active
@@ -765,8 +765,8 @@ function renderCheckinTagsGrid() {
       : 'px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition';
     btn.textContent = tag;
     btn.addEventListener('click', () => {
-      if (selectedCheckinTags.includes(tag)) selectedCheckinTags = selectedCheckinTags.filter(t => t !== tag);
-      else selectedCheckinTags.push(tag);
+      if (AppState.selectedCheckinTags.includes(tag)) AppState.selectedCheckinTags = AppState.selectedCheckinTags.filter(t => t !== tag);
+      else AppState.selectedCheckinTags.push(tag);
       renderCheckinTagsGrid();
     });
     grid.appendChild(btn);

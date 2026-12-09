@@ -1,15 +1,15 @@
 // === rpe-modal.js: Модальное окно редактирования тренировки, отсечек, темпа и шкалы RPE ===
 
 function hasRatedDraftSegments() {
-  return Array.isArray(draftSegments) && draftSegments.length > 0 &&
-    draftSegments.some(s => s.rpe !== null && s.rpe !== undefined && !isNaN(s.rpe));
+  return Array.isArray(AppState.draftSegments) && AppState.draftSegments.length > 0 &&
+    AppState.draftSegments.some(s => s.rpe !== null && s.rpe !== undefined && !isNaN(s.rpe));
 }
 
 function getEffectiveRpeMode() {
-  if (rpeModalMode === 'segments' && draftSegments.length > 0) return 'segments';
+  if (AppState.rpeModalMode === 'segments' && AppState.draftSegments.length > 0) return 'segments';
   if (
-    rpeModalMode === 'overall' &&
-    (selectedRpeValue === null || selectedRpeValue === undefined || isNaN(selectedRpeValue)) &&
+    AppState.rpeModalMode === 'overall' &&
+    (AppState.selectedRpeValue === null || AppState.selectedRpeValue === undefined || isNaN(AppState.selectedRpeValue)) &&
     hasRatedDraftSegments()
   ) {
     return 'segments';
@@ -46,27 +46,27 @@ function syncRpeSportDistanceUI(sport) {
 }
 
 function openRpeModal(workoutId, options = {}) {
-  const w = workouts.find(x => x.id === workoutId);
+  const w = AppState.workouts.find(x => x.id === workoutId);
   if (!w) return;
-  activeRpeWorkoutId = workoutId;
-  isNewRpeWorkout = Boolean(options && options.isNew);
+  AppState.activeRpeWorkoutId = workoutId;
+  AppState.isNewRpeWorkout = Boolean(options && options.isNew);
   const rpeTitleEl = document.getElementById('rpe-modal-title');
   const rpeCancelBtn = document.getElementById('btn-cancel-rpe');
-  if (rpeTitleEl) rpeTitleEl.textContent = isNewRpeWorkout ? 'Тренировка добавлена — оцените RPE' : 'Редактирование тренировки и RPE';
-  if (rpeCancelBtn) rpeCancelBtn.textContent = isNewRpeWorkout ? 'Оценить позже' : 'Отмена';
+  if (rpeTitleEl) rpeTitleEl.textContent = AppState.isNewRpeWorkout ? 'Тренировка добавлена — оцените RPE' : 'Редактирование тренировки и RPE';
+  if (rpeCancelBtn) rpeCancelBtn.textContent = AppState.isNewRpeWorkout ? 'Оценить позже' : 'Отмена';
   // Clone segments into draft (never lost when switching RPE mode)
-  draftSegments = Array.isArray(w.segments) ? w.segments.map(s => ({ ...s })) : [];
+  AppState.draftSegments = Array.isArray(w.segments) ? w.segments.map(s => ({ ...s })) : [];
   if (w.rpeMode === 'overall') {
-    rpeModalMode = 'overall';
+    AppState.rpeModalMode = 'overall';
   } else {
-    rpeModalMode = draftSegments.length > 0 ? 'segments' : 'overall';
+    AppState.rpeModalMode = AppState.draftSegments.length > 0 ? 'segments' : 'overall';
   }
   const segsHaveRpe = hasRatedDraftSegments();
   if (w.rpeMode !== 'overall' && segsHaveRpe) {
     // When workout is rated by segments, keep overall scale unselected until explicitly picked
-    selectedRpeValue = null;
+    AppState.selectedRpeValue = null;
   } else {
-    selectedRpeValue = (w.rpe !== null && w.rpe !== undefined && !isNaN(w.rpe)) ? Math.round(w.rpe) : null;
+    AppState.selectedRpeValue = (w.rpe !== null && w.rpe !== undefined && !isNaN(w.rpe)) ? Math.round(w.rpe) : null;
   }
 
   const wStartTime = extractStartTime(w);
@@ -111,7 +111,7 @@ function updateRpeModalUI(w) {
     }
   };
 
-  if (rpeModalMode === 'segments') {
+  if (AppState.rpeModalMode === 'segments') {
     tabSeg.className = activeCardCls;
     tabOver.className = idleCardCls;
     if (sheet) sheet.className = 'relative z-0 border border-slate-200 bg-white rounded-b-xl p-3.5 sm:p-4 space-y-3.5';
@@ -138,7 +138,7 @@ function renderSegmentsEditor(w) {
   const list = document.getElementById('segments-editor-list');
   list.innerHTML = '';
 
-  if (draftSegments.length === 0) {
+  if (AppState.draftSegments.length === 0) {
     list.innerHTML = `
       <div class="text-center py-5 px-4 border border-dashed border-slate-300 rounded-xl bg-slate-50 text-xs text-slate-500">
         У этой тренировки пока нет отсечек. Нажмите <strong>«+ Добавить отсечку»</strong> ниже, чтобы разбить её на разминку, интервалы и заминку.
@@ -156,7 +156,7 @@ function renderSegmentsEditor(w) {
   }
 
   let dragSrcIdx = null;
-  draftSegments.forEach((seg, idx) => {
+  AppState.draftSegments.forEach((seg, idx) => {
     const card = document.createElement('div');
     card.className = 'p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2 transition';
     card.dataset.segRowIdx = idx;
@@ -190,8 +190,8 @@ function renderSegmentsEditor(w) {
         e.preventDefault();
         card.classList.remove('ring-2', 'ring-emerald-500');
         if (dragSrcIdx === null || dragSrcIdx === idx) return;
-        const [moved] = draftSegments.splice(dragSrcIdx, 1);
-        draftSegments.splice(idx, 0, moved);
+        const [moved] = AppState.draftSegments.splice(dragSrcIdx, 1);
+        AppState.draftSegments.splice(idx, 0, moved);
         dragSrcIdx = null;
         renderSegmentsEditor(w);
         updateRpePreviewSummary(w);
@@ -225,7 +225,7 @@ function renderSegmentsEditor(w) {
             <button type="button" data-seg-up="${idx}" ${idx === 0 ? 'disabled' : ''} title="Выше" class="inline-flex items-center justify-center p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 rounded">
               <i data-lucide="chevron-up" class="w-4 h-4"></i>
             </button>
-            <button type="button" data-seg-down="${idx}" ${idx === draftSegments.length - 1 ? 'disabled' : ''} title="Ниже" class="inline-flex items-center justify-center p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 rounded">
+            <button type="button" data-seg-down="${idx}" ${idx === AppState.draftSegments.length - 1 ? 'disabled' : ''} title="Ниже" class="inline-flex items-center justify-center p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 rounded">
               <i data-lucide="chevron-down" class="w-4 h-4"></i>
             </button>
           ` : ''}
@@ -270,8 +270,8 @@ function renderSegmentsEditor(w) {
     btn.addEventListener('click', () => {
       const i = parseInt(btn.getAttribute('data-seg-idx'), 10);
       const v = parseInt(btn.getAttribute('data-seg-rpe'), 10);
-      draftSegments[i].rpe = (Number(draftSegments[i].rpe) === v) ? null : v;
-      if (hasRatedDraftSegments()) selectedRpeValue = null;
+      AppState.draftSegments[i].rpe = (Number(AppState.draftSegments[i].rpe) === v) ? null : v;
+      if (hasRatedDraftSegments()) AppState.selectedRpeValue = null;
       renderSegmentsEditor(w);
       updateRpePreviewSummary(w);
       refreshIcons();
@@ -279,16 +279,16 @@ function renderSegmentsEditor(w) {
   });
   list.querySelectorAll('[data-seg-name]').forEach(inp => {
     inp.addEventListener('input', () => {
-      draftSegments[parseInt(inp.getAttribute('data-seg-name'), 10)].name = inp.value;
+      AppState.draftSegments[parseInt(inp.getAttribute('data-seg-name'), 10)].name = inp.value;
     });
   });
   list.querySelectorAll('[data-seg-type]').forEach(sel => {
     sel.addEventListener('change', () => {
       const i = parseInt(sel.getAttribute('data-seg-type'), 10);
       const nextType = sel.value;
-      draftSegments[i].type = nextType;
-      const nextLabel = (SEGMENT_TYPES[nextType] && SEGMENT_TYPES[nextType].label) ? SEGMENT_TYPES[nextType].label : draftSegments[i].name;
-      draftSegments[i].name = nextLabel;
+      AppState.draftSegments[i].type = nextType;
+      const nextLabel = (SEGMENT_TYPES[nextType] && SEGMENT_TYPES[nextType].label) ? SEGMENT_TYPES[nextType].label : AppState.draftSegments[i].name;
+      AppState.draftSegments[i].name = nextLabel;
       const nameInp = list.querySelector(`[data-seg-name="${i}"]`);
       if (nameInp) nameInp.value = nextLabel;
     });
@@ -297,7 +297,7 @@ function renderSegmentsEditor(w) {
     const paceEl = list.querySelector(`[data-seg-pace="${i}"]`);
     if (!paceEl) return;
     const sp = document.getElementById('rpe-w-sport')?.value || (w ? w.sport : 'Бег');
-    const txt = formatSegmentPace(getSegSec(draftSegments[i]), draftSegments[i].distanceKm, sp);
+    const txt = formatSegmentPace(getSegSec(AppState.draftSegments[i]), AppState.draftSegments[i].distanceKm, sp);
     paceEl.textContent = txt;
     paceEl.classList.toggle('hidden', !txt);
   };
@@ -306,17 +306,17 @@ function renderSegmentsEditor(w) {
       const i = parseInt(inp.getAttribute('data-seg-dur'), 10);
       const curSec = parseDurationSec(inp.value, 0);
       if (curSec <= 0) return;
-      draftSegments[i].durationSec = curSec;
-      draftSegments[i].durationMin = Math.round((curSec / 60) * 10) / 10;
+      AppState.draftSegments[i].durationSec = curSec;
+      AppState.draftSegments[i].durationMin = Math.round((curSec / 60) * 10) / 10;
       if (normalizeDisplay) inp.value = formatSecMSS(curSec);
       const loadBadge = list.querySelector(`[data-seg-load="${i}"]`);
       if (loadBadge) {
-        const sRpe = draftSegments[i].rpe;
+        const sRpe = AppState.draftSegments[i].rpe;
         loadBadge.textContent = sRpe ? `sRPE ${Math.round((curSec / 60) * Number(sRpe))}` : 'sRPE —';
       }
       updateSegPaceBadge(i);
       updateRpePreviewSummary(w);
-      renderWorkoutZonesBar({ ...w, segments: draftSegments, hrAvg: parseInt(document.getElementById('rpe-hr-avg').value, 10) || w.hrAvg });
+      renderWorkoutZonesBar({ ...w, segments: AppState.draftSegments, hrAvg: parseInt(document.getElementById('rpe-hr-avg').value, 10) || w.hrAvg });
     };
     inp.addEventListener('input', () => applySegDur(false));
     inp.addEventListener('blur', () => applySegDur(true));
@@ -325,7 +325,7 @@ function renderSegmentsEditor(w) {
     inp.addEventListener('input', () => {
       const i = parseInt(inp.getAttribute('data-seg-dist'), 10);
       const sp = document.getElementById('rpe-w-sport')?.value || (w ? w.sport : 'Бег');
-      draftSegments[i].distanceKm = parseDistFromInput(inp.value, sp);
+      AppState.draftSegments[i].distanceKm = parseDistFromInput(inp.value, sp);
       updateSegPaceBadge(i);
       updateSegmentsDurationBalance(w);
     });
@@ -334,21 +334,21 @@ function renderSegmentsEditor(w) {
     inp.addEventListener('input', () => {
       const i = parseInt(inp.getAttribute('data-seg-hr'), 10);
       const v = parseInt(inp.value, 10);
-      draftSegments[i].hrAvg = (!isNaN(v) && v >= 30 && v <= 230) ? v : null;
-      const ratedHrs = draftSegments.filter(x => x.hrAvg);
+      AppState.draftSegments[i].hrAvg = (!isNaN(v) && v >= 30 && v <= 230) ? v : null;
+      const ratedHrs = AppState.draftSegments.filter(x => x.hrAvg);
       if (ratedHrs.length > 0) {
         const totalD = ratedHrs.reduce((a, x) => a + (Number(x.durationMin) || 0), 0);
         const sumH = ratedHrs.reduce((a, x) => a + (Number(x.durationMin) || 0) * x.hrAvg, 0);
         if (totalD > 0) document.getElementById('rpe-hr-avg').value = Math.round(sumH / totalD);
       }
-      renderWorkoutZonesBar({ ...w, segments: draftSegments, hrAvg: parseInt(document.getElementById('rpe-hr-avg').value, 10) || w.hrAvg });
+      renderWorkoutZonesBar({ ...w, segments: AppState.draftSegments, hrAvg: parseInt(document.getElementById('rpe-hr-avg').value, 10) || w.hrAvg });
     });
   });
   list.querySelectorAll('[data-seg-up]').forEach(btn => {
     btn.addEventListener('click', () => {
       const i = parseInt(btn.getAttribute('data-seg-up'), 10);
       if (i <= 0) return;
-      [draftSegments[i - 1], draftSegments[i]] = [draftSegments[i], draftSegments[i - 1]];
+      [AppState.draftSegments[i - 1], AppState.draftSegments[i]] = [AppState.draftSegments[i], AppState.draftSegments[i - 1]];
       renderSegmentsEditor(w);
       updateRpePreviewSummary(w);
       refreshIcons();
@@ -357,8 +357,8 @@ function renderSegmentsEditor(w) {
   list.querySelectorAll('[data-seg-down]').forEach(btn => {
     btn.addEventListener('click', () => {
       const i = parseInt(btn.getAttribute('data-seg-down'), 10);
-      if (i >= draftSegments.length - 1) return;
-      [draftSegments[i], draftSegments[i + 1]] = [draftSegments[i + 1], draftSegments[i]];
+      if (i >= AppState.draftSegments.length - 1) return;
+      [AppState.draftSegments[i], AppState.draftSegments[i + 1]] = [AppState.draftSegments[i + 1], AppState.draftSegments[i]];
       renderSegmentsEditor(w);
       updateRpePreviewSummary(w);
       refreshIcons();
@@ -367,23 +367,23 @@ function renderSegmentsEditor(w) {
   list.querySelectorAll('[data-seg-dup]').forEach(btn => {
     btn.addEventListener('click', () => {
       const i = parseInt(btn.getAttribute('data-seg-dup'), 10);
-      const src = draftSegments[i];
+      const src = AppState.draftSegments[i];
       if (!src) return;
       const clone = {
         ...src,
         id: 'seg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)
       };
-      draftSegments.splice(i + 1, 0, clone);
+      AppState.draftSegments.splice(i + 1, 0, clone);
       renderSegmentsEditor(w);
       updateRpePreviewSummary(w);
-      renderWorkoutZonesBar({ ...w, segments: draftSegments, hrAvg: parseInt(document.getElementById('rpe-hr-avg').value, 10) || w.hrAvg });
+      renderWorkoutZonesBar({ ...w, segments: AppState.draftSegments, hrAvg: parseInt(document.getElementById('rpe-hr-avg').value, 10) || w.hrAvg });
       refreshIcons();
     });
   });
   list.querySelectorAll('[data-seg-del]').forEach(btn => {
     btn.addEventListener('click', () => {
       const i = parseInt(btn.getAttribute('data-seg-del'), 10);
-      draftSegments.splice(i, 1);
+      AppState.draftSegments.splice(i, 1);
       renderSegmentsEditor(w);
       updateRpePreviewSummary(w);
       refreshIcons();
@@ -395,18 +395,18 @@ function renderRpeScaleGrid(durationMin) {
   const grid = document.getElementById('rpe-scale-grid');
   const selLbl = document.getElementById('rpe-overall-selected-lbl');
   grid.innerHTML = '';
-  const activeObj = RPE_SCALE.find(x => x.val === selectedRpeValue);
+  const activeObj = RPE_SCALE.find(x => x.val === AppState.selectedRpeValue);
   if (selLbl) selLbl.textContent = activeObj ? `${activeObj.val} / 10 · ${activeObj.short}` : '';
 
   for (const item of RPE_SCALE) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    const isActive = item.val === selectedRpeValue;
+    const isActive = item.val === AppState.selectedRpeValue;
     btn.className = `tip-hover py-2 px-1 rounded-xl border text-center transition flex flex-col items-center justify-center ${item.color} ${isActive ? 'rpe-btn-active opacity-100' : 'opacity-80 hover:opacity-100'}`;
     btn.setAttribute('data-tip', `RPE ${item.val} — ${item.text}`);
     btn.innerHTML = `<span class="text-sm font-bold leading-tight">${item.label}</span><span class="hidden sm:block text-[9px] font-medium leading-tight opacity-85 truncate max-w-full mt-0.5">${item.short}</span>`;
     btn.addEventListener('click', () => {
-      selectedRpeValue = (selectedRpeValue === item.val) ? null : item.val;
+      AppState.selectedRpeValue = (AppState.selectedRpeValue === item.val) ? null : item.val;
       renderRpeScaleGrid(durationMin);
       updateRpePreviewSummary({ durationMin });
     });
@@ -421,17 +421,17 @@ function updateSegmentsDurationBalance(w) {
   const btnSync = document.getElementById('btn-seg-sync-total');
   const btnDistSync = document.getElementById('btn-seg-sync-dist');
   if (!box || !txt) return;
-  if (rpeModalMode !== 'segments' || draftSegments.length === 0) {
+  if (AppState.rpeModalMode !== 'segments' || AppState.draftSegments.length === 0) {
     box.classList.add('hidden');
     return;
   }
   const targetSec = parseDurationSec(document.getElementById('rpe-w-dur')?.value, getWorkoutSec(w));
-  const segSumSec = draftSegments.reduce((acc, seg) => acc + getSegSec(seg), 0);
+  const segSumSec = AppState.draftSegments.reduce((acc, seg) => acc + getSegSec(seg), 0);
   const diffSec = segSumSec - targetSec;
   const timeMismatch = Math.abs(diffSec) > 2;
 
   const curSp = document.getElementById('rpe-w-sport')?.value || (w ? w.sport : 'Бег');
-  const segDistKm = Math.round(draftSegments.reduce((acc, s) => acc + (Number(s.distanceKm) || 0), 0) * 100) / 100;
+  const segDistKm = Math.round(AppState.draftSegments.reduce((acc, s) => acc + (Number(s.distanceKm) || 0), 0) * 100) / 100;
   const headerDistKm = parseDistFromInput(document.getElementById('rpe-w-dist')?.value, curSp);
   const distMismatch = isDistanceSport(curSp) && segDistKm > 0 && Math.abs(segDistKm - headerDistKm) > 0.05;
 
@@ -484,8 +484,8 @@ function updateRpePreviewSummary(w) {
   let sum = 0;
   let durRated = 0;
   let effStr = '—';
-  if (effMode === 'segments' && draftSegments.length > 0) {
-    for (const s of draftSegments) {
+  if (effMode === 'segments' && AppState.draftSegments.length > 0) {
+    for (const s of AppState.draftSegments) {
       if (s.rpe !== null && s.rpe !== undefined && !isNaN(s.rpe)) {
         const d = getSegMinutes(s);
         sum += d * Number(s.rpe);
@@ -495,17 +495,17 @@ function updateRpePreviewSummary(w) {
     srpeEl.textContent = durRated > 0 ? `${Math.round(sum)}` : '—';
     effStr = durRated > 0 ? (sum / durRated).toFixed(1) : '—';
     weightedEl.textContent = `Взвешенный RPE: ${effStr} / 10`;
-  } else if (selectedRpeValue === null || selectedRpeValue === undefined) {
+  } else if (AppState.selectedRpeValue === null || AppState.selectedRpeValue === undefined) {
     srpeEl.textContent = '—';
     weightedEl.textContent = 'Единый RPE: —';
   } else {
-    const total = Math.round((getWorkoutSec(w) / 60) * selectedRpeValue);
+    const total = Math.round((getWorkoutSec(w) / 60) * AppState.selectedRpeValue);
     srpeEl.textContent = `${total}`;
-    weightedEl.textContent = `Единый RPE: ${selectedRpeValue} / 10`;
+    weightedEl.textContent = `Единый RPE: ${AppState.selectedRpeValue} / 10`;
   }
 
   if (segHintEl) {
-    if (rpeModalMode === 'overall' && effMode === 'segments' && durRated > 0) {
+    if (AppState.rpeModalMode === 'overall' && effMode === 'segments' && durRated > 0) {
       segHintEl.textContent = `Сейчас расчёт идёт по отсечкам (взвешенный RPE ${effStr}). Выберите балл ниже, чтобы переключиться на единую оценку.`;
       segHintEl.classList.remove('hidden');
     } else {
@@ -517,9 +517,9 @@ function updateRpePreviewSummary(w) {
   const statusBadge = document.getElementById('rpe-modal-status-badge');
   if (statusBadge) {
     statusBadge.classList.remove('hidden');
-    if (effMode === 'segments' && draftSegments.length > 0) {
-      const ratedCount = draftSegments.filter(s => s.rpe !== null && s.rpe !== undefined && !isNaN(s.rpe)).length;
-      const totalCount = draftSegments.length;
+    if (effMode === 'segments' && AppState.draftSegments.length > 0) {
+      const ratedCount = AppState.draftSegments.filter(s => s.rpe !== null && s.rpe !== undefined && !isNaN(s.rpe)).length;
+      const totalCount = AppState.draftSegments.length;
       if (ratedCount === 0) {
         statusBadge.textContent = 'Ожидает оценки';
         statusBadge.className = 'inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-full whitespace-nowrap shrink-0 bg-amber-100 text-amber-800';
@@ -531,8 +531,8 @@ function updateRpePreviewSummary(w) {
         statusBadge.textContent = effVal ? `✓ Оценена · ${effVal}` : '✓ Оценена';
         statusBadge.className = 'inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-full whitespace-nowrap shrink-0 bg-emerald-100 text-emerald-800';
       }
-    } else if (selectedRpeValue !== null && selectedRpeValue !== undefined && !isNaN(selectedRpeValue)) {
-      statusBadge.textContent = `✓ Оценена · ${selectedRpeValue}`;
+    } else if (AppState.selectedRpeValue !== null && AppState.selectedRpeValue !== undefined && !isNaN(AppState.selectedRpeValue)) {
+      statusBadge.textContent = `✓ Оценена · ${AppState.selectedRpeValue}`;
       statusBadge.className = 'inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-full whitespace-nowrap shrink-0 bg-emerald-100 text-emerald-800';
     } else {
       statusBadge.textContent = 'Ожидает оценки';
@@ -542,12 +542,12 @@ function updateRpePreviewSummary(w) {
 
   const saveBtn = document.getElementById('btn-save-rpe');
   if (saveBtn) {
-    if (!isNewRpeWorkout) {
+    if (!AppState.isNewRpeWorkout) {
       saveBtn.textContent = 'Сохранить';
     } else {
-      const hasAnyRpe = (effMode === 'segments' && draftSegments.length > 0)
+      const hasAnyRpe = (effMode === 'segments' && AppState.draftSegments.length > 0)
         ? hasRatedDraftSegments()
-        : (selectedRpeValue !== null && selectedRpeValue !== undefined);
+        : (AppState.selectedRpeValue !== null && AppState.selectedRpeValue !== undefined);
       saveBtn.textContent = hasAnyRpe ? 'Сохранить оценку' : 'Сохранить без RPE';
     }
   }
@@ -559,10 +559,10 @@ function closeRpeModal() {
     rpeModal.querySelectorAll('.overflow-y-auto').forEach(el => { el.scrollTop = 0; });
     rpeModal.classList.add('hidden');
   }
-  activeRpeWorkoutId = null;
-  isNewRpeWorkout = false;
-  draftSegments = [];
-  selectedRpeValue = null;
+  AppState.activeRpeWorkoutId = null;
+  AppState.isNewRpeWorkout = false;
+  AppState.draftSegments = [];
+  AppState.selectedRpeValue = null;
 }
 
 function escapeHtml(str) {

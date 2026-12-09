@@ -58,13 +58,13 @@ window.initWorkoutImportEvents = function () {
       if (manualFileInput) manualFileInput.click();
       return;
     }
-    const prevIds = new Set(window.workouts.map((w) => w.id));
+    const prevIds = new Set(AppState.workouts.map((w) => w.id));
     await handleFiles(window.pendingManualFiles);
     window.pendingManualFiles = null;
     if (manualFileInput) manualFileInput.value = '';
     modalManual.classList.add('hidden');
     if (openRpeAfter) {
-      const newlyAdded = window.workouts.find((w) => !prevIds.has(w.id));
+      const newlyAdded = AppState.workouts.find((w) => !prevIds.has(w.id));
       if (newlyAdded) openRpeModal(newlyAdded.id, { isNew: true });
     } else {
       showToast('Тренировка загружена — оценить RPE можно позже', 'success');
@@ -87,7 +87,7 @@ window.initWorkoutImportEvents = function () {
     const segments = [];
     const mDate = document.getElementById('m-date').value;
     const mTime = normalizeTimeInput(document.getElementById('m-time').value, '08:00');
-    window.workouts.unshift({
+    AppState.workouts.unshift({
       id: newId,
       date: mDate,
       startTime: mTime,
@@ -103,7 +103,7 @@ window.initWorkoutImportEvents = function () {
       source: 'Ручной ввод',
       segments
     });
-    sortWorkoutsChrono(window.workouts);
+    sortWorkoutsChrono(AppState.workouts);
     saveState();
     renderAll();
     modalManual.classList.add('hidden');
@@ -124,21 +124,21 @@ window.initWorkoutImportEvents = function () {
 
   // Clear All Workouts (with confirmation)
   document.getElementById('btn-clear-all').addEventListener('click', () => {
-    if (window.workouts.length === 0) {
+    if (AppState.workouts.length === 0) {
       showToast('Журнал тренировок уже пуст');
       return;
     }
     const icuOn = Boolean(window.syncIntegrations && window.syncIntegrations.icu);
     const clearMsg = icuOn
-      ? `Будут удалены все записи тренировок (${window.workouts.length} шт.). Синхронизация с Intervals.icu продолжит загружать только новые тренировки после очистки — старые не вернутся (историю можно вернуть, переподключив Intervals.icu в Личном кабинете).`
-      : `Будут удалены все записи тренировок (${window.workouts.length} шт.). Это действие нельзя отменить (советуем сначала скачать бэкап JSON в Кабинете).`;
+      ? `Будут удалены все записи тренировок (${AppState.workouts.length} шт.). Синхронизация с Intervals.icu продолжит загружать только новые тренировки после очистки — старые не вернутся (историю можно вернуть, переподключив Intervals.icu в Личном кабинете).`
+      : `Будут удалены все записи тренировок (${AppState.workouts.length} шт.). Это действие нельзя отменить (советуем сначала скачать бэкап JSON в Кабинете).`;
     openConfirmModal(
       'Очистить журнал тренировок?',
       clearMsg,
       'Очистить журнал',
       async () => {
-        window.workouts = [];
-        window.profile.workoutsClearedAt = new Date().toISOString();
+        AppState.workouts = [];
+        AppState.profile.workoutsClearedAt = new Date().toISOString();
         try { await window.DataStore.deleteLocalOnly('trimp_icu_last_sync_v1'); } catch (e) {}
         saveState();
         if (window.CloudSync && typeof window.CloudSync.flushPendingPushes === 'function') {
@@ -154,14 +154,14 @@ window.initWorkoutImportEvents = function () {
   const rpeDurInput = document.getElementById('rpe-w-dur');
   if (rpeDurInput) {
     const handleRpeDurChange = (normalizeDisplay) => {
-      const w = window.workouts.find((x) => x.id === window.activeRpeWorkoutId);
+      const w = AppState.workouts.find((x) => x.id === AppState.activeRpeWorkoutId);
       if (!w) return;
       const dSec = parseDurationSec(rpeDurInput.value, 0);
       if (dSec <= 0) return;
       if (normalizeDisplay) rpeDurInput.value = formatSecMSS(dSec);
       updateRpeHeaderPace();
       const updated = { ...w, durationSec: dSec, durationMin: Math.max(1, Math.round(dSec / 60)) };
-      if (window.rpeModalMode === 'overall') updateRpePreviewSummary(updated);
+      if (AppState.rpeModalMode === 'overall') updateRpePreviewSummary(updated);
       else updateSegmentsDurationBalance(updated);
     };
     rpeDurInput.addEventListener('input', () => handleRpeDurChange(false));

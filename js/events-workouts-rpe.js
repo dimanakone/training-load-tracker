@@ -3,9 +3,9 @@
 window.initWorkoutRPEEvents = function () {
   // RPE Modal Mode Tabs & Segment actions
   document.getElementById('tab-rpe-segments').addEventListener('click', () => {
-    const w = window.workouts.find(x => x.id === window.activeRpeWorkoutId);
+    const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
     if (!w) return;
-    window.rpeModalMode = 'segments';
+    AppState.rpeModalMode = 'segments';
     updateRpeModalUI(w);
   });
 
@@ -13,17 +13,17 @@ window.initWorkoutRPEEvents = function () {
     const el = document.getElementById(inpId);
     if (!el) return;
     el.addEventListener('input', () => {
-      const w = window.workouts.find(x => x.id === window.activeRpeWorkoutId);
+      const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
       if (!w || (Array.isArray(w.hrZones) && w.hrZones.length === 5)) return;
       const dSec = parseDurationSec(document.getElementById('rpe-w-dur').value, getWorkoutSec(w));
       const hrRaw = parseInt(document.getElementById('rpe-w-hr-avg').value, 10);
       const hrVal = (!isNaN(hrRaw) && hrRaw >= 30 && hrRaw <= 230) ? hrRaw : null;
-      renderWorkoutZonesBar({ ...w, durationSec: dSec, durationMin: Math.max(1, Math.round(dSec / 60)), segments: window.draftSegments, hrAvg: hrVal });
+      renderWorkoutZonesBar({ ...w, durationSec: dSec, durationMin: Math.max(1, Math.round(dSec / 60)), segments: AppState.draftSegments, hrAvg: hrVal });
     });
   });
 
   document.getElementById('rpe-w-sport')?.addEventListener('change', (e) => {
-    const w = window.workouts.find(x => x.id === window.activeRpeWorkoutId);
+    const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
     const sp = e.target.value;
     syncRpeSportDistanceUI(sp);
     if (w) updateRpeModalUI({ ...w, sport: sp });
@@ -31,29 +31,29 @@ window.initWorkoutRPEEvents = function () {
 
   document.getElementById('rpe-w-dist')?.addEventListener('input', () => {
     updateRpeHeaderPace();
-    const w = window.workouts.find(x => x.id === window.activeRpeWorkoutId);
+    const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
     if (w) updateSegmentsDurationBalance(w);
   });
 
   document.getElementById('tab-rpe-overall').addEventListener('click', () => {
-    const w = window.workouts.find(x => x.id === window.activeRpeWorkoutId);
+    const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
     if (!w) return;
-    window.rpeModalMode = 'overall';
+    AppState.rpeModalMode = 'overall';
     updateRpeModalUI(w);
   });
 
   document.getElementById('btn-add-segment').addEventListener('click', () => {
-    const w = window.workouts.find(x => x.id === window.activeRpeWorkoutId);
+    const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
     if (!w) return;
-    window.rpeModalMode = 'segments';
+    AppState.rpeModalMode = 'segments';
     const targetSec = parseDurationSec(document.getElementById('rpe-w-dur').value, getWorkoutSec(w) || 1800);
-    const currentSec = window.draftSegments.reduce((acc, seg) => acc + getSegSec(seg), 0);
+    const currentSec = AppState.draftSegments.reduce((acc, seg) => acc + getSegSec(seg), 0);
     const remSec = targetSec - currentSec;
     const nextSec = remSec > 0 ? Math.min(remSec, 600) : 300;
-    window.draftSegments.push({
+    AppState.draftSegments.push({
       id: 'seg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-      name: window.draftSegments.length === 0 ? 'Разминка' : 'Интервал',
-      type: window.draftSegments.length === 0 ? 'warmup' : 'interval',
+      name: AppState.draftSegments.length === 0 ? 'Разминка' : 'Интервал',
+      type: AppState.draftSegments.length === 0 ? 'warmup' : 'interval',
       durationSec: nextSec,
       durationMin: Math.round((nextSec / 60) * 10) / 10,
       distanceKm: 0,
@@ -64,13 +64,13 @@ window.initWorkoutRPEEvents = function () {
   });
 
   document.getElementById('btn-seg-add-remainder').addEventListener('click', () => {
-    const w = window.workouts.find(x => x.id === window.activeRpeWorkoutId);
+    const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
     if (!w) return;
     const targetSec = parseDurationSec(document.getElementById('rpe-w-dur').value, getWorkoutSec(w));
-    const currentSec = window.draftSegments.reduce((acc, seg) => acc + getSegSec(seg), 0);
+    const currentSec = AppState.draftSegments.reduce((acc, seg) => acc + getSegSec(seg), 0);
     const remSec = targetSec - currentSec;
     if (remSec <= 0) return;
-    window.draftSegments.push({
+    AppState.draftSegments.push({
       id: 'seg_' + Date.now() + '_rem',
       name: 'Заминка / остаток',
       type: 'cooldown',
@@ -84,9 +84,9 @@ window.initWorkoutRPEEvents = function () {
   });
 
   document.getElementById('btn-seg-sync-total').addEventListener('click', () => {
-    const w = window.workouts.find(x => x.id === window.activeRpeWorkoutId);
-    if (!w || window.draftSegments.length === 0) return;
-    const segSumSec = window.draftSegments.reduce((acc, seg) => acc + getSegSec(seg), 0);
+    const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
+    if (!w || AppState.draftSegments.length === 0) return;
+    const segSumSec = AppState.draftSegments.reduce((acc, seg) => acc + getSegSec(seg), 0);
     if (segSumSec > 0) {
       document.getElementById('rpe-w-dur').value = formatSecMSS(segSumSec);
       updateRpeHeaderPace();
@@ -96,10 +96,10 @@ window.initWorkoutRPEEvents = function () {
   });
 
   document.getElementById('btn-seg-sync-dist')?.addEventListener('click', () => {
-    const w = window.workouts.find(x => x.id === window.activeRpeWorkoutId);
-    if (!w || window.draftSegments.length === 0) return;
+    const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
+    if (!w || AppState.draftSegments.length === 0) return;
     const curSp = document.getElementById('rpe-w-sport')?.value || w.sport;
-    const segDistKm = Math.round(window.draftSegments.reduce((acc, s) => acc + (Number(s.distanceKm) || 0), 0) * 100) / 100;
+    const segDistKm = Math.round(AppState.draftSegments.reduce((acc, s) => acc + (Number(s.distanceKm) || 0), 0) * 100) / 100;
     const distInp = document.getElementById('rpe-w-dist');
     if (distInp && segDistKm > 0) {
       distInp.value = formatDistForInput(segDistKm, curSp);
@@ -115,7 +115,7 @@ window.initWorkoutRPEEvents = function () {
   const btnDelRpeW = document.getElementById('btn-delete-rpe-workout');
   if (btnDelRpeW) {
     btnDelRpeW.addEventListener('click', () => {
-      const w = window.workouts.find(x => x.id === window.activeRpeWorkoutId);
+      const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
       if (!w) return;
       openConfirmModal(
         'Удалить тренировку?',
@@ -123,7 +123,7 @@ window.initWorkoutRPEEvents = function () {
         'Удалить',
         () => {
           if (typeof recordDeletedIcuWorkout === 'function') recordDeletedIcuWorkout(w);
-          window.workouts = window.workouts.filter(x => x.id !== w.id);
+          AppState.workouts = AppState.workouts.filter(x => x.id !== w.id);
           saveState();
           renderAll();
           closeRpeModal();
@@ -154,14 +154,14 @@ window.initWorkoutRPEEvents = function () {
   };
 
   const commitRpeSave = (forceOverallVal = null) => {
-    const w = window.workouts.find(x => x.id === window.activeRpeWorkoutId);
+    const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
     if (w) {
-      w.segments = window.draftSegments.map((s) => ({ ...s }));
-      const effMode = typeof getEffectiveRpeMode === 'function' ? getEffectiveRpeMode() : window.rpeModalMode;
+      w.segments = AppState.draftSegments.map((s) => ({ ...s }));
+      const effMode = typeof getEffectiveRpeMode === 'function' ? getEffectiveRpeMode() : AppState.rpeModalMode;
       if (forceOverallVal !== null) {
         w.rpeMode = 'overall';
         w.rpe = forceOverallVal;
-      } else if (effMode === 'segments' && window.draftSegments.length > 0) {
+      } else if (effMode === 'segments' && AppState.draftSegments.length > 0) {
         w.rpeMode = 'segments';
         const totalSegSec = w.segments.reduce((acc, s) => acc + getSegSec(s), 0);
         if (totalSegSec > 0) {
@@ -171,7 +171,7 @@ window.initWorkoutRPEEvents = function () {
         w.rpe = calcEffectiveRpe(w);
       } else {
         w.rpeMode = 'overall';
-        w.rpe = window.selectedRpeValue;
+        w.rpe = AppState.selectedRpeValue;
       }
       const newDate = document.getElementById('rpe-w-date').value;
       const newTime = document.getElementById('rpe-w-time').value;
@@ -191,7 +191,7 @@ window.initWorkoutRPEEvents = function () {
         w.distanceKm = 0;
         if (Array.isArray(w.segments)) w.segments.forEach((s) => { s.distanceKm = 0; });
       }
-      sortWorkoutsChrono(window.workouts);
+      sortWorkoutsChrono(AppState.workouts);
       const hrAvgInput = parseInt(document.getElementById('rpe-w-hr-avg').value, 10);
       const hrMaxInput = parseInt(document.getElementById('rpe-w-hr-max').value, 10);
       w.hrAvg = (!isNaN(hrAvgInput) && hrAvgInput >= 30 && hrAvgInput <= 230) ? hrAvgInput : null;
@@ -212,7 +212,7 @@ window.initWorkoutRPEEvents = function () {
       if (modalRpeInc) modalRpeInc.classList.add('hidden');
       const segRows = document.querySelectorAll('#segments-editor-list > div');
       let scrolled = false;
-      window.draftSegments.forEach((s, idx) => {
+      AppState.draftSegments.forEach((s, idx) => {
         const row = segRows[idx];
         if (!row) return;
         const missing = s.rpe === null || s.rpe === undefined || s.rpe === '';
@@ -240,10 +240,10 @@ window.initWorkoutRPEEvents = function () {
   const modalRpeDur = document.getElementById('modal-rpe-dur-mismatch');
   window.pendingDurConfirmAction = null;
   const checkDurationMismatchAndRun = (proceedFn) => {
-    const effMode = typeof getEffectiveRpeMode === 'function' ? getEffectiveRpeMode() : window.rpeModalMode;
-    if (effMode === 'segments' && window.draftSegments.length > 0 && modalRpeDur) {
-      const segTotalSec = window.draftSegments.reduce((acc, s) => acc + getSegSec(s), 0);
-      const w = window.workouts.find(x => x.id === window.activeRpeWorkoutId);
+    const effMode = typeof getEffectiveRpeMode === 'function' ? getEffectiveRpeMode() : AppState.rpeModalMode;
+    if (effMode === 'segments' && AppState.draftSegments.length > 0 && modalRpeDur) {
+      const segTotalSec = AppState.draftSegments.reduce((acc, s) => acc + getSegSec(s), 0);
+      const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
       const inputSec = parseDurationSec(document.getElementById('rpe-w-dur').value, getWorkoutSec(w));
       if (segTotalSec > 0 && inputSec > 0 && Math.abs(segTotalSec - inputSec) > 2) {
         const diffSec = segTotalSec - inputSec;
@@ -284,10 +284,10 @@ window.initWorkoutRPEEvents = function () {
   }
 
   const commitSaveNoRpe = () => {
-    const w = window.workouts.find(x => x.id === window.activeRpeWorkoutId);
+    const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
     if (w) {
-      w.segments = window.draftSegments.map((s) => ({ ...s, rpe: null }));
-      if (window.rpeModalMode === 'segments' && window.draftSegments.length > 0) {
+      w.segments = AppState.draftSegments.map((s) => ({ ...s, rpe: null }));
+      if (AppState.rpeModalMode === 'segments' && AppState.draftSegments.length > 0) {
         w.rpeMode = 'segments';
         const totalSegSec = w.segments.reduce((acc, s) => acc + getSegSec(s), 0);
         if (totalSegSec > 0) {
@@ -306,7 +306,7 @@ window.initWorkoutRPEEvents = function () {
       w.startTime = normalizeTimeInput(newTime, extractStartTime(w));
       w.startedAt = buildStartedAt(w.date, w.startTime);
       if (newSport) w.sport = newSport;
-      if (window.rpeModalMode === 'overall' && newDurSec > 0) {
+      if (AppState.rpeModalMode === 'overall' && newDurSec > 0) {
         w.durationSec = newDurSec;
         w.durationMin = Math.max(1, Math.round(newDurSec / 60));
       }
@@ -315,7 +315,7 @@ window.initWorkoutRPEEvents = function () {
       } else {
         w.distanceKm = 0;
       }
-      sortWorkoutsChrono(window.workouts);
+      sortWorkoutsChrono(AppState.workouts);
       const hrAvgInput = parseInt(document.getElementById('rpe-w-hr-avg').value, 10);
       const hrMaxInput = parseInt(document.getElementById('rpe-w-hr-max').value, 10);
       w.hrAvg = (!isNaN(hrAvgInput) && hrAvgInput >= 30 && hrAvgInput <= 230) ? hrAvgInput : null;
@@ -333,16 +333,16 @@ window.initWorkoutRPEEvents = function () {
     const msgEl = document.getElementById('rpe-inc-msg');
     const backBtn = document.getElementById('btn-rpe-inc-back');
 
-    const effMode = typeof getEffectiveRpeMode === 'function' ? getEffectiveRpeMode() : window.rpeModalMode;
-    if (effMode === 'segments' && window.draftSegments.length > 0) {
-      const unratedSegs = window.draftSegments.filter((s) => s.rpe === null || s.rpe === undefined || s.rpe === '');
-      const ratedSegs = window.draftSegments.filter((s) => s.rpe !== null && s.rpe !== undefined && s.rpe !== '');
+    const effMode = typeof getEffectiveRpeMode === 'function' ? getEffectiveRpeMode() : AppState.rpeModalMode;
+    if (effMode === 'segments' && AppState.draftSegments.length > 0) {
+      const unratedSegs = AppState.draftSegments.filter((s) => s.rpe === null || s.rpe === undefined || s.rpe === '');
+      const ratedSegs = AppState.draftSegments.filter((s) => s.rpe !== null && s.rpe !== undefined && s.rpe !== '');
       if (ratedSegs.length > 0 && unratedSegs.length > 0 && modalRpeInc) {
         const avg = ratedSegs.reduce((acc, s) => acc + Number(s.rpe), 0) / ratedSegs.length;
         incOverallRpe = Math.max(1, Math.min(10, Math.round(avg)));
         if (titleEl) titleEl.textContent = 'RPE выставлен не у всех отсечек';
         if (msgEl) {
-          msgEl.textContent = `Оценено ${ratedSegs.length} из ${window.draftSegments.length} отсечек (без оценки осталось ${unratedSegs.length}). Без оценки оставшихся отрезков итоговый sRPE будет неполным, а тренировка останется в списке неоценённых. Вернитесь к пропущенным отсечкам, сохраните без оценки или выберите один общий балл RPE за всю тренировку ниже.`;
+          msgEl.textContent = `Оценено ${ratedSegs.length} из ${AppState.draftSegments.length} отсечек (без оценки осталось ${unratedSegs.length}). Без оценки оставшихся отрезков итоговый sRPE будет неполным, а тренировка останется в списке неоценённых. Вернитесь к пропущенным отсечкам, сохраните без оценки или выберите один общий балл RPE за всю тренировку ниже.`;
         }
         if (backBtn) backBtn.textContent = 'К отсечкам';
         renderIncPicker();

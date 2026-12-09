@@ -33,18 +33,6 @@ function createStoreTestEnv() {
       querySelectorAll: () => [],
       createElement: () => ({})
     },
-    workouts: [],
-    hrvLogs: [],
-    hooperLogs: [],
-    weightLogs: [],
-    dayTagsMap: {},
-    morningRhrMap: {},
-    skippedHrvDates: [],
-    profile: {
-      hrRest: 58, hrMax: 188, sex: 'male', level: 'amateur', age: 30,
-      hrvPaused: false, zoneThresholds: [94, 113, 132, 150, 169],
-      deletedIcuIds: [], deletedIcuWeightDates: [], deletedIcuHrvDates: []
-    },
     currentUser: { name: 'Гость', email: '', role: 'athlete', loggedIn: false },
     coachesWithAccess: [],
     coachAthletes: [],
@@ -329,17 +317,17 @@ async function run() {
     const ids = vm.runInContext(`
       addTombstone('deletedIcuIds', 'icu_123');
       addTombstone('deletedIcuIds', 'icu_456');
-      profile.deletedIcuIds.map(t => t.v);
+      AppState.profile.deletedIcuIds.map(t => t.v);
     `, ctx);
     assert.strictEqual(JSON.stringify(ids), JSON.stringify(['icu_123', 'icu_456']));
     const afterRemove = vm.runInContext(`
       removeTombstone('deletedIcuIds', 'icu_123');
-      profile.deletedIcuIds.map(t => t.v);
+      AppState.profile.deletedIcuIds.map(t => t.v);
     `, ctx);
     assert.strictEqual(JSON.stringify(afterRemove), JSON.stringify(['icu_456']));
     const afterUnknown = vm.runInContext(`
       removeTombstone('deletedIcuIds', 'неизвестно');
-      profile.deletedIcuIds.map(t => t.v);
+      AppState.profile.deletedIcuIds.map(t => t.v);
     `, ctx);
     assert.strictEqual(JSON.stringify(afterUnknown), JSON.stringify(['icu_456']));
   });
@@ -352,9 +340,9 @@ async function run() {
       recordDeletedIcuWeightDate('2026-12-01');
       recordDeletedIcuHrvDate('2026-12-02');
       [
-        profile.deletedIcuIds.some(t => t.v === 'icu_777'),
-        profile.deletedIcuWeightDates.some(t => t.v === '2026-12-01'),
-        profile.deletedIcuHrvDates.some(t => t.v === '2026-12-02')
+        AppState.profile.deletedIcuIds.some(t => t.v === 'icu_777'),
+        AppState.profile.deletedIcuWeightDates.some(t => t.v === '2026-12-01'),
+        AppState.profile.deletedIcuHrvDates.some(t => t.v === '2026-12-02')
       ];
     `, ctx);
     assert.strictEqual(JSON.stringify(result), JSON.stringify([true, true, true]));

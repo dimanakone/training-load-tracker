@@ -8,15 +8,15 @@ function renderWorkoutsJournal() {
   tbody.innerHTML = '';
   if (mobCards) mobCards.innerHTML = '';
 
-  const q = workoutsSearchQuery.trim().toLowerCase();
-  const allMatched = [...workouts].sort((a, b) => {
+  const q = AppState.workoutsSearchQuery.trim().toLowerCase();
+  const allMatched = [...AppState.workouts].sort((a, b) => {
     const dc = (b.date || '').localeCompare(a.date || '');
     if (dc !== 0) return dc;
     return extractStartTime(b).localeCompare(extractStartTime(a));
   }).filter(w => {
-    if (workoutsSportFilter !== 'all' && w.sport !== workoutsSportFilter) return false;
-    if (workoutsDateFrom && (w.date || '') < workoutsDateFrom) return false;
-    if (workoutsDateTo && (w.date || '') > workoutsDateTo) return false;
+    if (AppState.workoutsSportFilter !== 'all' && w.sport !== AppState.workoutsSportFilter) return false;
+    if (AppState.workoutsDateFrom && (w.date || '') < AppState.workoutsDateFrom) return false;
+    if (AppState.workoutsDateTo && (w.date || '') > AppState.workoutsDateTo) return false;
     if (q) {
       const hay = `${w.date} ${w.sport || ''} ${w.note || ''} ${w.source || ''}`.toLowerCase();
       if (!hay.includes(q)) return false;
@@ -24,14 +24,14 @@ function renderWorkoutsJournal() {
     return true;
   });
 
-  const visible = allMatched.slice(0, workoutsVisibleLimit);
+  const visible = allMatched.slice(0, AppState.workoutsVisibleLimit);
   const remaining = allMatched.length - visible.length;
   const moreWrap = document.getElementById('workouts-more-wrap');
   const moreBtn = document.getElementById('btn-workouts-more');
   const shownCountEl = document.getElementById('workouts-shown-count');
-  if (moreWrap) moreWrap.classList.toggle('hidden', workouts.length === 0 || allMatched.length === 0);
+  if (moreWrap) moreWrap.classList.toggle('hidden', AppState.workouts.length === 0 || allMatched.length === 0);
   const clearBtnEl = document.getElementById('btn-clear-all');
-  if (clearBtnEl) clearBtnEl.classList.toggle('hidden', workouts.length === 0);
+  if (clearBtnEl) clearBtnEl.classList.toggle('hidden', AppState.workouts.length === 0);
   if (shownCountEl) shownCountEl.textContent = `Показано ${visible.length} из ${allMatched.length}`;
   if (moreBtn) {
     moreBtn.classList.toggle('hidden', remaining <= 0);
@@ -39,7 +39,7 @@ function renderWorkoutsJournal() {
   }
 
   if (visible.length === 0) {
-    const emptyState = workouts.length === 0
+    const emptyState = AppState.workouts.length === 0
       ? '<p>Пока нет тренировок. Нажмите «Добавить тренировку», чтобы начать вести журнал.</p>'
       : '<div class="space-y-2"><p>По текущим фильтрам тренировок не найдено.</p><button type="button" data-clear-workout-filters class="inline-flex items-center px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition">Сбросить фильтры</button></div>';
     tbody.innerHTML = `<tr><td colspan="10" class="py-8 px-4 text-center text-sm text-slate-500">${emptyState}</td></tr>`;
@@ -306,7 +306,7 @@ function renderWorkoutsJournal() {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const id = btn.getAttribute('data-rpe-pick-workout');
-        const w = workouts.find(x => x.id === id);
+        const w = AppState.workouts.find(x => x.id === id);
         if (!w) return;
         const hasSegs = Array.isArray(w.segments) && w.segments.length > 0;
         const curEff = calcEffectiveRpe(w);
@@ -334,7 +334,7 @@ function renderWorkoutsJournal() {
         e.stopPropagation();
         const id = btn.getAttribute('data-rpe-pick-seg');
         const segIdx = parseInt(btn.getAttribute('data-seg-idx'), 10);
-        const w = workouts.find(x => x.id === id);
+        const w = AppState.workouts.find(x => x.id === id);
         if (!w || !Array.isArray(w.segments) || !w.segments[segIdx]) return;
         openInlineRpePopover(btn, w.segments[segIdx].rpe, (val) => {
           w.segments[segIdx].rpe = val;
@@ -363,7 +363,7 @@ function renderWorkoutsJournal() {
     root.querySelectorAll('[data-action="delete"]').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-id');
-        const wObj = workouts.find(w => w.id === id);
+        const wObj = AppState.workouts.find(w => w.id === id);
         const label = wObj ? `${wObj.sport} (${formatDateDMY(wObj.date)} · ${extractStartTime(wObj)})` : 'тренировку';
         openConfirmModal(
           'Удалить тренировку?',
@@ -371,7 +371,7 @@ function renderWorkoutsJournal() {
           'Да, удалить',
           () => {
             if (typeof recordDeletedIcuWorkout === 'function') recordDeletedIcuWorkout(wObj);
-            workouts = workouts.filter(w => w.id !== id);
+            AppState.workouts = AppState.workouts.filter(w => w.id !== id);
             saveState();
             renderAll();
             showToast('Тренировка удалена');

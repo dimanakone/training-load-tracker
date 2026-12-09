@@ -31,7 +31,7 @@ window.handleFiles = async function (fileList) {
 
     if (parsed.length > 0) {
       for (const item of parsed) {
-        const isDup = window.workouts.some((existing) => {
+        const isDup = AppState.workouts.some((existing) => {
           if (item.externalId && existing.externalId && item.externalId === existing.externalId) return true;
           if (item.startedAt && existing.startedAt) {
             const t1 = Date.parse(item.startedAt);
@@ -47,7 +47,7 @@ window.handleFiles = async function (fileList) {
           skippedDups++;
           continue;
         }
-        window.workouts.unshift(item);
+        AppState.workouts.unshift(item);
         if (!firstNewId && calcSessionRpe(item) === null) firstNewId = item.id;
         importedCount++;
       }
@@ -57,7 +57,7 @@ window.handleFiles = async function (fileList) {
   }
 
   if (importedCount > 0) {
-    sortWorkoutsChrono(window.workouts);
+    sortWorkoutsChrono(AppState.workouts);
     saveState();
     renderAll();
     showToast(`Импортировано тренировок: ${importedCount}${skippedDups ? ` (пропущено дублей: ${skippedDups})` : ''}. Заполните RPE!`, 'success');

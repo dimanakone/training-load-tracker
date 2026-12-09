@@ -48,14 +48,14 @@ async function resetLocalSessionData(prevUserId) {
   await window.CloudSyncPush.clearPersistedQueue(prevUserId);
   await window.DataStore.deleteLocalOnly(STORAGE_KEY_OWNER);
   await Promise.all(core.SYNC_DATA_KEYS.map(k => window.DataStore.deleteLocalOnly(k)));
-  window.workouts = [];
-  window.hrvLogs = [];
-  window.hooperLogs = [];
-  window.weightLogs = [];
-  window.dayTagsMap = {};
-  window.morningRhrMap = {};
-  window.skippedHrvDates = [];
-  window.profile = {
+  AppState.workouts = [];
+  AppState.hrvLogs = [];
+  AppState.hooperLogs = [];
+  AppState.weightLogs = [];
+  AppState.dayTagsMap = {};
+  AppState.morningRhrMap = {};
+  AppState.skippedHrvDates = [];
+  AppState.profile = {
     hrRest: 56, hrMax: 188, sex: 'male', level: 'amateur',
     age: null, birthDate: null, lthr: null,
     hrvPaused: false, zoneThresholds: [94, 113, 132, 150, 169]
@@ -78,14 +78,14 @@ async function clearLocalCacheForAccountSwitch() {
     ...core.SYNC_DATA_KEYS.map(k => window.DataStore.deleteLocalOnly(k)),
     window.DataStore.deleteLocalOnly(STORAGE_KEY_OWNER)
   ]);
-  window.workouts = [];
-  window.hrvLogs = [];
-  window.hooperLogs = [];
-  window.weightLogs = [];
-  window.dayTagsMap = {};
-  window.morningRhrMap = {};
-  window.skippedHrvDates = [];
-  window.profile = {
+  AppState.workouts = [];
+  AppState.hrvLogs = [];
+  AppState.hooperLogs = [];
+  AppState.weightLogs = [];
+  AppState.dayTagsMap = {};
+  AppState.morningRhrMap = {};
+  AppState.skippedHrvDates = [];
+  AppState.profile = {
     hrRest: 56, hrMax: 188, sex: 'male', level: 'amateur',
     age: null, birthDate: null, lthr: null,
     hrvPaused: false, zoneThresholds: [94, 113, 132, 150, 169]
@@ -116,16 +116,16 @@ async function init() {
             if (rawD !== null && rawD !== undefined) pendingDays = Math.min(90, Math.max(0, parseInt(rawD, 10) || 0));
             await window.DataStore.deleteLocalOnly('trimp_icu_pending_days_v1');
           } catch (e) {}
-          if (window.profile && (
-            window.profile.workoutsClearedAt ||
-            (Array.isArray(window.profile.deletedIcuIds) && window.profile.deletedIcuIds.length) ||
-            (Array.isArray(window.profile.deletedIcuWeightDates) && window.profile.deletedIcuWeightDates.length) ||
-            (Array.isArray(window.profile.deletedIcuHrvDates) && window.profile.deletedIcuHrvDates.length)
+          if (AppState.profile && (
+            AppState.profile.workoutsClearedAt ||
+            (Array.isArray(AppState.profile.deletedIcuIds) && AppState.profile.deletedIcuIds.length) ||
+            (Array.isArray(AppState.profile.deletedIcuWeightDates) && AppState.profile.deletedIcuWeightDates.length) ||
+            (Array.isArray(AppState.profile.deletedIcuHrvDates) && AppState.profile.deletedIcuHrvDates.length)
           )) {
-            window.profile.workoutsClearedAt = null;
-            window.profile.deletedIcuIds = [];
-            window.profile.deletedIcuWeightDates = [];
-            window.profile.deletedIcuHrvDates = [];
+            AppState.profile.workoutsClearedAt = null;
+            AppState.profile.deletedIcuIds = [];
+            AppState.profile.deletedIcuWeightDates = [];
+            AppState.profile.deletedIcuHrvDates = [];
             await window.saveState();
           }
           await window.CloudSyncIntervals.syncIntervalsAuto({ force: true, days: pendingDays });

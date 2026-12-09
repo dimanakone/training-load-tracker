@@ -70,9 +70,9 @@ function computeRmssdFromRr(rrList, trimInitialWarmup = false) {
 }
 
 function upsertHrvLog(entry) {
-  hrvLogs = hrvLogs.filter(h => h.date !== entry.date);
-  hrvLogs.push(entry);
-  hrvLogs.sort((a, b) => a.date.localeCompare(b.date));
+  AppState.hrvLogs = AppState.hrvLogs.filter(h => h.date !== entry.date);
+  AppState.hrvLogs.push(entry);
+  AppState.hrvLogs.sort((a, b) => a.date.localeCompare(b.date));
   saveState();
   renderAll();
 }
@@ -83,13 +83,13 @@ function renderHrvHistoryTable(sortedAsc) {
   if (!tbody) return;
   tbody.innerHTML = '';
   if (mobList) mobList.innerHTML = '';
-  const paused = !!profile.hrvPaused;
+  const paused = !!AppState.profile.hrvPaused;
   const colRmssd = document.getElementById('hrv-col-rmssd');
   if (colRmssd) colRmssd.classList.toggle('hidden', paused);
 
   const sourceList = sortedAsc;
 
-  const desc = [...filterByPeriod(sourceList, hrvPeriod)].reverse();
+  const desc = [...filterByPeriod(sourceList, AppState.hrvPeriod)].reverse();
   const moreWrap = document.getElementById('hrv-more-wrap');
   const moreBtn = document.getElementById('btn-hrv-more');
   if (desc.length === 0) {
@@ -99,11 +99,11 @@ function renderHrvHistoryTable(sortedAsc) {
     if (mobList) mobList.innerHTML = `<div class="py-4 px-3 text-center text-xs text-slate-400">${emptyMsg}</div>`;
     return;
   }
-  const visible = desc.slice(0, hrvVisibleLimit);
+  const visible = desc.slice(0, AppState.hrvVisibleLimit);
   const rem = desc.length - visible.length;
   if (moreWrap && moreBtn) {
     moreWrap.classList.toggle('hidden', rem <= 0);
-    const stepHrv = parseInt(hrvPeriod, 10) || 14;
+    const stepHrv = parseInt(AppState.hrvPeriod, 10) || 14;
     moreBtn.textContent = `Показать дальше (+${Math.min(stepHrv, rem)} · осталось ${rem})`;
   }
   for (const h of visible) {
@@ -143,14 +143,14 @@ function renderHrvHistoryTable(sortedAsc) {
   hrvScope.forEach(root => root.querySelectorAll('[data-edit-hrv-date]').forEach(btn => {
     btn.addEventListener('click', () => {
       const dt = btn.getAttribute('data-edit-hrv-date');
-      const item = hrvLogs.find(x => x.date === dt);
+      const item = AppState.hrvLogs.find(x => x.date === dt);
       document.getElementById('h-date').value = dt;
-      document.getElementById('h-rmssd-wrap').classList.toggle('hidden', !!profile.hrvPaused);
-      document.getElementById('hrv-ble-bar')?.classList.toggle('hidden', !!profile.hrvPaused);
-      document.getElementById('hrv-no-hrv-hint').classList.toggle('hidden', !profile.hrvPaused);
-      document.getElementById('hrv-modal-title').textContent = profile.hrvPaused ? 'Утренний пульс покоя (RHR)' : 'Утренний замер HRV и ЧСС';
+      document.getElementById('h-rmssd-wrap').classList.toggle('hidden', !!AppState.profile.hrvPaused);
+      document.getElementById('hrv-ble-bar')?.classList.toggle('hidden', !!AppState.profile.hrvPaused);
+      document.getElementById('hrv-no-hrv-hint').classList.toggle('hidden', !AppState.profile.hrvPaused);
+      document.getElementById('hrv-modal-title').textContent = AppState.profile.hrvPaused ? 'Утренний пульс покоя (RHR)' : 'Утренний замер HRV и ЧСС';
       document.getElementById('h-rmssd').value = item ? item.rmssd : '';
-      document.getElementById('h-hr').value = morningRhrMap[dt] || (item && item.hrRest) || '';
+      document.getElementById('h-hr').value = AppState.morningRhrMap[dt] || (item && item.hrRest) || '';
       const delHrvBtn = document.getElementById('btn-delete-hrv');
       if (delHrvBtn) delHrvBtn.classList.remove('hidden');
       document.getElementById('modal-hrv').classList.remove('hidden');
@@ -164,8 +164,8 @@ function renderHrvHistoryTable(sortedAsc) {
         `Вы действительно хотите удалить замер за ${dt}? Это действие нельзя отменить.`,
         'Да, удалить',
         () => {
-          delete morningRhrMap[dt];
-          hrvLogs = hrvLogs.filter(x => x.date !== dt);
+          delete AppState.morningRhrMap[dt];
+          AppState.hrvLogs = AppState.hrvLogs.filter(x => x.date !== dt);
           if (typeof recordDeletedIcuHrvDate === 'function') recordDeletedIcuHrvDate(dt);
           saveState();
           renderAll();
@@ -177,7 +177,7 @@ function renderHrvHistoryTable(sortedAsc) {
 }
 
 function renderHrvPanel(precomputedMetrics) {
-  const allSorted = [...hrvLogs].sort((a, b) => a.date.localeCompare(b.date));
+  const allSorted = [...AppState.hrvLogs].sort((a, b) => a.date.localeCompare(b.date));
   const sorted = allSorted.filter(h => h.rmssd !== null && h.rmssd !== undefined);
   const latest = sorted[sorted.length - 1];
   const latestEl = document.getElementById('hrv-latest-rmssd');
@@ -187,12 +187,12 @@ function renderHrvPanel(precomputedMetrics) {
 
   renderHrvHistoryTable(allSorted);
   const rhrSeriesCheck = getCombinedRhrSeries();
-  if ((!latest && !profile.hrvPaused) || (profile.hrvPaused && rhrSeriesCheck.length === 0)) {
+  if ((!latest && !AppState.profile.hrvPaused) || (AppState.profile.hrvPaused && rhrSeriesCheck.length === 0)) {
     if (latestEl) latestEl.textContent = '—';
     if (scoreEl) scoreEl.textContent = 'Утр. ЧСС: —';
     if (baseEl) baseEl.textContent = '—';
     if (deltaEl) deltaEl.textContent = 'Нет замеров';
-    if (chartHrv) { chartHrv.destroy(); chartHrv = null; }
+    if (AppState.chartHrv) { AppState.chartHrv.destroy(); AppState.chartHrv = null; }
     return;
   }
 
@@ -203,11 +203,11 @@ function renderHrvPanel(precomputedMetrics) {
   const isRhrCalibrating = recentRhrPool.length < 2;
   const rhrBaseline = !isRhrCalibrating
     ? (recentRhrPool.reduce((a, b) => a + b.hrRest, 0) / recentRhrPool.length)
-    : (latestRhr ? latestRhr.hrRest : (profile.hrRest || 58));
+    : (latestRhr ? latestRhr.hrRest : (AppState.profile.hrRest || 58));
 
   // 21-day recency window for HRV baseline (handles 1-month gap & re-calibration cleanly)
   const recentHrvPrev = latest ? sorted.filter(h => h.date !== latest.date && daysBetweenDates(h.date, latest.date) <= 21).slice(-7) : [];
-  const isHrvCalibrating = !profile.hrvPaused && latest && recentHrvPrev.length < 2;
+  const isHrvCalibrating = !AppState.profile.hrvPaused && latest && recentHrvPrev.length < 2;
   const baseline = recentHrvPrev.length >= 2
     ? (recentHrvPrev.reduce((a, b) => a + b.rmssd, 0) / recentHrvPrev.length)
     : (latest ? latest.rmssd : 0);
@@ -219,7 +219,7 @@ function renderHrvPanel(precomputedMetrics) {
   const c2Unit = document.getElementById('hrv-card2-unit');
 
   const c1Tip = document.getElementById('hrv-card1-tip');
-  if (profile.hrvPaused) {
+  if (AppState.profile.hrvPaused) {
     if (c1Lbl) c1Lbl.textContent = 'Последний утр. ЧСС';
     if (c1Tip) c1Tip.setAttribute('data-tip', 'Утренний пульс покоя сразу после пробуждения. Рост относительно вашей 7-дневной базы может быть связан с нагрузкой, недосыпом, стрессом или недомоганием. Оценивайте его вместе с самочувствием.');
     if (c1Unit) c1Unit.textContent = 'уд/м';
@@ -253,7 +253,7 @@ function renderHrvPanel(precomputedMetrics) {
     if (c2Lbl) c2Lbl.textContent = 'База (7 дн. ср.)';
     if (c2Unit) c2Unit.textContent = 'мс';
     latestEl.textContent = latest.rmssd.toFixed(1);
-    const ageRef = getAgeRmssdRef(getProfileAge(profile));
+    const ageRef = getAgeRmssdRef(getProfileAge(AppState.profile));
     scoreEl.textContent = `${latest.hrRest ? `Утр. ЧСС: ${latest.hrRest} уд/м` : 'Утр. ЧСС: —'}${ageRef ? ` · Норма: ${ageRef}` : ''}`;
     baseEl.textContent = isHrvCalibrating ? 'Калибр.' : baseline.toFixed(1);
     deltaEl.textContent = isHrvCalibrating
@@ -272,7 +272,7 @@ function renderHrvPanel(precomputedMetrics) {
   }
 
   const { tsb } = precomputedMetrics || computeMetrics();
-  const hpSorted = [...hooperLogs].sort((a, b) => a.date.localeCompare(b.date));
+  const hpSorted = [...AppState.hooperLogs].sort((a, b) => a.date.localeCompare(b.date));
   const latestHooper = hpSorted.length ? hpSorted[hpSorted.length - 1] : null;
   const hpPrev7 = hpSorted.slice(-8, -1);
   const hpBasePool = hpPrev7.length >= 2 ? hpPrev7 : hpSorted;
@@ -288,7 +288,7 @@ function renderHrvPanel(precomputedMetrics) {
   const ansBadge = document.getElementById('hrv-ans-badge');
   if (ansBadge) {
     const ansBaseCls = 'tip-trigger cursor-help inline-flex items-center align-middle ml-1.5 -mt-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap leading-tight';
-    if (profile.hrvPaused) {
+    if (AppState.profile.hrvPaused) {
       ansBadge.classList.add('hidden');
     } else if (!latest || !baseline) {
       ansBadge.textContent = 'Нет данных';
@@ -328,10 +328,10 @@ function renderHrvPanel(precomputedMetrics) {
 
   // Render HRV Chart lazily only when Recovery tab is visible
   if (activeTab !== 'recovery') return;
-  if (chartHrv) chartHrv.destroy();
-  if (profile.hrvPaused) {
+  if (AppState.chartHrv) AppState.chartHrv.destroy();
+  if (AppState.profile.hrvPaused) {
     const last14Rhr = rhrSeries.slice(-14);
-    chartHrv = new Chart(document.getElementById('chart-hrv-trend'), {
+    AppState.chartHrv = new Chart(document.getElementById('chart-hrv-trend'), {
       type: 'line',
       data: {
         labels: last14Rhr.map(x => `${x.date.slice(8)}.${x.date.slice(5, 7)}`),
@@ -347,7 +347,7 @@ function renderHrvPanel(precomputedMetrics) {
     const hrvLabels = last14.map(h => h.date.slice(5));
     const hrvVals = last14.map(h => h.rmssd);
     const baseLineArr = last14.map(() => Math.round(baseline * 10) / 10);
-    chartHrv = new Chart(document.getElementById('chart-hrv-trend'), {
+    AppState.chartHrv = new Chart(document.getElementById('chart-hrv-trend'), {
       type: 'line',
       data: {
         labels: hrvLabels,
@@ -384,19 +384,19 @@ function closeBleModal() {
 }
 
 function stopBleSession() {
-  if (bleTimerInterval) {
-    clearInterval(bleTimerInterval);
-    bleTimerInterval = null;
+  if (AppState.bleTimerInterval) {
+    clearInterval(AppState.bleTimerInterval);
+    AppState.bleTimerInterval = null;
   }
-  blePhase = 'idle';
-  if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) {
-    try { bleDevice.gatt.disconnect(); } catch (e) {}
+  AppState.blePhase = 'idle';
+  if (AppState.bleDevice && AppState.bleDevice.gatt && AppState.bleDevice.gatt.connected) {
+    try { AppState.bleDevice.gatt.disconnect(); } catch (e) {}
   }
   closeBleModal();
 }
 
 function finishAndSaveBleReading() {
-  const res = computeRmssdFromRr(bleRrBuffer, false);
+  const res = computeRmssdFromRr(AppState.bleRrBuffer, false);
   if (!res) {
     showToast('Нужно минимум 10 чистых R-R интервалов (дождитесь фазы замера)', 'error');
     return;
@@ -417,18 +417,18 @@ function updateBleTimerUI() {
   const status = document.getElementById('ble-status-text');
   const bar = document.getElementById('ble-progress-bar');
   if (!badge || !status || !bar) return;
-  const hrStr = bleLastHr ? `ЧСС ${bleLastHr} уд/мин · ` : '';
-  if (blePhase === 'stabilize') {
-    badge.textContent = `Стабилизация · ${bleSecondsLeft}с`;
+  const hrStr = AppState.bleLastHr ? `ЧСС ${AppState.bleLastHr} уд/мин · ` : '';
+  if (AppState.blePhase === 'stabilize') {
+    badge.textContent = `Стабилизация · ${AppState.bleSecondsLeft}с`;
     badge.className = 'inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold mr-1.5';
     status.textContent = `${hrStr}успокойте дыхание, сидите спокойно…`;
-    bar.style.width = `${Math.round(((BLE_STABILIZE_SEC - bleSecondsLeft) / BLE_STABILIZE_SEC) * 100)}%`;
+    bar.style.width = `${Math.round(((BLE_STABILIZE_SEC - AppState.bleSecondsLeft) / BLE_STABILIZE_SEC) * 100)}%`;
     bar.className = 'h-full bg-amber-500 transition-all duration-300';
-  } else if (blePhase === 'measure') {
-    badge.textContent = `Замер HRV · ${bleSecondsLeft}с`;
+  } else if (AppState.blePhase === 'measure') {
+    badge.textContent = `Замер HRV · ${AppState.bleSecondsLeft}с`;
     badge.className = 'inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold mr-1.5';
-    status.textContent = `${hrStr}собрано ${bleRrBuffer.length} R-R интервалов`;
-    bar.style.width = `${Math.round(((BLE_MEASURE_SEC - bleSecondsLeft) / BLE_MEASURE_SEC) * 100)}%`;
+    status.textContent = `${hrStr}собрано ${AppState.bleRrBuffer.length} R-R интервалов`;
+    bar.style.width = `${Math.round(((BLE_MEASURE_SEC - AppState.bleSecondsLeft) / BLE_MEASURE_SEC) * 100)}%`;
     bar.className = 'h-full bg-emerald-600 transition-all duration-300';
   }
 }
@@ -440,34 +440,34 @@ async function connectHrSensorBle() {
   }
   try {
     stopBleSession();
-    bleRrBuffer = [];
-    bleLastHr = null;
-    bleDevice = await navigator.bluetooth.requestDevice({
+    AppState.bleRrBuffer = [];
+    AppState.bleLastHr = null;
+    AppState.bleDevice = await navigator.bluetooth.requestDevice({
       filters: [{ services: ['heart_rate'] }]
     });
-    bleDevice.addEventListener('gattserverdisconnected', () => {
-      if (bleTimerInterval) { clearInterval(bleTimerInterval); bleTimerInterval = null; }
-      blePhase = 'idle';
+    AppState.bleDevice.addEventListener('gattserverdisconnected', () => {
+      if (AppState.bleTimerInterval) { clearInterval(AppState.bleTimerInterval); AppState.bleTimerInterval = null; }
+      AppState.blePhase = 'idle';
       closeBleModal();
       showToast('Датчик ЧСС отключён', 'info');
     });
-    const server = await bleDevice.gatt.connect();
+    const server = await AppState.bleDevice.gatt.connect();
     const service = await server.getPrimaryService('heart_rate');
     const char = await service.getCharacteristic('heart_rate_measurement');
     // Start 15s stabilization -> 60s measurement countdown
-    blePhase = 'stabilize';
-    bleSecondsLeft = BLE_STABILIZE_SEC;
+    AppState.blePhase = 'stabilize';
+    AppState.bleSecondsLeft = BLE_STABILIZE_SEC;
     openBleModal();
-    bleTimerInterval = setInterval(() => {
-      bleSecondsLeft--;
-      if (blePhase === 'stabilize' && bleSecondsLeft <= 0) {
-        blePhase = 'measure';
-        bleRrBuffer = [];
-        bleSecondsLeft = BLE_MEASURE_SEC;
+    AppState.bleTimerInterval = setInterval(() => {
+      AppState.bleSecondsLeft--;
+      if (AppState.blePhase === 'stabilize' && AppState.bleSecondsLeft <= 0) {
+        AppState.blePhase = 'measure';
+        AppState.bleRrBuffer = [];
+        AppState.bleSecondsLeft = BLE_MEASURE_SEC;
         showToast('Стабилизация завершена — начался 60-секундный замер HRV', 'info');
-      } else if (blePhase === 'measure' && bleSecondsLeft <= 0) {
-        clearInterval(bleTimerInterval);
-        bleTimerInterval = null;
+      } else if (AppState.blePhase === 'measure' && AppState.bleSecondsLeft <= 0) {
+        clearInterval(AppState.bleTimerInterval);
+        AppState.bleTimerInterval = null;
         finishAndSaveBleReading();
         return;
       }
@@ -480,14 +480,14 @@ async function connectHrSensorBle() {
       const flags = dv.getUint8(0);
       const hr16 = (flags & 0x01) !== 0;
       let offset = hr16 ? 3 : 2;
-      bleLastHr = hr16 ? dv.getUint16(1, true) : dv.getUint8(1);
+      AppState.bleLastHr = hr16 ? dv.getUint16(1, true) : dv.getUint8(1);
       if ((flags & 0x08) !== 0) offset += 2;
-      if (blePhase === 'measure' && (flags & 0x10) !== 0) {
+      if (AppState.blePhase === 'measure' && (flags & 0x10) !== 0) {
         while (offset + 1 < dv.byteLength) {
           const rrRaw = dv.getUint16(offset, true);
           if (rrRaw > 0) {
             const rrMs = Math.round((rrRaw / 1024) * 1000);
-            if (rrMs >= 300 && rrMs <= 2000) bleRrBuffer.push(rrMs);
+            if (rrMs >= 300 && rrMs <= 2000) AppState.bleRrBuffer.push(rrMs);
           }
           offset += 2;
         }

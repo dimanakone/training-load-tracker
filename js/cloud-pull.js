@@ -83,10 +83,10 @@ async function pullAll() {
 
       if (!wrErr && remoteWorkouts) {
         const mapped = remoteWorkouts.map(r => r.data || r);
-        window.workouts = mapped;
-        window.sortWorkoutsChrono(window.workouts);
+        AppState.workouts = mapped;
+        window.sortWorkoutsChrono(AppState.workouts);
         await syncWorkoutsDiff(mapped);
-        await window.DataStore.setLocalOnly('trimp_workouts_v2', window.workouts);
+        await window.DataStore.setLocalOnly('trimp_workouts_v2', AppState.workouts);
       }
 
       await window.loadState();

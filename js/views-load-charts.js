@@ -25,13 +25,13 @@ function setChartEmptyState(canvas, chart, message) {
 }
 
 function renderWeightLoadChart() {
-  updateWeightStatusBadges([...weightLogs].sort((a, b) => a.date.localeCompare(b.date)));
+  updateWeightStatusBadges([...AppState.weightLogs].sort((a, b) => a.date.localeCompare(b.date)));
   const canvas = document.getElementById('chart-weight-load');
   if (!canvas) return;
   const filteredW = getFilteredLoadWorkouts();
   const today = new Date();
   const dates = [];
-  for (let i = weightLoadDays - 1; i >= 0; i--) {
+  for (let i = AppState.weightLoadDays - 1; i >= 0; i--) {
     const d = new Date(today);
     d.setDate(d.getDate() - i);
     dates.push(toLocalDateStr(d));
@@ -42,11 +42,11 @@ function renderWeightLoadChart() {
     return dayW.filter(w => calcSessionRpe(w) !== null).reduce((acc, w) => acc + calcSessionRpe(w), 0);
   });
   const weightSeries = dates.map(ds => {
-    const item = weightLogs.find(x => x.date === ds);
+    const item = AppState.weightLogs.find(x => x.date === ds);
     return (item && item.weight !== null && item.weight !== undefined) ? item.weight : null;
   });
   const fatSeries = dates.map(ds => {
-    const item = weightLogs.find(x => x.date === ds);
+    const item = AppState.weightLogs.find(x => x.date === ds);
     return (item && item.bodyFat !== null && item.bodyFat !== undefined) ? item.bodyFat : null;
   });
 
@@ -59,14 +59,14 @@ function renderWeightLoadChart() {
   const fMin = validF.length ? Math.max(0, Math.floor(Math.min(...validF) - 1)) : 8;
   const fMax = validF.length ? Math.ceil(Math.max(...validF) + 1) : 25;
   const hasData = validW.length > 0 || validF.length > 0 || loadSeries.some(value => value > 0);
-  chartWeightLoad = setChartEmptyState(
+  AppState.chartWeightLoad = setChartEmptyState(
     canvas,
-    chartWeightLoad,
+    AppState.chartWeightLoad,
     hasData ? '' : 'За выбранный период нет замеров веса и тренировок с оценкой RPE.'
   );
   if (!hasData) return;
 
-  chartWeightLoad = upsertChart(chartWeightLoad, canvas, {
+  AppState.chartWeightLoad = upsertChart(AppState.chartWeightLoad, canvas, {
     type: 'bar',
     data: {
       labels: dates.map(ds => `${ds.slice(8)}.${ds.slice(5, 7)}`),
@@ -153,7 +153,7 @@ function renderLoadResponseChart() {
   const filteredW = getFilteredLoadWorkouts();
   const today = new Date();
   const dates = [];
-  for (let i = responseChartDays - 1; i >= 0; i--) {
+  for (let i = AppState.responseChartDays - 1; i >= 0; i--) {
     const d = new Date(today);
     d.setDate(d.getDate() - i);
     dates.push(toLocalDateStr(d));
@@ -165,21 +165,21 @@ function renderLoadResponseChart() {
     dist:  { label: 'Объём (км)', axis: 'км', color: 'rgba(14, 165, 233, 0.72)' },
     time:  { label: 'Время (мин)', axis: 'мин', color: 'rgba(13, 148, 136, 0.72)' }
   };
-  const lm = loadMetaMap[responseLoadMetric] || loadMetaMap.srpe;
+  const lm = loadMetaMap[AppState.responseLoadMetric] || loadMetaMap.srpe;
   const loadSeries = dates.map(ds => {
     const dayW = filteredW.filter(w => w.date === ds);
-    if (responseLoadMetric === 'trimp') {
+    if (AppState.responseLoadMetric === 'trimp') {
       return Math.round(dayW.reduce((acc, w) => acc + (calcBanisterTrimp(w) || 0), 0));
     }
-    if (responseLoadMetric === 'dist') {
+    if (AppState.responseLoadMetric === 'dist') {
       return Math.round(dayW.reduce((acc, w) => acc + (Number(w.distanceKm) || 0), 0) * 10) / 10;
     }
-    if (responseLoadMetric === 'time') {
+    if (AppState.responseLoadMetric === 'time') {
       return Math.round(dayW.reduce((acc, w) => acc + (Number(w.durationMin) || 0), 0));
     }
     return dayW.filter(w => calcSessionRpe(w) !== null).reduce((acc, w) => acc + calcSessionRpe(w), 0);
   });
-  const isRhrMode = !!profile.hrvPaused;
+  const isRhrMode = !!AppState.profile.hrvPaused;
   const rhrList = isRhrMode ? getCombinedRhrSeries() : [];
 
   const physSeries = dates.map(ds => {
@@ -187,11 +187,11 @@ function renderLoadResponseChart() {
       const item = rhrList.find(x => x.date === ds);
       return item ? item.hrRest : null;
     }
-    const item = hrvLogs.find(h => h.date === ds);
+    const item = AppState.hrvLogs.find(h => h.date === ds);
     return item ? item.rmssd : null;
   });
   const hooperSeries = dates.map(ds => {
-    const item = hooperLogs.find(h => h.date === ds);
+    const item = AppState.hooperLogs.find(h => h.date === ds);
     return item ? item.total : null;
   });
   const hasLoadData = loadSeries.some(value => value > 0);
@@ -199,9 +199,9 @@ function renderLoadResponseChart() {
     value !== null && value !== undefined && Number.isFinite(Number(value))
   );
   const hasData = hasLoadData || hasResponseData;
-  chartLoadResponse = setChartEmptyState(
+  AppState.chartLoadResponse = setChartEmptyState(
     canvas,
-    chartLoadResponse,
+    AppState.chartLoadResponse,
     hasData ? '' : 'За выбранный период нет тренировок и утренних отметок для сравнения.'
   );
   if (!hasData) return;
@@ -212,7 +212,7 @@ function renderLoadResponseChart() {
   const physMin = validPhys.length ? Math.max(0, Math.floor(Math.min(...validPhys) - 4)) : 40;
   const physMax = validPhys.length ? Math.ceil(Math.max(...validPhys) + 4) : 90;
 
-  chartLoadResponse = upsertChart(chartLoadResponse, canvas, {
+  AppState.chartLoadResponse = upsertChart(AppState.chartLoadResponse, canvas, {
     type: 'bar',
     data: {
       labels: dates.map(ds => `${ds.slice(8)}.${ds.slice(5, 7)}`),
@@ -277,7 +277,7 @@ function renderLoadResponseChart() {
             afterBody(items) {
               if (!items || !items.length) return '';
               const ds = dates[items[0].dataIndex];
-              const tags = dayTagsMap[ds];
+              const tags = AppState.dayTagsMap[ds];
               return (tags && tags.length) ? `Теги дня: ${tags.join(', ')}` : '';
             }
           }
@@ -314,9 +314,9 @@ function renderLoadComparisonChart() {
   const dataHrTrimp = rated.map(w => calcBanisterTrimp(w) || 0);
   const canvas = document.getElementById('chart-trimp-compare');
   if (!canvas) return;
-  chartCompare = setChartEmptyState(
+  AppState.chartCompare = setChartEmptyState(
     canvas,
-    chartCompare,
+    AppState.chartCompare,
     rated.length ? '' : 'Добавьте тренировку с оценкой RPE, чтобы увидеть сравнение sRPE и HR TRIMP.'
   );
 
@@ -358,7 +358,7 @@ function renderLoadComparisonChart() {
       scales: { y: { beginAtZero: true } }
     }
   };
-  if (rated.length) chartCompare = upsertChart(chartCompare, canvas, chartConfig);
+  if (rated.length) AppState.chartCompare = upsertChart(AppState.chartCompare, canvas, chartConfig);
 
   const wkBody = document.getElementById('weekly-chart-body');
   if (wkBody && !wkBody.classList.contains('hidden')) renderWeeklyChart();
@@ -372,7 +372,7 @@ function renderWeeklyChart() {
   const weekDists = [];
   const weekTimes = [];
   const filteredAll = getFilteredLoadWorkouts();
-  for (let wIdx = weeklyChartCount - 1; wIdx >= 0; wIdx--) {
+  for (let wIdx = AppState.weeklyChartCount - 1; wIdx >= 0; wIdx--) {
     const end = new Date(today);
     end.setDate(end.getDate() - wIdx * 7);
     const start = new Date(end);
@@ -384,7 +384,7 @@ function renderWeeklyChart() {
     const trimpSum = Math.round(wkW.reduce((acc, w) => acc + (calcBanisterTrimp(w) || 0), 0));
     const distSum = Math.round(wkW.reduce((acc, w) => acc + (Number(w.distanceKm) || 0), 0) * 10) / 10;
     const timeSum = Math.round(wkW.reduce((acc, w) => acc + (Number(w.durationMin) || 0), 0));
-    weekLabels.push(weeklyChartCount > 4 ? `${sStr.slice(8)}.${sStr.slice(5, 7)}` : `${sStr.slice(8)}.${sStr.slice(5, 7)}–${eStr.slice(8)}.${eStr.slice(5, 7)}`);
+    weekLabels.push(AppState.weeklyChartCount > 4 ? `${sStr.slice(8)}.${sStr.slice(5, 7)}` : `${sStr.slice(8)}.${sStr.slice(5, 7)}–${eStr.slice(8)}.${eStr.slice(5, 7)}`);
     weekSums.push(sum);
     weekTrimp.push(trimpSum);
     weekDists.push(distSum);
@@ -397,18 +397,18 @@ function renderWeeklyChart() {
     srpe:  { label: 'Нагрузка sRPE', data: weekSums, color: '#10b981', fill: 'rgba(16, 185, 129, 0.18)', axis: 'sRPE' },
     trimp: { label: 'HR TRIMP', data: weekTrimp, color: '#2563eb', fill: 'rgba(37, 99, 235, 0.18)', axis: 'HR TRIMP' }
   };
-  const wkCfg = wkCfgMap[weeklyChartMode] || wkCfgMap.time;
+  const wkCfg = wkCfgMap[AppState.weeklyChartMode] || wkCfgMap.time;
   const canvas = document.getElementById('chart-weekly-load');
   if (!canvas) return;
   const hasData = wkCfg.data.some(value => value > 0);
-  chartWeekly = setChartEmptyState(
+  AppState.chartWeekly = setChartEmptyState(
     canvas,
-    chartWeekly,
+    AppState.chartWeekly,
     hasData ? '' : 'За выбранный период нет данных для этого показателя.'
   );
   if (!hasData) return;
 
-  chartWeekly = upsertChart(chartWeekly, canvas, {
+  AppState.chartWeekly = upsertChart(AppState.chartWeekly, canvas, {
     type: 'line',
     data: {
       labels: weekLabels,
@@ -436,12 +436,12 @@ function renderWeeklyChart() {
           callbacks: {
             label(ctx) {
               const val = ctx.parsed.y || 0;
-              if (weeklyChartMode === 'time') {
+              if (AppState.weeklyChartMode === 'time') {
                 const h = Math.floor(val / 60), r = val % 60;
                 return `Время: ${h > 0 ? `${h} ч ${String(r).padStart(2, '0')} мин` : `${r} мин`} (${val} мин)`;
               }
-              if (weeklyChartMode === 'dist') return `Объём: ${val} км`;
-              if (weeklyChartMode === 'trimp') return `HR TRIMP: ${val}`;
+              if (AppState.weeklyChartMode === 'dist') return `Объём: ${val} км`;
+              if (AppState.weeklyChartMode === 'trimp') return `HR TRIMP: ${val}`;
               return `sRPE: ${val}`;
             }
           }

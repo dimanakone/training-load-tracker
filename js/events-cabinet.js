@@ -78,14 +78,14 @@ function initCabinetEvents() {
       if (authMode === 'register') {
         const regDob = document.getElementById('auth-birthdate')?.value || '';
         const regAge = getAgeFromBirthDate(regDob);
-        profile.sex = regSex;
-        profile.level = regLevel;
+        AppState.profile.sex = regSex;
+        AppState.profile.level = regLevel;
         if (regDob && regAge !== null) {
-          profile.birthDate = regDob;
-          profile.age = regAge;
-          profile.hrMax = Math.round(208 - 0.7 * regAge);
-          const m = profile.hrMax;
-          profile.zoneThresholds = [Math.round(m * 0.5), Math.round(m * 0.6), Math.round(m * 0.7), Math.round(m * 0.8), Math.round(m * 0.9)];
+          AppState.profile.birthDate = regDob;
+          AppState.profile.age = regAge;
+          AppState.profile.hrMax = Math.round(208 - 0.7 * regAge);
+          const m = AppState.profile.hrMax;
+          AppState.profile.zoneThresholds = [Math.round(m * 0.5), Math.round(m * 0.6), Math.round(m * 0.7), Math.round(m * 0.8), Math.round(m * 0.9)];
         }
         saveState();
         const fullName = [firstName, lastName].filter(Boolean).join(' ');
@@ -154,7 +154,7 @@ function initCabinetEvents() {
   // Profile Cabinet listeners
   document.getElementById('btn-calc-hrmax-age').addEventListener('click', () => {
     const dobVal = document.getElementById('cab-birthdate')?.value || '';
-    const ageVal = getAgeFromBirthDate(dobVal) ?? getProfileAge(profile);
+    const ageVal = getAgeFromBirthDate(dobVal) ?? getProfileAge(AppState.profile);
     if (ageVal === null) {
       showToast('Укажите корректную дату рождения', 'error');
       return;
@@ -174,7 +174,7 @@ function initCabinetEvents() {
     if (lbl) lbl.textContent = a !== null ? formatAgeLabel(a) : '';
   });
   document.getElementById('btn-calc-pct-zones').addEventListener('click', () => {
-    const hrMaxVal = parseInt(document.getElementById('cab-hr-max').value, 10) || profile.hrMax || 188;
+    const hrMaxVal = parseInt(document.getElementById('cab-hr-max').value, 10) || AppState.profile.hrMax || 188;
     const pctStr = (document.getElementById('cab-zone-pcts').value || '').trim();
     if (!pctStr) {
       showToast('Ошибка: поле % от ЧСС макс. пустое — введите 5 процентов (например: 50, 60, 70, 80, 90)', 'error');
@@ -241,25 +241,25 @@ function initCabinetEvents() {
     currentUser.firstName = fn;
     currentUser.lastName = ln;
     currentUser.name = [fn, ln].filter(Boolean).join(' ');
-    profile.hrRest = hrRestVal;
-    profile.hrMax = hrMaxVal;
-    profile.sex = document.getElementById('cab-sex').value;
-    profile.level = document.getElementById('cab-level').value || 'amateur';
+    AppState.profile.hrRest = hrRestVal;
+    AppState.profile.hrMax = hrMaxVal;
+    AppState.profile.sex = document.getElementById('cab-sex').value;
+    AppState.profile.level = document.getElementById('cab-level').value || 'amateur';
     const dobVal = document.getElementById('cab-birthdate')?.value || '';
     const ageVal = getAgeFromBirthDate(dobVal);
-    profile.birthDate = dobVal || null;
-    profile.age = ageVal;
-    const lthrRaw = parseInt(document.getElementById('cab-lthr').value, 10); profile.lthr = (!isNaN(lthrRaw) && lthrRaw >= 100 && lthrRaw <= 210) ? lthrRaw : null;
+    AppState.profile.birthDate = dobVal || null;
+    AppState.profile.age = ageVal;
+    const lthrRaw = parseInt(document.getElementById('cab-lthr').value, 10); AppState.profile.lthr = (!isNaN(lthrRaw) && lthrRaw >= 100 && lthrRaw <= 210) ? lthrRaw : null;
     const readGoal = (id) => {
       const raw = (document.getElementById(id)?.value || '').trim();
       const num = parseFloat(raw);
       return raw !== '' && Number.isFinite(num) && num > 0 ? Math.round(num) : null;
     };
-    profile.weeklyGoalTimeMin = readGoal('cab-goal-time');
-    profile.weeklyGoalDistKm = readGoal('cab-goal-dist');
-    profile.weeklyGoalSrpe = readGoal('cab-goal-srpe');
-    profile.weeklyGoalTrimp = readGoal('cab-goal-trimp');
-    profile.zoneThresholds = zVals;
+    AppState.profile.weeklyGoalTimeMin = readGoal('cab-goal-time');
+    AppState.profile.weeklyGoalDistKm = readGoal('cab-goal-dist');
+    AppState.profile.weeklyGoalSrpe = readGoal('cab-goal-srpe');
+    AppState.profile.weeklyGoalTrimp = readGoal('cab-goal-trimp');
+    AppState.profile.zoneThresholds = zVals;
     saveUserAuth();
     saveState();
     if (window.CloudSync && window.CloudSync.isLoggedIn()) {
@@ -468,15 +468,15 @@ function initCabinetEvents() {
     const payload = {
       version: 2,
       exportedAt: new Date().toISOString(),
-      profile,
+      profile: AppState.profile,
       currentUser,
-      workouts,
-      hrvLogs,
-      hooperLogs,
-      weightLogs,
-      dayTagsMap,
-      morningRhrMap,
-      skippedHrvDates,
+      workouts: AppState.workouts,
+      hrvLogs: AppState.hrvLogs,
+      hooperLogs: AppState.hooperLogs,
+      weightLogs: AppState.weightLogs,
+      dayTagsMap: AppState.dayTagsMap,
+      morningRhrMap: AppState.morningRhrMap,
+      skippedHrvDates: AppState.skippedHrvDates,
       coachesWithAccess,
       syncIntegrations
     };
@@ -493,7 +493,7 @@ function initCabinetEvents() {
   });
 
   document.getElementById('btn-export-csv').addEventListener('click', () => {
-    const rows = [...workouts].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    const rows = [...AppState.workouts].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
     if (!rows.length) {
       showToast('Журнал тренировок пуст — нечего экспортировать', 'info');
       return;
@@ -547,14 +547,14 @@ function initCabinetEvents() {
       }
       const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
       const isDateStr = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
-      workouts = data.workouts.filter(w => isObj(w) && isDateStr(w.date));
-      if (Array.isArray(data.hrvLogs)) hrvLogs = data.hrvLogs.filter(h => isObj(h) && isDateStr(h.date));
-      if (Array.isArray(data.hooperLogs)) hooperLogs = data.hooperLogs.filter(h => isObj(h) && isDateStr(h.date));
-      if (Array.isArray(data.weightLogs)) weightLogs = data.weightLogs.filter(w => isObj(w) && isDateStr(w.date));
-      if (isObj(data.dayTagsMap)) dayTagsMap = data.dayTagsMap;
-      if (isObj(data.morningRhrMap)) morningRhrMap = data.morningRhrMap;
-      if (Array.isArray(data.skippedHrvDates)) skippedHrvDates = data.skippedHrvDates.filter(isDateStr);
-      if (isObj(data.profile)) profile = { ...profile, ...data.profile };
+      AppState.workouts = data.workouts.filter(w => isObj(w) && isDateStr(w.date));
+      if (Array.isArray(data.hrvLogs)) AppState.hrvLogs = data.hrvLogs.filter(h => isObj(h) && isDateStr(h.date));
+      if (Array.isArray(data.hooperLogs)) AppState.hooperLogs = data.hooperLogs.filter(h => isObj(h) && isDateStr(h.date));
+      if (Array.isArray(data.weightLogs)) AppState.weightLogs = data.weightLogs.filter(w => isObj(w) && isDateStr(w.date));
+      if (isObj(data.dayTagsMap)) AppState.dayTagsMap = data.dayTagsMap;
+      if (isObj(data.morningRhrMap)) AppState.morningRhrMap = data.morningRhrMap;
+      if (Array.isArray(data.skippedHrvDates)) AppState.skippedHrvDates = data.skippedHrvDates.filter(isDateStr);
+      if (isObj(data.profile)) AppState.profile = { ...AppState.profile, ...data.profile };
       if (isObj(data.currentUser)) currentUser = { ...currentUser, ...data.currentUser };
       if (Array.isArray(data.coachesWithAccess)) coachesWithAccess = data.coachesWithAccess.filter(isObj);
       if (isObj(data.syncIntegrations)) syncIntegrations = { ...syncIntegrations, ...data.syncIntegrations };
@@ -621,15 +621,15 @@ function initCabinetEvents() {
       cleanMsg,
       'Очистить всё',
       async () => {
-        workouts = [];
-        hrvLogs = [];
-        hooperLogs = [];
-        weightLogs = [];
-        dayTagsMap = {};
-        morningRhrMap = {};
-        skippedHrvDates = [];
-        profile.workoutsClearedAt = null;
-        profile.deletedIcuIds = [];
+        AppState.workouts = [];
+        AppState.hrvLogs = [];
+        AppState.hooperLogs = [];
+        AppState.weightLogs = [];
+        AppState.dayTagsMap = {};
+        AppState.morningRhrMap = {};
+        AppState.skippedHrvDates = [];
+        AppState.profile.workoutsClearedAt = null;
+        AppState.profile.deletedIcuIds = [];
         if (icuOn && window.CloudSync && typeof window.CloudSync.disconnectIntervals === 'function') {
           await window.CloudSync.disconnectIntervals();
           if (typeof window.updateSyncBadges === 'function') window.updateSyncBadges();
@@ -649,15 +649,15 @@ function initCabinetEvents() {
 
 
   document.getElementById('toggle-hrv-paused').addEventListener('change', (e) => {
-    profile.hrvPaused = e.target.checked;
+    AppState.profile.hrvPaused = e.target.checked;
     const noHrvLbl = document.getElementById('cab-nohrv-switch-lbl');
     if (noHrvLbl) {
-      noHrvLbl.textContent = profile.hrvPaused ? 'Вкл' : 'Выкл';
-      noHrvLbl.className = `text-[11px] font-semibold ${profile.hrvPaused ? 'text-emerald-700' : 'text-slate-400'}`;
+      noHrvLbl.textContent = AppState.profile.hrvPaused ? 'Вкл' : 'Выкл';
+      noHrvLbl.className = `text-[11px] font-semibold ${AppState.profile.hrvPaused ? 'text-emerald-700' : 'text-slate-400'}`;
     }
     saveState();
     renderAll();
-    showToast(profile.hrvPaused ? 'Режим без датчика HRV включён: готовность считается по Хуперу, ЧСС покоя и нагрузке' : 'Мониторинг HRV снова активен', 'info');
+    showToast(AppState.profile.hrvPaused ? 'Режим без датчика HRV включён: готовность считается по Хуперу, ЧСС покоя и нагрузке' : 'Мониторинг HRV снова активен', 'info');
   });
 
   document.getElementById('toggle-reminders')?.addEventListener('change', async (e) => {
@@ -674,7 +674,7 @@ function initCabinetEvents() {
         if (perm !== 'granted') {
           e.target.checked = false;
           applyLbl(false);
-          profile.remindersEnabled = false;
+          AppState.profile.remindersEnabled = false;
           saveState();
           showToast('Уведомления заблокированы в браузере — напоминания не включены', 'info');
           return;
@@ -682,7 +682,7 @@ function initCabinetEvents() {
       } catch (err) {
         e.target.checked = false;
         applyLbl(false);
-        profile.remindersEnabled = false;
+        AppState.profile.remindersEnabled = false;
         saveState();
         showToast('Не удалось запросить разрешение на уведомления', 'error');
         return;
@@ -691,12 +691,12 @@ function initCabinetEvents() {
     if (on && !('Notification' in window)) {
       e.target.checked = false;
       applyLbl(false);
-      profile.remindersEnabled = false;
+      AppState.profile.remindersEnabled = false;
       saveState();
       showToast('Этот браузер не поддерживает уведомления', 'info');
       return;
     }
-    profile.remindersEnabled = on;
+    AppState.profile.remindersEnabled = on;
     saveState();
     applyLbl(on);
     showToast(on ? 'Напоминания о утреннем чек-ине включены' : 'Напоминания отключены', 'info');

@@ -202,21 +202,21 @@ function daysBetweenDates(dateStrA, dateStrB) {
 }
 
 function getCombinedRhrSeries() {
-  return hrvLogs
+  return AppState.hrvLogs
     .filter(h => h.hrRest && h.hrRest > 0)
     .map(h => ({ date: h.date, hrRest: h.hrRest }))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
 function computeReadinessState(precomputedMetrics) {
-  const allSorted = [...hrvLogs].sort((a, b) => a.date.localeCompare(b.date));
+  const allSorted = [...AppState.hrvLogs].sort((a, b) => a.date.localeCompare(b.date));
   const sorted = allSorted.filter(h => h.rmssd !== null && h.rmssd !== undefined);
   const latest = sorted[sorted.length - 1];
   const rhrSeries = getCombinedRhrSeries();
-  const hpSorted = [...hooperLogs].sort((a, b) => a.date.localeCompare(b.date));
+  const hpSorted = [...AppState.hooperLogs].sort((a, b) => a.date.localeCompare(b.date));
   const latestHooper = hpSorted.length ? hpSorted[hpSorted.length - 1] : null;
   const todayStr = isoDaysAgo(0);
-  const pastWorkouts = workouts.filter(w => w.date && w.date <= todayStr).sort((a, b) => a.date.localeCompare(b.date));
+  const pastWorkouts = AppState.workouts.filter(w => w.date && w.date <= todayStr).sort((a, b) => a.date.localeCompare(b.date));
 
   if (pastWorkouts.length === 0 && !latest && rhrSeries.length === 0 && !latestHooper) {
     return {
@@ -240,10 +240,10 @@ function computeReadinessState(precomputedMetrics) {
   const isRhrCalibrating = recentRhrPool.length < 2;
   const rhrBaseline = !isRhrCalibrating
     ? (recentRhrPool.reduce((a, b) => a + b.hrRest, 0) / recentRhrPool.length)
-    : (latestRhr ? latestRhr.hrRest : (profile.hrRest || 58));
+    : (latestRhr ? latestRhr.hrRest : (AppState.profile.hrRest || 58));
 
   const recentHrvPrev = latest ? sorted.filter(h => h.date !== latest.date && daysBetweenDates(h.date, latest.date) <= 21).slice(-7) : [];
-  const isHrvCalibrating = !profile.hrvPaused && latest && recentHrvPrev.length < 2;
+  const isHrvCalibrating = !AppState.profile.hrvPaused && latest && recentHrvPrev.length < 2;
   const baseline = recentHrvPrev.length >= 2
     ? (recentHrvPrev.reduce((a, b) => a + b.rmssd, 0) / recentHrvPrev.length)
     : (latest ? latest.rmssd : 0);
@@ -267,8 +267,8 @@ function computeReadinessState(precomputedMetrics) {
   const isModHooper = Boolean(activeHooper && !isHighHooper && (activeHooper.total >= 13 || hpDelta >= 3 || hpPeak >= 5));
 
   // Unified freshness window for HRV
-  const hasFreshHrv = !profile.hrvPaused && !isHrvCalibrating && !skippedHrvDates.includes(todayStr) && latest && latest.date === todayStr;
-  const recentHrv = (!hasFreshHrv && !profile.hrvPaused && !isHrvCalibrating)
+  const hasFreshHrv = !AppState.profile.hrvPaused && !isHrvCalibrating && !AppState.skippedHrvDates.includes(todayStr) && latest && latest.date === todayStr;
+  const recentHrv = (!hasFreshHrv && !AppState.profile.hrvPaused && !isHrvCalibrating)
     ? sorted.filter(h => {
       const diff = daysBetweenDates(h.date, todayStr);
       return diff >= 1 && diff <= 2 && !hadExtremeWorkoutSince(h.date);
@@ -282,7 +282,7 @@ function computeReadinessState(precomputedMetrics) {
 
   // Unified freshness window for morning RHR
   const todayAllRow = allSorted.find(h => h.date === todayStr);
-  const rhrTodayVal = morningRhrMap[todayStr] || (todayAllRow && todayAllRow.hrRest ? todayAllRow.hrRest : null);
+  const rhrTodayVal = AppState.morningRhrMap[todayStr] || (todayAllRow && todayAllRow.hrRest ? todayAllRow.hrRest : null);
   const hasFreshRhr = !isRhrCalibrating && rhrTodayVal !== null;
   const recentRhr12 = (!isRhrCalibrating && !hasFreshRhr && rhrSeries.length)
     ? rhrSeries.filter(x => {
@@ -323,7 +323,7 @@ function computeReadinessState(precomputedMetrics) {
   const isShortRest = !isLongPause && !isMedPause && daysSinceLastWorkout !== null && daysSinceLastWorkout >= 5 && daysSinceLastWorkout <= 7;
 
   const calParts = [];
-  if (isHrvCalibrating && !profile.hrvPaused) calParts.push('HRV');
+  if (isHrvCalibrating && !AppState.profile.hrvPaused) calParts.push('HRV');
   if (isRhrCalibrating && rhrTodayVal !== null) calParts.push('пульса покоя');
   let contextNote = '';
   if (noMorningData) {
@@ -353,12 +353,12 @@ function computeReadinessState(precomputedMetrics) {
     const hrv21 = sorted.filter(h => (h.date || '') >= win21);
     const rhr21 = rhrSeries.filter(x => (x.date || '') >= win21);
     const hasHpHistory = hp21.length > 0;
-    const hasPhysHistory = profile.hrvPaused ? (rhr21.length > 0) : (hrv21.length > 0 || rhr21.length > 0);
+    const hasPhysHistory = AppState.profile.hrvPaused ? (rhr21.length > 0) : (hrv21.length > 0 || rhr21.length > 0);
     const hasAnyHistory = pastWorkouts.length > 0 || hpSorted.length > 0 || sorted.length > 0 || rhrSeries.length > 0;
     if (!hasAnyHistory) return '';
 
-    const physCount = profile.hrvPaused ? rhr21.length : Math.max(hrv21.length, rhr21.length);
-    const physLabel = profile.hrvPaused ? 'утреннего ЧСС' : (hrv21.length > 0 ? 'HRV' : 'утреннего ЧСС');
+    const physCount = AppState.profile.hrvPaused ? rhr21.length : Math.max(hrv21.length, rhr21.length);
+    const physLabel = AppState.profile.hrvPaused ? 'утреннего ЧСС' : (hrv21.length > 0 ? 'HRV' : 'утреннего ЧСС');
     const hpCount = hp21.length;
 
     const needsPhysWeek = hasPhysHistory && physCount < 7;

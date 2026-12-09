@@ -52,7 +52,7 @@ function getAgeFromBirthDate(birthDateStr) {
   return (age >= 12 && age <= 99) ? age : null;
 }
 
-function getProfileAge(p = profile) {
+function getProfileAge(p = AppState.profile) {
   const fromDob = getAgeFromBirthDate(p && p.birthDate);
   if (fromDob !== null) return fromDob;
   const a = p && Number(p.age);

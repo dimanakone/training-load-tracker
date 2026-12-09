@@ -47,7 +47,7 @@ window.parseWorkoutCSV = function (csvText, fileName) {
       durationMin,
       distanceKm,
       hrAvg,
-      hrMax: hrAvg ? Math.min(profile.hrMax, hrAvg + 18) : null,
+      hrMax: hrAvg ? Math.min(AppState.profile.hrMax, hrAvg + 18) : null,
       rpe: null,
       note: '',
       source: fileName,

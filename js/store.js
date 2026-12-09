@@ -213,7 +213,7 @@ const SyncAdapter = {
     if (!Array.isArray(incomingList) || !incomingList.length) return { added: 0, skipped: 0 };
     let added = 0, skipped = 0, updatedSegs = 0;
     for (const item of incomingList) {
-      const existing = workouts.find(ex => {
+      const existing = AppState.workouts.find(ex => {
         if (item.id && ex.id && item.id === ex.id) return true;
         if (item.externalId && ex.externalId && item.externalId === ex.externalId) return true;
         if (item.startedAt && ex.startedAt) {
@@ -237,7 +237,7 @@ const SyncAdapter = {
         skipped++;
         continue;
       }
-      workouts.unshift({
+      AppState.workouts.unshift({
         ...item,
         sport: normalizeSportType(item.sport),
         durationSec: getWorkoutSec(item),
@@ -246,7 +246,7 @@ const SyncAdapter = {
       added++;
     }
     if (added > 0 || updatedSegs > 0) {
-      sortWorkoutsChrono(workouts);
+      sortWorkoutsChrono(AppState.workouts);
       saveState();
       renderAll();
     }
@@ -278,22 +278,22 @@ function filterByPeriod(items, periodVal) {
 
 async function loadState() {
   const p = await DataStore.get(STORAGE_KEY_PROFILE, null);
-  if (p) profile = { ...profile, ...p };
+  if (p) AppState.profile = { ...AppState.profile, ...p };
   const w = await DataStore.get(STORAGE_KEY_WORKOUTS, null);
-  workouts = Array.isArray(w) ? w.map(item => ({ ...item, sport: normalizeSportType(item.sport) })) : [];
+  AppState.workouts = Array.isArray(w) ? w.map(item => ({ ...item, sport: normalizeSportType(item.sport) })) : [];
   const h = await DataStore.get(STORAGE_KEY_HRV, null);
-  hrvLogs = Array.isArray(h) ? h : [];
+  AppState.hrvLogs = Array.isArray(h) ? h : [];
   const hp = await DataStore.get(STORAGE_KEY_HOOPER, null);
-  hooperLogs = Array.isArray(hp) ? hp : [];
+  AppState.hooperLogs = Array.isArray(hp) ? hp : [];
   const wl = await DataStore.get(STORAGE_KEY_WEIGHT, null);
-  weightLogs = Array.isArray(wl) ? wl : [];
+  AppState.weightLogs = Array.isArray(wl) ? wl : [];
   const tg = await DataStore.get(STORAGE_KEY_TAGS, null);
-  dayTagsMap = (tg && typeof tg === 'object' && !Array.isArray(tg)) ? tg : {};
+  AppState.dayTagsMap = (tg && typeof tg === 'object' && !Array.isArray(tg)) ? tg : {};
   const rhrRaw = await DataStore.get(STORAGE_KEY_RHR, null);
-  morningRhrMap = (rhrRaw && typeof rhrRaw === 'object' && !Array.isArray(rhrRaw)) ? rhrRaw : {};
+  AppState.morningRhrMap = (rhrRaw && typeof rhrRaw === 'object' && !Array.isArray(rhrRaw)) ? rhrRaw : {};
   const skipRaw = await DataStore.get(STORAGE_KEY_SKIP_HRV, null);
-  skippedHrvDates = Array.isArray(skipRaw) ? skipRaw : [];
-  sortWorkoutsChrono(workouts);
+  AppState.skippedHrvDates = Array.isArray(skipRaw) ? skipRaw : [];
+  sortWorkoutsChrono(AppState.workouts);
 }
 
 // Tombstones для удалённых из Intervals.icu записей: хранят время удаления и истекают по TTL,
@@ -326,14 +326,14 @@ function tombstoneSet(list, now = Date.now()) {
 function addTombstone(key, value) {
   if (!value) return;
   const now = Date.now();
-  const list = pruneTombstones(profile[key], now).filter(t => t.v !== value);
+  const list = pruneTombstones(AppState.profile[key], now).filter(t => t.v !== value);
   list.push({ v: value, at: now });
-  profile[key] = list;
+  AppState.profile[key] = list;
 }
 
 function removeTombstone(key, value) {
   if (!value) return;
-  profile[key] = pruneTombstones(profile[key]).filter(t => t.v !== value);
+  AppState.profile[key] = pruneTombstones(AppState.profile[key]).filter(t => t.v !== value);
 }
 
 function recordDeletedIcuWorkout(w) {
@@ -454,14 +454,14 @@ function mergeCloudValue(key, localVal, remoteVal) {
 }
 
 async function saveState() {
-  await DataStore.set(STORAGE_KEY_PROFILE, profile);
-  await DataStore.set(STORAGE_KEY_WORKOUTS, workouts);
-  await DataStore.set(STORAGE_KEY_HRV, hrvLogs);
-  await DataStore.set(STORAGE_KEY_HOOPER, hooperLogs);
-  await DataStore.set(STORAGE_KEY_WEIGHT, weightLogs);
-  await DataStore.set(STORAGE_KEY_TAGS, dayTagsMap);
-  await DataStore.set(STORAGE_KEY_RHR, morningRhrMap);
-  await DataStore.set(STORAGE_KEY_SKIP_HRV, skippedHrvDates);
+  await DataStore.set(STORAGE_KEY_PROFILE, AppState.profile);
+  await DataStore.set(STORAGE_KEY_WORKOUTS, AppState.workouts);
+  await DataStore.set(STORAGE_KEY_HRV, AppState.hrvLogs);
+  await DataStore.set(STORAGE_KEY_HOOPER, AppState.hooperLogs);
+  await DataStore.set(STORAGE_KEY_WEIGHT, AppState.weightLogs);
+  await DataStore.set(STORAGE_KEY_TAGS, AppState.dayTagsMap);
+  await DataStore.set(STORAGE_KEY_RHR, AppState.morningRhrMap);
+  await DataStore.set(STORAGE_KEY_SKIP_HRV, AppState.skippedHrvDates);
 }
 
 function hasDemoRecords() {
@@ -469,10 +469,10 @@ function hasDemoRecords() {
   const demoHIds = new Set(getInitialSampleHrv().map(x => x.id));
   const demoHpIds = new Set(getInitialSampleHooper().map(x => x.id));
   const demoWtIds = new Set(getInitialSampleWeight().map(x => x.id));
-  return workouts.some(w => demoWIds.has(w.id))
-    || hrvLogs.some(h => demoHIds.has(h.id))
-    || hooperLogs.some(hp => demoHpIds.has(hp.id))
-    || weightLogs.some(wt => demoWtIds.has(wt.id));
+  return AppState.workouts.some(w => demoWIds.has(w.id))
+    || AppState.hrvLogs.some(h => demoHIds.has(h.id))
+    || AppState.hooperLogs.some(hp => demoHpIds.has(hp.id))
+    || AppState.weightLogs.some(wt => demoWtIds.has(wt.id));
 }
 
 function clearDemoRecordsKeepReal() {
@@ -480,70 +480,40 @@ function clearDemoRecordsKeepReal() {
   const demoHIds = new Set(getInitialSampleHrv().map(x => x.id));
   const demoHpIds = new Set(getInitialSampleHooper().map(x => x.id));
   const demoWtIds = new Set(getInitialSampleWeight().map(x => x.id));
-  workouts = workouts.filter(w => !demoWIds.has(w.id));
-  hrvLogs = hrvLogs.filter(h => !demoHIds.has(h.id));
-  hooperLogs = hooperLogs.filter(h => !demoHpIds.has(h.id));
-  weightLogs = weightLogs.filter(wt => !demoWtIds.has(wt.id));
-  const realHrvDates = new Set(hrvLogs.map(h => h.date));
-  const realHpDates = new Set(hooperLogs.map(h => h.date));
-  Object.keys(dayTagsMap).forEach(d => {
-    if (!realHrvDates.has(d) && !realHpDates.has(d)) delete dayTagsMap[d];
+  AppState.workouts = AppState.workouts.filter(w => !demoWIds.has(w.id));
+  AppState.hrvLogs = AppState.hrvLogs.filter(h => !demoHIds.has(h.id));
+  AppState.hooperLogs = AppState.hooperLogs.filter(h => !demoHpIds.has(h.id));
+  AppState.weightLogs = AppState.weightLogs.filter(wt => !demoWtIds.has(wt.id));
+  const realHrvDates = new Set(AppState.hrvLogs.map(h => h.date));
+  const realHpDates = new Set(AppState.hooperLogs.map(h => h.date));
+  Object.keys(AppState.dayTagsMap).forEach(d => {
+    if (!realHrvDates.has(d) && !realHpDates.has(d)) delete AppState.dayTagsMap[d];
   });
-  Object.keys(morningRhrMap).forEach(d => {
-    if (!realHrvDates.has(d)) delete morningRhrMap[d];
+  Object.keys(AppState.morningRhrMap).forEach(d => {
+    if (!realHrvDates.has(d)) delete AppState.morningRhrMap[d];
   });
   saveState();
 }
 
 function loadSampleDemoData() {
-  workouts = getInitialSampleWorkouts();
-  sortWorkoutsChrono(workouts);
-  hrvLogs = getInitialSampleHrv();
-  hooperLogs = getInitialSampleHooper();
-  weightLogs = getInitialSampleWeight();
-  dayTagsMap = {
+  AppState.workouts = getInitialSampleWorkouts();
+  sortWorkoutsChrono(AppState.workouts);
+  AppState.hrvLogs = getInitialSampleHrv();
+  AppState.hooperLogs = getInitialSampleHooper();
+  AppState.weightLogs = getInitialSampleWeight();
+  AppState.dayTagsMap = {
     [isoDaysAgo(23)]: ['Тяжёлые ноги'],
     [isoDaysAgo(19)]: ['Недосып'],
     [isoDaysAgo(12)]: ['Стресс'],
     [isoDaysAgo(6)]: ['Тяжёлые ноги']
   };
-  morningRhrMap = {};
-  skippedHrvDates = [];
+  AppState.morningRhrMap = {};
+  AppState.skippedHrvDates = [];
   saveState();
   renderAll();
 }
 
-// Живые привязки к AppState для обратной совместимости с модулями,
-// которые ещё используют неявные глобальные переменные.
-const stateAliases = [
-  'weightLogs', 'chartWeight', 'weightChartMode', 'weightChartDays',
-  'weightHistoryPeriod', 'weightVisibleLimit', 'zoneSummaryDays',
-  'calendarMetric', 'weeklyChartMode', 'weeklyChartCount',
-  'morningRhrMap', 'skippedHrvDates', 'dayTagsMap',
-  'selectedCheckinTags', 'selectedHooperTags', 'responseLoadMetric',
-  'responseChartDays', 'chartLoadResponse', 'zonesViewMode',
-  'chartZonesDoughnut', 'weightLoadDays', 'chartWeightLoad',
-  'profile', 'workouts', 'workoutsSportFilter', 'loadSportFilter',
-  'workoutsVisibleLimit', 'workoutsDateFrom', 'workoutsDateTo',
-  'workoutsSearchQuery', 'hrvPeriod', 'hrvVisibleLimit', 'hooperPeriod',
-  'hooperVisibleLimit', 'activeRpeWorkoutId', 'isNewRpeWorkout',
-  'rpeModalMode', 'draftSegments', 'selectedRpeValue', 'chartCompare',
-  'chartWeekly', 'hrvLogs', 'chartHrv', 'bleDevice', 'bleRrBuffer',
-  'bleTimerInterval', 'blePhase', 'bleSecondsLeft', 'bleLastHr',
-  'hooperLogs', 'chartHooper'
-];
 const globalObj = typeof globalThis !== 'undefined' ? globalThis : window;
-for (const key of stateAliases) {
-  const descriptor = {
-    get() { return AppState[key]; },
-    set(v) { AppState[key] = v; },
-    configurable: true
-  };
-  Object.defineProperty(globalObj, key, descriptor);
-  if (globalObj !== window) {
-    Object.defineProperty(window, key, descriptor);
-  }
-}
 // filterByPeriod — функция, не свойство AppState
 Object.defineProperty(globalObj, 'filterByPeriod', {
   value: filterByPeriod,

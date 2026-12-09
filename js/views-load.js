@@ -73,7 +73,7 @@ function renderKpis(precomputedMetrics) {
     }
   };
 
-  const goals = profile || {};
+  const goals = AppState.profile || {};
   const goalTime = Number(goals.weeklyGoalTimeMin) || 0;
   const goalDist = Number(goals.weeklyGoalDistKm) || 0;
   const goalSrpe = Number(goals.weeklyGoalSrpe) || 0;
@@ -241,7 +241,7 @@ function renderLoadHeatmap() {
     weekDist = Math.round((weekDist + dayDist) * 10) / 10;
     weekTime += dayTime;
 
-    const isVolMode = calendarMetric === 'vol';
+    const isVolMode = AppState.calendarMetric === 'vol';
     const hasActivity = isVolMode ? (dayTime > 0 || dayDist > 0) : (dayLoad > 0 || dayTrimp > 0);
 
     let cls = 'bg-slate-100 text-slate-500 border-slate-200';
@@ -350,7 +350,7 @@ function renderZonesSummary() {
   const badgeEl = document.getElementById('zones-summary-badge');
   if (!barEl || !legEl || !polEl) return;
 
-  const cutoff = isoDaysAgo(zoneSummaryDays - 1);
+  const cutoff = isoDaysAgo(AppState.zoneSummaryDays - 1);
   const filteredW = getFilteredLoadWorkouts().filter(w => w.date >= cutoff);
   const totals = [0, 0, 0, 0, 0];
   filteredW.forEach(w => {
@@ -365,13 +365,13 @@ function renderZonesSummary() {
 
   const barView = document.getElementById('zones-bar-view');
   const chartView = document.getElementById('zones-chart-view');
-  if (barView) barView.classList.toggle('hidden', zonesViewMode !== 'bar');
-  if (chartView) chartView.classList.toggle('hidden', zonesViewMode !== 'chart');
+  if (barView) barView.classList.toggle('hidden', AppState.zonesViewMode !== 'bar');
+  if (chartView) chartView.classList.toggle('hidden', AppState.zonesViewMode !== 'chart');
 
   if (totalMin <= 0) {
     barEl.innerHTML = '<div class="w-full h-full bg-slate-200/70"></div>';
     legEl.innerHTML = '';
-    if (chartZonesDoughnut) { chartZonesDoughnut.destroy(); chartZonesDoughnut = null; }
+    if (AppState.chartZonesDoughnut) { AppState.chartZonesDoughnut.destroy(); AppState.chartZonesDoughnut = null; }
     polEl.innerHTML = '<span class="text-slate-400">Нет данных с пульсом за выбранный период</span>';
     if (badgeEl) {
       badgeEl.textContent = 'Нет данных';
@@ -423,8 +423,8 @@ function renderZonesSummary() {
   `;
 
   const doughnutCanvas = document.getElementById('chart-zones-doughnut');
-  if (doughnutCanvas && zonesViewMode === 'chart') {
-    chartZonesDoughnut = upsertChart(chartZonesDoughnut, doughnutCanvas, {
+  if (doughnutCanvas && AppState.zonesViewMode === 'chart') {
+    AppState.chartZonesDoughnut = upsertChart(AppState.chartZonesDoughnut, doughnutCanvas, {
       type: 'doughnut',
       data: {
         labels: totals.map((v, i) => `Z${i + 1} (${pcts[i]}%)`),
@@ -463,18 +463,18 @@ function renderZonesSummary() {
 function buildWeeklyReportHtml() {
   const m = computeMetrics();
   const cutoff7 = isoDaysAgo(6);
-  const weekWorkouts = workouts.filter(w => w.date >= cutoff7).sort((a, b) => a.date.localeCompare(b.date));
-  const weekHrv = hrvLogs.filter(h => h.date >= cutoff7 && h.rmssd !== null && h.rmssd !== undefined);
+  const weekWorkouts = AppState.workouts.filter(w => w.date >= cutoff7).sort((a, b) => a.date.localeCompare(b.date));
+  const weekHrv = AppState.hrvLogs.filter(h => h.date >= cutoff7 && h.rmssd !== null && h.rmssd !== undefined);
   const avgRmssd = weekHrv.length ? (weekHrv.reduce((a, b) => a + b.rmssd, 0) / weekHrv.length).toFixed(1) : '—';
   const weekRhr = getCombinedRhrSeries().filter(x => x.date >= cutoff7);
   const avgRhr = weekRhr.length ? (weekRhr.reduce((a, b) => a + b.hrRest, 0) / weekRhr.length).toFixed(1) : '—';
-  const weekHp = hooperLogs.filter(h => h.date >= cutoff7);
+  const weekHp = AppState.hooperLogs.filter(h => h.date >= cutoff7);
   const avgHp = weekHp.length ? (weekHp.reduce((a, b) => a + b.total, 0) / weekHp.length).toFixed(1) : '—';
 
   const recentTags = [];
   for (let i = 6; i >= 0; i--) {
     const ds = isoDaysAgo(i);
-    if (dayTagsMap[ds] && dayTagsMap[ds].length) recentTags.push(`${ds.slice(5)}: ${dayTagsMap[ds].join(', ')}`);
+    if (AppState.dayTagsMap[ds] && AppState.dayTagsMap[ds].length) recentTags.push(`${ds.slice(5)}: ${AppState.dayTagsMap[ds].join(', ')}`);
   }
 
   const rowsHtml = weekWorkouts.length
@@ -496,13 +496,13 @@ function buildWeeklyReportHtml() {
           <h2 class="text-lg font-bold text-slate-900">Недельный отчёт спортсмена</h2>
           <p class="text-xs text-slate-500">${escapeHtml(currentUser.name)} · Период: ${cutoff7} — ${isoDaysAgo(0)}</p>
         </div>
-        <div class="text-right text-xs text-slate-500">ЧСС покоя / макс: <strong>${profile.hrRest} / ${profile.hrMax}</strong></div>
+        <div class="text-right text-xs text-slate-500">ЧСС покоя / макс: <strong>${AppState.profile.hrRest} / ${AppState.profile.hrMax}</strong></div>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
         <div class="p-3 rounded-xl border border-slate-200 bg-slate-50"><div class="text-slate-500">Нагрузка 7 дн.</div><div class="text-lg font-bold">${m.weeklyLoad}</div></div>
         <div class="p-3 rounded-xl border border-slate-200 bg-slate-50"><div class="text-slate-500">ACWR / TSB</div><div class="text-lg font-bold">${m.acwr ? m.acwr.toFixed(2) : '—'} / ${m.tsb > 0 ? '+' + m.tsb : m.tsb}</div></div>
-        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50"><div class="text-slate-500">${profile.hrvPaused ? 'Средний утр. ЧСС' : 'Средний HRV'}</div><div class="text-lg font-bold">${profile.hrvPaused ? `${avgRhr} уд/м` : `${avgRmssd} мс`}</div></div>
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50"><div class="text-slate-500">${AppState.profile.hrvPaused ? 'Средний утр. ЧСС' : 'Средний HRV'}</div><div class="text-lg font-bold">${AppState.profile.hrvPaused ? `${avgRhr} уд/м` : `${avgRmssd} мс`}</div></div>
         <div class="p-3 rounded-xl border border-slate-200 bg-slate-50"><div class="text-slate-500">Средний Хупер</div><div class="text-lg font-bold">${avgHp} / 28</div></div>
       </div>
 

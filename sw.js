@@ -1,4 +1,4 @@
-const CACHE_NAME = 'treker-nagruzki-v0.39.0';
+const CACHE_NAME = 'treker-nagruzki-v0.39.1';
 const STATIC_ASSETS = [
   './',
   './index.html',

@@ -10,12 +10,12 @@ window.initWorkoutJournalEvents = function () {
     const clr = document.getElementById('btn-workouts-date-clear');
     const btn = document.getElementById('btn-workouts-period');
     const lbl = document.getElementById('workouts-period-label');
-    const hasRange = !!(window.workoutsDateFrom || window.workoutsDateTo);
+    const hasRange = !!(AppState.workoutsDateFrom || AppState.workoutsDateTo);
     if (clr) clr.classList.toggle('hidden', !hasRange);
     if (lbl) {
-      if (window.workoutsDateFrom && window.workoutsDateTo) lbl.textContent = `${formatShortDate(window.workoutsDateFrom)} – ${formatShortDate(window.workoutsDateTo)}`;
-      else if (window.workoutsDateFrom) lbl.textContent = `с ${formatShortDate(window.workoutsDateFrom)}`;
-      else if (window.workoutsDateTo) lbl.textContent = `по ${formatShortDate(window.workoutsDateTo)}`;
+      if (AppState.workoutsDateFrom && AppState.workoutsDateTo) lbl.textContent = `${formatShortDate(AppState.workoutsDateFrom)} – ${formatShortDate(AppState.workoutsDateTo)}`;
+      else if (AppState.workoutsDateFrom) lbl.textContent = `с ${formatShortDate(AppState.workoutsDateFrom)}`;
+      else if (AppState.workoutsDateTo) lbl.textContent = `по ${formatShortDate(AppState.workoutsDateTo)}`;
       else lbl.textContent = 'Период';
     }
     if (btn) {
@@ -33,42 +33,42 @@ window.initWorkoutJournalEvents = function () {
     if (periodPop) periodPop.classList.add('hidden');
   });
   document.getElementById('workouts-date-from').addEventListener('change', (e) => {
-    window.workoutsDateFrom = e.target.value || '';
-    window.workoutsVisibleLimit = 15;
+    AppState.workoutsDateFrom = e.target.value || '';
+    AppState.workoutsVisibleLimit = 15;
     syncWorkoutsPeriodUI();
     renderWorkoutsJournal();
   });
   document.getElementById('workouts-date-to').addEventListener('change', (e) => {
-    window.workoutsDateTo = e.target.value || '';
-    window.workoutsVisibleLimit = 15;
+    AppState.workoutsDateTo = e.target.value || '';
+    AppState.workoutsVisibleLimit = 15;
     syncWorkoutsPeriodUI();
     renderWorkoutsJournal();
   });
   document.getElementById('btn-workouts-date-clear').addEventListener('click', () => {
-    window.workoutsDateFrom = '';
-    window.workoutsDateTo = '';
+    AppState.workoutsDateFrom = '';
+    AppState.workoutsDateTo = '';
     document.getElementById('workouts-date-from').value = '';
     document.getElementById('workouts-date-to').value = '';
-    window.workoutsVisibleLimit = 15;
+    AppState.workoutsVisibleLimit = 15;
     syncWorkoutsPeriodUI();
     renderWorkoutsJournal();
   });
   document.getElementById('workouts-sport-filter').addEventListener('change', (e) => {
-    window.workoutsSportFilter = e.target.value;
+    AppState.workoutsSportFilter = e.target.value;
     renderWorkoutsJournal();
   });
   document.getElementById('workouts-search').addEventListener('input', (e) => {
-    window.workoutsSearchQuery = e.target.value;
-    window.workoutsVisibleLimit = 15;
+    AppState.workoutsSearchQuery = e.target.value;
+    AppState.workoutsVisibleLimit = 15;
     renderWorkoutsJournal();
   });
   document.addEventListener('click', (e) => {
     if (!e.target.closest('[data-clear-workout-filters]')) return;
-    window.workoutsSearchQuery = '';
-    window.workoutsSportFilter = 'all';
-    window.workoutsDateFrom = '';
-    window.workoutsDateTo = '';
-    window.workoutsVisibleLimit = 15;
+    AppState.workoutsSearchQuery = '';
+    AppState.workoutsSportFilter = 'all';
+    AppState.workoutsDateFrom = '';
+    AppState.workoutsDateTo = '';
+    AppState.workoutsVisibleLimit = 15;
     document.getElementById('workouts-search').value = '';
     document.getElementById('workouts-sport-filter').value = 'all';
     document.getElementById('workouts-date-from').value = '';
@@ -78,7 +78,7 @@ window.initWorkoutJournalEvents = function () {
     renderWorkoutsJournal();
   });
   document.getElementById('btn-workouts-more').addEventListener('click', () => {
-    window.workoutsVisibleLimit += 15;
+    AppState.workoutsVisibleLimit += 15;
     renderWorkoutsJournal();
   });
 };

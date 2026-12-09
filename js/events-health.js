@@ -10,7 +10,7 @@ function initHealthEvents() {
     const bfInput = document.getElementById('w-bodyfat-pct');
     const delBtn = document.getElementById('btn-delete-weight');
     dtInput.value = dateStr;
-    const ex = weightLogs.find(x => x.date === dateStr);
+    const ex = AppState.weightLogs.find(x => x.date === dateStr);
     wInput.value = (ex && ex.weight !== null && ex.weight !== undefined) ? ex.weight : '';
     bfInput.value = (ex && ex.bodyFat !== null && ex.bodyFat !== undefined) ? ex.bodyFat : '';
     if (delBtn) delBtn.classList.toggle('hidden', !ex);
@@ -31,7 +31,7 @@ function initHealthEvents() {
       'Да, удалить',
       () => {
         if (typeof recordDeletedIcuWeightDate === 'function') recordDeletedIcuWeightDate(dt);
-        weightLogs = weightLogs.filter(x => x.date !== dt);
+        AppState.weightLogs = AppState.weightLogs.filter(x => x.date !== dt);
         saveState();
         renderWeightPanel();
         modalWeight.classList.add('hidden');
@@ -65,7 +65,7 @@ function initHealthEvents() {
 
   document.querySelectorAll('.weight-chart-mode-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      weightChartMode = btn.getAttribute('data-weight-mode') || 'weight';
+      AppState.weightChartMode = btn.getAttribute('data-weight-mode') || 'weight';
       document.querySelectorAll('.weight-chart-mode-btn').forEach(b => {
         const act = b === btn;
         b.className = `weight-chart-mode-btn px-2.5 py-1 rounded-md ${act ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
@@ -75,8 +75,8 @@ function initHealthEvents() {
   });
   document.querySelectorAll('.weight-days-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      weightChartDays = parseInt(btn.getAttribute('data-weight-days'), 10) || 14;
-      weightVisibleLimit = 20;
+      AppState.weightChartDays = parseInt(btn.getAttribute('data-weight-days'), 10) || 14;
+      AppState.weightVisibleLimit = 20;
       document.querySelectorAll('.weight-days-btn').forEach(b => {
         const act = b === btn;
         b.className = `weight-days-btn px-2 py-1 rounded-md ${act ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
@@ -85,17 +85,17 @@ function initHealthEvents() {
     });
   });
   document.getElementById('weight-period-filter')?.addEventListener('change', (e) => {
-    weightHistoryPeriod = e.target.value;
-    weightVisibleLimit = parseInt(weightHistoryPeriod, 10) || 14;
-    renderWeightHistoryTable([...weightLogs].sort((a, b) => a.date.localeCompare(b.date)));
+    AppState.weightHistoryPeriod = e.target.value;
+    AppState.weightVisibleLimit = parseInt(AppState.weightHistoryPeriod, 10) || 14;
+    renderWeightHistoryTable([...AppState.weightLogs].sort((a, b) => a.date.localeCompare(b.date)));
   });
   document.getElementById('btn-weight-more')?.addEventListener('click', () => {
-    weightVisibleLimit += (parseInt(weightHistoryPeriod, 10) || 14);
-    renderWeightHistoryTable([...weightLogs].sort((a, b) => a.date.localeCompare(b.date)));
+    AppState.weightVisibleLimit += (parseInt(AppState.weightHistoryPeriod, 10) || 14);
+    renderWeightHistoryTable([...AppState.weightLogs].sort((a, b) => a.date.localeCompare(b.date)));
   });
   document.getElementById('btn-clear-weight')?.addEventListener('click', () => {
     openConfirmModal('Очистить историю веса?', 'Все сохранённые замеры веса и процента жира будут удалены.', 'Очистить', () => {
-      weightLogs = [];
+      AppState.weightLogs = [];
       saveState();
       renderWeightPanel();
       showToast('История замеров веса очищена');
@@ -122,13 +122,13 @@ function initHealthEvents() {
   document.getElementById('btn-ble-stop').addEventListener('click', stopBleSession);
   const modalHrv = document.getElementById('modal-hrv');
   const loadHrvForDate = (dt) => {
-    const hrvEntry = hrvLogs.find(h => h.date === dt);
-    document.getElementById('h-rmssd-wrap').classList.toggle('hidden', !!profile.hrvPaused);
-    document.getElementById('hrv-modal-title').textContent = profile.hrvPaused ? 'Утренний пульс покоя (RHR)' : 'Утренний замер HRV и ЧСС';
+    const hrvEntry = AppState.hrvLogs.find(h => h.date === dt);
+    document.getElementById('h-rmssd-wrap').classList.toggle('hidden', !!AppState.profile.hrvPaused);
+    document.getElementById('hrv-modal-title').textContent = AppState.profile.hrvPaused ? 'Утренний пульс покоя (RHR)' : 'Утренний замер HRV и ЧСС';
     document.getElementById('h-rmssd').value = hrvEntry ? hrvEntry.rmssd : '';
-    document.getElementById('h-hr').value = morningRhrMap[dt] || (hrvEntry && hrvEntry.hrRest) || (profile.hrRest || 56);
+    document.getElementById('h-hr').value = AppState.morningRhrMap[dt] || (hrvEntry && hrvEntry.hrRest) || (AppState.profile.hrRest || 56);
     const delHrvBtn = document.getElementById('btn-delete-hrv');
-    if (delHrvBtn) delHrvBtn.classList.toggle('hidden', !(hrvEntry || morningRhrMap[dt] || skippedHrvDates.includes(dt)));
+    if (delHrvBtn) delHrvBtn.classList.toggle('hidden', !(hrvEntry || AppState.morningRhrMap[dt] || AppState.skippedHrvDates.includes(dt)));
   };
   document.getElementById('btn-add-hrv').addEventListener('click', () => {
     const dt = isoDaysAgo(0);
@@ -151,9 +151,9 @@ function initHealthEvents() {
         `Вы действительно хотите удалить утренний замер за ${dt}? Это действие нельзя отменить.`,
         'Да, удалить',
         () => {
-          delete morningRhrMap[dt];
-          hrvLogs = hrvLogs.filter(x => x.date !== dt);
-          skippedHrvDates = skippedHrvDates.filter(d => d !== dt);
+          delete AppState.morningRhrMap[dt];
+          AppState.hrvLogs = AppState.hrvLogs.filter(x => x.date !== dt);
+          AppState.skippedHrvDates = AppState.skippedHrvDates.filter(d => d !== dt);
           if (typeof recordDeletedIcuHrvDate === 'function') recordDeletedIcuHrvDate(dt);
           saveState();
           renderAll();
@@ -168,7 +168,7 @@ function initHealthEvents() {
     const dt = document.getElementById('h-date').value;
     const rmssd = parseFloat(document.getElementById('h-rmssd').value);
     const hrIn = parseInt(document.getElementById('h-hr').value, 10);
-    const hasRmssd = !profile.hrvPaused && !isNaN(rmssd) && rmssd > 0;
+    const hasRmssd = !AppState.profile.hrvPaused && !isNaN(rmssd) && rmssd > 0;
     const hasHr = !isNaN(hrIn) && hrIn >= 30 && hrIn <= 140;
 
     if (!hasRmssd && !hasHr) {
@@ -176,9 +176,9 @@ function initHealthEvents() {
       return;
     }
     if (typeof unmarkDeletedIcuHrvDate === 'function') unmarkDeletedIcuHrvDate(dt);
-    if (hasHr) morningRhrMap[dt] = hrIn;
+    if (hasHr) AppState.morningRhrMap[dt] = hrIn;
     if (hasRmssd) {
-      skippedHrvDates = skippedHrvDates.filter(d => d !== dt);
+      AppState.skippedHrvDates = AppState.skippedHrvDates.filter(d => d !== dt);
       upsertHrvLog({
         id: 'hrvman_' + Date.now(),
         date: dt,
@@ -188,8 +188,8 @@ function initHealthEvents() {
       });
       showToast('Утренний замер HRV сохранён', 'success');
     } else {
-      if (!skippedHrvDates.includes(dt)) skippedHrvDates.push(dt);
-      const existing = hrvLogs.find(x => x.date === dt);
+      if (!AppState.skippedHrvDates.includes(dt)) AppState.skippedHrvDates.push(dt);
+      const existing = AppState.hrvLogs.find(x => x.date === dt);
       upsertHrvLog({
         id: existing ? existing.id : ('rhr_' + Date.now()),
         date: dt,
@@ -219,12 +219,12 @@ function initHealthEvents() {
     document.getElementById(id).addEventListener('input', syncHooperPreview);
   });
   const loadHooperForDate = (dt) => {
-    const hpEntry = hooperLogs.find(h => h.date === dt);
+    const hpEntry = AppState.hooperLogs.find(h => h.date === dt);
     document.getElementById('hp-sleep').value = hpEntry ? hpEntry.sleep : 4;
     document.getElementById('hp-fatigue').value = hpEntry ? hpEntry.fatigue : 4;
     document.getElementById('hp-stress').value = hpEntry ? hpEntry.stress : 4;
     document.getElementById('hp-soreness').value = hpEntry ? hpEntry.soreness : 4;
-    selectedHooperTags = [...(dayTagsMap[dt] || [])];
+    AppState.selectedHooperTags = [...(AppState.dayTagsMap[dt] || [])];
     renderHooperTagsGrid();
     syncHooperPreview();
     const delHpBtn = document.getElementById('btn-delete-hooper');
@@ -251,8 +251,8 @@ function initHealthEvents() {
         `Вы действительно хотите удалить оценку Индекса Хупера за ${dt}? Это действие нельзя отменить.`,
         'Да, удалить',
         () => {
-          hooperLogs = hooperLogs.filter(x => x.date !== dt);
-          delete dayTagsMap[dt];
+          AppState.hooperLogs = AppState.hooperLogs.filter(x => x.date !== dt);
+          delete AppState.dayTagsMap[dt];
           saveState();
           renderAll();
           modalHooper.classList.add('hidden');
@@ -269,8 +269,8 @@ function initHealthEvents() {
     const soreness = parseInt(document.getElementById('hp-soreness').value, 10);
     const total = sleep + fatigue + stress + soreness;
     const hpDt = document.getElementById('hp-date').value;
-    if (selectedHooperTags.length > 0) dayTagsMap[hpDt] = [...selectedHooperTags];
-    else delete dayTagsMap[hpDt];
+    if (AppState.selectedHooperTags.length > 0) AppState.dayTagsMap[hpDt] = [...AppState.selectedHooperTags];
+    else delete AppState.dayTagsMap[hpDt];
     upsertHooperLog({ id: 'hp_' + Date.now(), date: hpDt, sleep, fatigue, stress, soreness, total });
     modalHooper.classList.add('hidden');
     showToast(`Индекс Хупера сохранён: ${total} / 28`, 'success');
@@ -291,7 +291,7 @@ function initHealthEvents() {
     document.getElementById('ci-preview-hooper').textContent = `${sl + fa + st + so} / 28`;
     const rmssdVal = parseFloat(document.getElementById('ci-rmssd').value);
     const ciWrap = document.getElementById('ci-preview-hrv-wrap');
-    if (profile.hrvPaused) {
+    if (AppState.profile.hrvPaused) {
       const hrV = parseInt(document.getElementById('ci-hr').value, 10);
       if (ciWrap) ciWrap.innerHTML = `Утр. ЧСС: <strong id="ci-preview-hrv">${!isNaN(hrV) ? `${hrV} уд/мин` : '—'}</strong>`;
     } else if (ciWrap) ciWrap.innerHTML = `HRV: <strong id="ci-preview-hrv">${!isNaN(rmssdVal) && rmssdVal > 0 ? `${rmssdVal} мс` : 'не указан'}</strong>`;
@@ -300,28 +300,28 @@ function initHealthEvents() {
     document.getElementById(id).addEventListener('input', syncCheckinPreview);
   });
   const loadCheckinForDate = (dt) => {
-    const hrvEntry = hrvLogs.find(h => h.date === dt);
-    const hpEntry = hooperLogs.find(h => h.date === dt);
-    document.getElementById('ci-rmssd-wrap').classList.toggle('hidden', !!profile.hrvPaused);
+    const hrvEntry = AppState.hrvLogs.find(h => h.date === dt);
+    const hpEntry = AppState.hooperLogs.find(h => h.date === dt);
+    document.getElementById('ci-rmssd-wrap').classList.toggle('hidden', !!AppState.profile.hrvPaused);
     const ciBleBar = document.getElementById('ci-ble-bar');
-    if (ciBleBar) ciBleBar.classList.toggle('hidden', !!profile.hrvPaused);
-    document.getElementById('checkin-modal-title').textContent = profile.hrvPaused ? 'Утренний чек-ин (ЧСС покоя + Хупер)' : 'Утренний чек-ин (HRV + Хупер)';
+    if (ciBleBar) ciBleBar.classList.toggle('hidden', !!AppState.profile.hrvPaused);
+    document.getElementById('checkin-modal-title').textContent = AppState.profile.hrvPaused ? 'Утренний чек-ин (ЧСС покоя + Хупер)' : 'Утренний чек-ин (HRV + Хупер)';
     document.getElementById('ci-rmssd').value = hrvEntry ? hrvEntry.rmssd : '';
-    document.getElementById('ci-hr').value = morningRhrMap[dt] || (hrvEntry && hrvEntry.hrRest) || (profile.hrRest || 56);
+    document.getElementById('ci-hr').value = AppState.morningRhrMap[dt] || (hrvEntry && hrvEntry.hrRest) || (AppState.profile.hrRest || 56);
     document.getElementById('ci-sleep').value = hpEntry ? hpEntry.sleep : 4;
     document.getElementById('ci-fatigue').value = hpEntry ? hpEntry.fatigue : 4;
     document.getElementById('ci-stress').value = hpEntry ? hpEntry.stress : 4;
     document.getElementById('ci-soreness').value = hpEntry ? hpEntry.soreness : 4;
-    const wEntry = weightLogs.find(x => x.date === dt);
+    const wEntry = AppState.weightLogs.find(x => x.date === dt);
     const ciW = document.getElementById('ci-weight');
     const ciBf = document.getElementById('ci-bodyfat');
     if (ciW) ciW.value = (wEntry && wEntry.weight !== null && wEntry.weight !== undefined) ? wEntry.weight : '';
     if (ciBf) ciBf.value = (wEntry && wEntry.bodyFat !== null && wEntry.bodyFat !== undefined) ? wEntry.bodyFat : '';
-    selectedCheckinTags = [...(dayTagsMap[dt] || [])];
+    AppState.selectedCheckinTags = [...(AppState.dayTagsMap[dt] || [])];
     renderCheckinTagsGrid();
     syncCheckinPreview();
     const delCiBtn = document.getElementById('btn-delete-checkin');
-    const hasAny = !!(hrvEntry || hpEntry || wEntry || morningRhrMap[dt] || skippedHrvDates.includes(dt));
+    const hasAny = !!(hrvEntry || hpEntry || wEntry || AppState.morningRhrMap[dt] || AppState.skippedHrvDates.includes(dt));
     if (delCiBtn) delCiBtn.classList.toggle('hidden', !hasAny);
   };
   document.querySelectorAll('.btn-open-checkin-trigger').forEach(btn => {
@@ -342,11 +342,11 @@ function initHealthEvents() {
     btnDelCheckin.addEventListener('click', () => {
       const dt = document.getElementById('ci-date').value;
       if (!dt) return;
-      delete morningRhrMap[dt];
-      hrvLogs = hrvLogs.filter(x => x.date !== dt);
-      skippedHrvDates = skippedHrvDates.filter(d => d !== dt);
-      hooperLogs = hooperLogs.filter(x => x.date !== dt);
-      delete dayTagsMap[dt];
+      delete AppState.morningRhrMap[dt];
+      AppState.hrvLogs = AppState.hrvLogs.filter(x => x.date !== dt);
+      AppState.skippedHrvDates = AppState.skippedHrvDates.filter(d => d !== dt);
+      AppState.hooperLogs = AppState.hooperLogs.filter(x => x.date !== dt);
+      delete AppState.dayTagsMap[dt];
       saveState();
       renderAll();
       modalCheckin.classList.add('hidden');
@@ -364,43 +364,43 @@ function initHealthEvents() {
     const soreness = parseInt(document.getElementById('ci-soreness').value, 10);
     const total = sleep + fatigue + stress + soreness;
 
-    if ((!isNaN(hrRest) && hrRest >= 30 && hrRest <= 140) || (!profile.hrvPaused && !isNaN(rmssd) && rmssd > 0)) {
+    if ((!isNaN(hrRest) && hrRest >= 30 && hrRest <= 140) || (!AppState.profile.hrvPaused && !isNaN(rmssd) && rmssd > 0)) {
       if (typeof unmarkDeletedIcuHrvDate === 'function') unmarkDeletedIcuHrvDate(dt);
     }
     if (!isNaN(hrRest) && hrRest >= 30 && hrRest <= 140) {
-      morningRhrMap[dt] = hrRest;
+      AppState.morningRhrMap[dt] = hrRest;
     }
-    if (!profile.hrvPaused && !isNaN(rmssd) && rmssd > 0) {
-      hrvLogs = hrvLogs.filter(h => h.date !== dt);
-      skippedHrvDates = skippedHrvDates.filter(d => d !== dt);
-      hrvLogs.push({
+    if (!AppState.profile.hrvPaused && !isNaN(rmssd) && rmssd > 0) {
+      AppState.hrvLogs = AppState.hrvLogs.filter(h => h.date !== dt);
+      AppState.skippedHrvDates = AppState.skippedHrvDates.filter(d => d !== dt);
+      AppState.hrvLogs.push({
         id: 'ci_hrv_' + Date.now(),
         date: dt,
         rmssd: Math.round(rmssd * 10) / 10,
         hrRest: !isNaN(hrRest) ? hrRest : null,
         source: 'Утренний чек-ин'
       });
-      hrvLogs.sort((a, b) => a.date.localeCompare(b.date));
+      AppState.hrvLogs.sort((a, b) => a.date.localeCompare(b.date));
     } else {
-      if (!skippedHrvDates.includes(dt)) skippedHrvDates.push(dt);
+      if (!AppState.skippedHrvDates.includes(dt)) AppState.skippedHrvDates.push(dt);
       if (!isNaN(hrRest) && hrRest >= 30 && hrRest <= 140) {
-        const existing = hrvLogs.find(x => x.date === dt);
-        hrvLogs = hrvLogs.filter(h => h.date !== dt);
-        hrvLogs.push({
+        const existing = AppState.hrvLogs.find(x => x.date === dt);
+        AppState.hrvLogs = AppState.hrvLogs.filter(h => h.date !== dt);
+        AppState.hrvLogs.push({
           id: existing ? existing.id : ('ci_rhr_' + Date.now()),
           date: dt,
           rmssd: existing ? existing.rmssd : null,
           hrRest,
           source: 'Утренний чек-ин (ЧСС)'
         });
-        hrvLogs.sort((a, b) => a.date.localeCompare(b.date));
+        AppState.hrvLogs.sort((a, b) => a.date.localeCompare(b.date));
       }
     }
-    hooperLogs = hooperLogs.filter(x => x.date !== dt);
-    hooperLogs.push({ id: 'ci_hp_' + Date.now(), date: dt, sleep, fatigue, stress, soreness, total });
-    hooperLogs.sort((a, b) => a.date.localeCompare(b.date));
-    if (selectedCheckinTags.length > 0) dayTagsMap[dt] = [...selectedCheckinTags];
-    else delete dayTagsMap[dt];
+    AppState.hooperLogs = AppState.hooperLogs.filter(x => x.date !== dt);
+    AppState.hooperLogs.push({ id: 'ci_hp_' + Date.now(), date: dt, sleep, fatigue, stress, soreness, total });
+    AppState.hooperLogs.sort((a, b) => a.date.localeCompare(b.date));
+    if (AppState.selectedCheckinTags.length > 0) AppState.dayTagsMap[dt] = [...AppState.selectedCheckinTags];
+    else delete AppState.dayTagsMap[dt];
 
     const wKgVal = parseFloat(document.getElementById('ci-weight')?.value);
     const bfPctVal = parseFloat(document.getElementById('ci-bodyfat')?.value);
@@ -408,16 +408,16 @@ function initHealthEvents() {
     const hasBf = !isNaN(bfPctVal) && bfPctVal >= 3 && bfPctVal <= 60;
     if (hasW || hasBf) {
       if (typeof unmarkDeletedIcuWeightDate === 'function') unmarkDeletedIcuWeightDate(dt);
-      const prevW = weightLogs.find(x => x.date === dt);
-      weightLogs = weightLogs.filter(x => x.date !== dt);
-      weightLogs.push({
+      const prevW = AppState.weightLogs.find(x => x.date === dt);
+      AppState.weightLogs = AppState.weightLogs.filter(x => x.date !== dt);
+      AppState.weightLogs.push({
         id: prevW ? prevW.id : ('ci_w_' + Date.now()),
         date: dt,
         weight: hasW ? Math.round(wKgVal * 10) / 10 : null,
         bodyFat: hasBf ? Math.round(bfPctVal * 10) / 10 : null,
         source: 'Утренний чек-ин'
       });
-      weightLogs.sort((a, b) => a.date.localeCompare(b.date));
+      AppState.weightLogs.sort((a, b) => a.date.localeCompare(b.date));
     }
 
     saveState();
@@ -430,22 +430,22 @@ function initHealthEvents() {
   const resetHealthAccordionState = (panelId) => {
     const map = {
       'hrv-history-panel': {
-        setP: (v) => { hrvPeriod = v; },
-        setL: (v) => { hrvVisibleLimit = v; },
+        setP: (v) => { AppState.hrvPeriod = v; },
+        setL: (v) => { AppState.hrvVisibleLimit = v; },
         selId: 'hrv-period-filter',
-        render: () => renderHrvHistoryTable([...hrvLogs].sort((a, b) => a.date.localeCompare(b.date)))
+        render: () => renderHrvHistoryTable([...AppState.hrvLogs].sort((a, b) => a.date.localeCompare(b.date)))
       },
       'hooper-history-panel': {
-        setP: (v) => { hooperPeriod = v; },
-        setL: (v) => { hooperVisibleLimit = v; },
+        setP: (v) => { AppState.hooperPeriod = v; },
+        setL: (v) => { AppState.hooperVisibleLimit = v; },
         selId: 'hooper-period-filter',
-        render: () => renderHooperHistoryTable([...hooperLogs].sort((a, b) => a.date.localeCompare(b.date)))
+        render: () => renderHooperHistoryTable([...AppState.hooperLogs].sort((a, b) => a.date.localeCompare(b.date)))
       },
       'weight-history-panel': {
-        setP: (v) => { weightHistoryPeriod = v; },
-        setL: (v) => { weightVisibleLimit = v; },
+        setP: (v) => { AppState.weightHistoryPeriod = v; },
+        setL: (v) => { AppState.weightVisibleLimit = v; },
         selId: 'weight-period-filter',
-        render: () => renderWeightHistoryTable([...weightLogs].sort((a, b) => a.date.localeCompare(b.date)))
+        render: () => renderWeightHistoryTable([...AppState.weightLogs].sort((a, b) => a.date.localeCompare(b.date)))
       }
     };
     const cfg = map[panelId];
@@ -503,15 +503,15 @@ function initHealthEvents() {
   });
 
   document.getElementById('btn-clear-hrv').addEventListener('click', () => {
-    if (hrvLogs.length === 0) return;
-    const paused = !!profile.hrvPaused;
+    if (AppState.hrvLogs.length === 0) return;
+    const paused = !!AppState.profile.hrvPaused;
     openConfirmModal(
       paused ? 'Очистить историю утреннего ЧСС?' : 'Очистить историю HRV?',
-      `Будут удалены все утренние физиологические замеры (${hrvLogs.length} шт.). Это действие нельзя отменить.`,
+      `Будут удалены все утренние физиологические замеры (${AppState.hrvLogs.length} шт.). Это действие нельзя отменить.`,
       'Очистить',
       () => {
-        hrvLogs = [];
-        morningRhrMap = {};
+        AppState.hrvLogs = [];
+        AppState.morningRhrMap = {};
         saveState();
         renderAll();
         showToast(paused ? 'История утреннего ЧСС очищена' : 'История замеров HRV очищена');
@@ -519,13 +519,13 @@ function initHealthEvents() {
     );
   });
   document.getElementById('btn-clear-hooper').addEventListener('click', () => {
-    if (hooperLogs.length === 0) return;
+    if (AppState.hooperLogs.length === 0) return;
     openConfirmModal(
       'Очистить историю Хупера?',
-      `Будут удалены все оценки Индекса Хупера (${hooperLogs.length} шт.). Это действие нельзя отменить.`,
+      `Будут удалены все оценки Индекса Хупера (${AppState.hooperLogs.length} шт.). Это действие нельзя отменить.`,
       'Очистить',
       () => {
-        hooperLogs = [];
+        AppState.hooperLogs = [];
         saveState();
         renderAll();
         showToast('История Индекса Хупера очищена');
@@ -535,22 +535,22 @@ function initHealthEvents() {
 
 
   document.getElementById('hrv-period-filter').addEventListener('change', (e) => {
-    hrvPeriod = e.target.value;
-    hrvVisibleLimit = parseInt(hrvPeriod, 10) || 14;
-    renderHrvHistoryTable([...hrvLogs].sort((a, b) => a.date.localeCompare(b.date)));
+    AppState.hrvPeriod = e.target.value;
+    AppState.hrvVisibleLimit = parseInt(AppState.hrvPeriod, 10) || 14;
+    renderHrvHistoryTable([...AppState.hrvLogs].sort((a, b) => a.date.localeCompare(b.date)));
   });
   document.getElementById('btn-hrv-more').addEventListener('click', () => {
-    hrvVisibleLimit += (parseInt(hrvPeriod, 10) || 14);
-    renderHrvHistoryTable([...hrvLogs].sort((a, b) => a.date.localeCompare(b.date)));
+    AppState.hrvVisibleLimit += (parseInt(AppState.hrvPeriod, 10) || 14);
+    renderHrvHistoryTable([...AppState.hrvLogs].sort((a, b) => a.date.localeCompare(b.date)));
   });
   document.getElementById('hooper-period-filter').addEventListener('change', (e) => {
-    hooperPeriod = e.target.value;
-    hooperVisibleLimit = parseInt(hooperPeriod, 10) || 14;
-    renderHooperHistoryTable([...hooperLogs].sort((a, b) => a.date.localeCompare(b.date)));
+    AppState.hooperPeriod = e.target.value;
+    AppState.hooperVisibleLimit = parseInt(AppState.hooperPeriod, 10) || 14;
+    renderHooperHistoryTable([...AppState.hooperLogs].sort((a, b) => a.date.localeCompare(b.date)));
   });
   document.getElementById('btn-hooper-more').addEventListener('click', () => {
-    hooperVisibleLimit += (parseInt(hooperPeriod, 10) || 14);
-    renderHooperHistoryTable([...hooperLogs].sort((a, b) => a.date.localeCompare(b.date)));
+    AppState.hooperVisibleLimit += (parseInt(AppState.hooperPeriod, 10) || 14);
+    renderHooperHistoryTable([...AppState.hooperLogs].sort((a, b) => a.date.localeCompare(b.date)));
   });
 
 }
