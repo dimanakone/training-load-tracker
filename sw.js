@@ -8,7 +8,7 @@ const STATIC_ASSETS = [
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon-180.png',
-  './vendor/tailwind-3.4.17.js',
+  './css/tailwind.min.css',
   './vendor/chart-4.4.1.min.js',
   './vendor/lucide-0.460.0.min.js',
   './vendor/supabase-js-2.120.0.min.js',
