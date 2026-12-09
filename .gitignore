@@ -1,3 +1,5 @@
+node_modules/
+
 # Служебные данные агентов (Kilo Code / Kilo Agent Manager)
 .kilo/
 .kilocode/
