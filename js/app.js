@@ -1,8 +1,16 @@
 // === app.js: Инициализация приложения, навигация, граficи нагрузки, тема, тултипы, модалки и Service Worker ===
 
-document.addEventListener('DOMContentLoaded', () => {
-  loadUserAuth();
-  loadState();
+document.addEventListener('DOMContentLoaded', async () => {
+  // Переносим прежние записи из localStorage в IndexedDB до первого чтения состояния,
+  // иначе пользователи без облачной копии увидят пустой журнал после обновления.
+  if (window.DataStore && typeof window.DataStore.migrateFromLocalStorage === 'function') {
+    await window.DataStore.migrateFromLocalStorage();
+  }
+  await loadUserAuth();
+  await loadState();
+  if (window.CloudSyncPush && typeof window.CloudSyncPush.initOfflineQueue === 'function') {
+    await window.CloudSyncPush.initOfflineQueue();
+  }
   updateHeaderAuthUI();
   renderAll();
   if (window.CloudSync) window.CloudSync.init();
@@ -197,16 +205,16 @@ document.addEventListener('DOMContentLoaded', () => {
   // === Dark Mode toggle ===
   let initialDark = false;
   try {
-    initialDark = localStorage.getItem('trimp_theme_v1') === 'dark';
+    initialDark = await window.DataStore.get('trimp_theme_v1', 'light') === 'dark';
   } catch (e) {}
   applyTheme(initialDark);
 
   const themeButton = document.getElementById('btn-toggle-theme');
-  themeButton?.addEventListener('click', () => {
+  themeButton?.addEventListener('click', async () => {
     const nextDark = !document.documentElement.classList.contains('dark');
     applyTheme(nextDark);
     try {
-      localStorage.setItem('trimp_theme_v1', nextDark ? 'dark' : 'light');
+      await window.DataStore.set('trimp_theme_v1', nextDark ? 'dark' : 'light');
     } catch (e) {}
   });
 
@@ -231,7 +239,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // === Напоминание об утреннем чек-ине ===
   const REMINDER_LAST_SHOWN_KEY = 'trimp_reminder_last_shown_v1';
   const REMINDER_HOUR = 8;
-  const maybeShowCheckinReminder = () => {
+  const maybeShowCheckinReminder = async () => {
     const { profile } = window.AppState;
     if (!profile.remindersEnabled) return;
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
@@ -240,7 +248,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (now.getHours() < REMINDER_HOUR) return;
     const today = isoDaysAgo(0);
     try {
-      if (localStorage.getItem(REMINDER_LAST_SHOWN_KEY) === today) return;
+      if (await window.DataStore.get(REMINDER_LAST_SHOWN_KEY) === today) return;
     } catch (e) { return; }
     if (typeof getTodayCheckinMissing !== 'function') return;
     const missing = getTodayCheckinMissing();
@@ -254,7 +262,7 @@ document.addEventListener('DOMContentLoaded', () => {
       } else {
         new Notification(title, { body, icon: './icons/icon-192.png', tag: 'trimp-checkin' });
       }
-      localStorage.setItem(REMINDER_LAST_SHOWN_KEY, today);
+      await window.DataStore.set(REMINDER_LAST_SHOWN_KEY, today);
     } catch (e) {}
   };
   maybeShowCheckinReminder();

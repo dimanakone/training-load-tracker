@@ -13,16 +13,18 @@ let chartCoachAthlete = null;
 // eslint-disable-next-line prefer-const
 let authMode = 'login';
 
-function loadUserAuth() {
-  const u = DataStore.get(STORAGE_KEY_USER, null);
+async function loadUserAuth() {
+  const u = await DataStore.get(STORAGE_KEY_USER, null);
   if (u) currentUser = { ...currentUser, ...u };
-  const sy = DataStore.get(STORAGE_KEY_SYNC, null);
+  const sy = await DataStore.get(STORAGE_KEY_SYNC, null);
   if (sy) syncIntegrations = { ...syncIntegrations, ...sy };
 }
 
-function saveUserAuth() {
-  DataStore.set(STORAGE_KEY_USER, currentUser);
-  DataStore.set(STORAGE_KEY_SYNC, syncIntegrations);
+async function saveUserAuth() {
+  await Promise.all([
+    DataStore.set(STORAGE_KEY_USER, currentUser),
+    DataStore.set(STORAGE_KEY_SYNC, syncIntegrations)
+  ]);
 }
 
 function updateHeaderAuthUI() {

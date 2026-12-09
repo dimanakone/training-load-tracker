@@ -139,7 +139,7 @@ window.initWorkoutImportEvents = function () {
       async () => {
         window.workouts = [];
         window.profile.workoutsClearedAt = new Date().toISOString();
-        try { localStorage.removeItem('trimp_icu_last_sync_v1'); } catch (e) {}
+        try { await window.DataStore.deleteLocalOnly('trimp_icu_last_sync_v1'); } catch (e) {}
         saveState();
         if (window.CloudSync && typeof window.CloudSync.flushPendingPushes === 'function') {
           await window.CloudSync.flushPendingPushes();

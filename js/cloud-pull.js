@@ -63,13 +63,13 @@ async function pullAll() {
           results[key] = remoteVal;
           continue;
         }
-        const localVal = window.DataStore.get(key, null);
+        const localVal = await window.DataStore.get(key, null);
         results[key] = window.mergeCloudValue(key, localVal, remoteVal);
       }
 
       // Сохраняем объединённые значения локально и планируем отправку обратно в облако
       for (const [key, val] of Object.entries(results)) {
-        window.DataStore.setLocalOnly(key, val);
+        await window.DataStore.setLocalOnly(key, val);
         if (window.isCloudMergeable(key)) {
           window.CloudSyncPush.schedulePush(key, val);
         }
@@ -86,11 +86,14 @@ async function pullAll() {
         window.workouts = mapped;
         window.sortWorkoutsChrono(window.workouts);
         await syncWorkoutsDiff(mapped);
-        window.DataStore.setLocalOnly('trimp_workouts_v2', window.workouts);
+        await window.DataStore.setLocalOnly('trimp_workouts_v2', window.workouts);
       }
 
-      window.loadState();
+      await window.loadState();
       window.renderAll();
+
+      // Метка последней успешной загрузки из облака — для бейджа синхронизации
+      await window.DataStore.setLocalOnly('trimp_cloud_last_pull_v1', String(Date.now()));
 
       // Отправляем обратно объединённые значения
       await window.CloudSyncPush.flushPendingPushes();

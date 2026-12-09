@@ -35,7 +35,7 @@ async function submitIntervalsConnect(apiKey, days = 30) {
   if (!token) return { error: 'Требуется вход в аккаунт' };
   const safeDays = Math.min(90, Math.max(0, parseInt(days, 10) || 0));
   if (intervalsOauthAvailable) {
-    try { localStorage.setItem('trimp_icu_pending_days_v1', String(safeDays)); } catch (e) {}
+    try { await window.DataStore.setLocalOnly('trimp_icu_pending_days_v1', String(safeDays)); } catch (e) {}
     window.location.href = `/api/intervals-auth?action=login&token=${encodeURIComponent(token)}`;
     return { redirecting: true };
   }
@@ -85,7 +85,7 @@ async function disconnectIntervals() {
   }
   window.syncIntegrations.icu = false;
   if (typeof window.saveUserAuth === 'function') window.saveUserAuth();
-  try { localStorage.removeItem('trimp_icu_last_sync_v1'); } catch (e) {}
+  try { await window.DataStore.deleteLocalOnly('trimp_icu_last_sync_v1'); } catch (e) {}
   return { ok: true };
 }
 
@@ -115,7 +115,7 @@ async function syncIntervalsAuto({ force = false, days = 30, cooldownMs = 20 * 1
   const token = await getAccessToken();
   if (!token) return { connected: false, added: 0 };
   try {
-    const lastTs = parseInt(localStorage.getItem('trimp_icu_last_sync_v1') || '0', 10);
+    const lastTs = parseInt((await window.DataStore.get('trimp_icu_last_sync_v1', '0')) || '0', 10);
     if (!force && lastTs && Date.now() - lastTs < cooldownMs) {
       return { connected: !!window.syncIntegrations.icu, added: 0, skippedCooldown: true };
     }
@@ -156,7 +156,7 @@ async function syncIntervalsAuto({ force = false, days = 30, cooldownMs = 20 * 1
     window.syncIntegrations.icu = !!data.connected;
     if (typeof window.saveUserAuth === 'function') window.saveUserAuth();
     if (!data.connected) return { connected: false, added: 0 };
-    localStorage.setItem('trimp_icu_last_sync_v1', String(Date.now()));
+    await window.DataStore.setLocalOnly('trimp_icu_last_sync_v1', String(Date.now()));
     if (typeof window.updateSyncBadges === 'function') window.updateSyncBadges();
 
     let incomingWorkouts = Array.isArray(data.workouts) ? data.workouts : [];

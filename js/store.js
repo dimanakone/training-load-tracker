@@ -1,29 +1,209 @@
 // === store.js: Хранилище (DataStore), SyncAdapter, константы и состояние приложения ===
+// Хранение перенесено с синхронного localStorage на асинхронный IndexedDB (idb-keyval в vendor/).
 
-// Unified Storage Adapter (ready to swap localStorage for Supabase API)
+// Unified Storage Adapter (IndexedDB через idb-keyval, с фолбэком на localStorage приватного режима)
+
+// Значения, записанные в localStorage до перехода на IndexedDB, могли писаться как JSON
+// (массивы, объекты), так и сырой строкой (String(Date.now()), 'dark', id пользователя).
+// JSON.parse на таких значениях бросает исключение, поэтому при разборе откатываемся на сырую строку.
+function parseStoredValue(raw) {
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    return raw;
+  }
+}
+
+function readLocalStorageRaw(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch (e) {
+    return null;
+  }
+}
+
+function removeLocalStorageKey(key) {
+  try {
+    localStorage.removeItem(key);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// Ключи, которые намеренно остаются в синхронном localStorage: cloud-core.js читает их
+// синхронно в момент колбэков Supabase, поэтому переносить их в асинхронное хранилище нельзя.
+const LOCAL_ONLY_STORAGE_PREFIXES = ['trimp_cloud_dirty_keys_v1:'];
+
+// Ключ-флаг успешного переноса и префикс всех ключей приложения.
+const STORAGE_KEY_IDB_MIGRATED = 'trimp_idb_migrated_v1';
+const APP_STORAGE_KEY_PREFIX = 'trimp_';
+
+// Липкий флаг: если IndexedDB отказала хотя бы раз, до перезагрузки страницы работаем только
+// с localStorage. Иначе каждая операция заново дожидается отказа (в приватном режиме Safari это
+// задержка на каждое действие), а чтение может вернуть устаревшее значение из битой базы.
+let idbUnavailable = false;
+
+function getIdb() {
+  if (idbUnavailable || !window.idbKeyval) return null;
+  return window.idbKeyval;
+}
+
+function markIdbUnavailable(error) {
+  if (idbUnavailable) return;
+  idbUnavailable = true;
+  console.warn('IndexedDB недоступна, локальные данные переведены на localStorage:', error);
+}
+
+function isLocalOnlyStorageKey(key) {
+  return LOCAL_ONLY_STORAGE_PREFIXES.some(prefix => key.startsWith(prefix));
+}
+
+function collectLegacyStorageKeys() {
+  const keys = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || key === STORAGE_KEY_IDB_MIGRATED) continue;
+      if (!key.startsWith(APP_STORAGE_KEY_PREFIX) || isLocalOnlyStorageKey(key)) continue;
+      keys.push(key);
+    }
+  } catch (e) {
+    console.warn('Не удалось перечислить ключи localStorage:', e);
+  }
+  return keys;
+}
+
+function isSameStoredValue(a, b) {
+  if (a === b) return true;
+  if (a === null || b === null || a === undefined || b === undefined) return false;
+  if (typeof a !== 'object' || typeof b !== 'object') return String(a) === String(b);
+  try {
+    return JSON.stringify(a) === JSON.stringify(b);
+  } catch (e) {
+    return false;
+  }
+}
+
+let migrationPromise = null;
+
+// Однократный перенос прежних записей из localStorage в IndexedDB.
+// Значение из localStorage переносится, только если в IndexedDB по ключу пусто, — свежая запись
+// нового хранилища не должна быть перезаписана старой копией. Старая копия удаляется лишь после
+// успешной записи; при расхождении значений обе копии сохраняются (читается IndexedDB как более
+// свежая). Флаг переноса ставится только при полном успехе, иначе попытка повторится в следующем запуске.
+async function migrateFromLocalStorage() {
+  if (!migrationPromise) {
+    migrationPromise = (async () => {
+      const idb = getIdb();
+      if (!idb) return false;
+      if (readLocalStorageRaw(STORAGE_KEY_IDB_MIGRATED) === '1') return true;
+      let complete = true;
+      for (const key of collectLegacyStorageKeys()) {
+        const raw = readLocalStorageRaw(key);
+        if (raw === null) continue;
+        const value = parseStoredValue(raw);
+        try {
+          const stored = await idb.get(key);
+          if (stored === undefined) {
+            await idb.set(key, value);
+            removeLocalStorageKey(key);
+          } else if (!isSameStoredValue(stored, value)) {
+            // Значения разошлись: локальную копию не удаляем, чтобы не потерять данные.
+            complete = false;
+          } else {
+            removeLocalStorageKey(key);
+          }
+        } catch (e) {
+          markIdbUnavailable(e);
+          return false;
+        }
+      }
+      if (complete) {
+        try {
+          localStorage.setItem(STORAGE_KEY_IDB_MIGRATED, '1');
+        } catch (e) {}
+      }
+      return complete;
+    })();
+  }
+  return migrationPromise;
+}
+
 const DataStore = {
-  get(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch (e) { return fallback; }
+  async get(key, fallback) {
+    const idb = getIdb();
+    if (idb) {
+      try {
+        const value = await idb.get(key);
+        if (value !== undefined) return value;
+      } catch (e) {
+        markIdbUnavailable(e);
+      }
+    }
+    // В IndexedDB значения нет (или база недоступна) — читаем прежнюю копию из localStorage
+    // и по возможности переносим её в IndexedDB, чтобы не читать два хранилища каждый раз.
+    const raw = readLocalStorageRaw(key);
+    if (raw === null) return fallback;
+    const value = parseStoredValue(raw);
+    const target = getIdb();
+    if (target) {
+      try {
+        await target.set(key, value);
+        removeLocalStorageKey(key);
+      } catch (e) {
+        markIdbUnavailable(e);
+      }
+    }
+    return value;
   },
-  setLocalOnly(key, val) {
+  async setLocalOnly(key, val) {
+    const idb = getIdb();
+    if (idb) {
+      try {
+        await idb.set(key, val);
+        return true;
+      } catch (e) {
+        markIdbUnavailable(e);
+      }
+    }
     try {
       localStorage.setItem(key, JSON.stringify(val));
-    } catch (e) {
-      console.warn('localStorage write failed:', e);
+      return true;
+    } catch (storageError) {
+      console.warn('Local storage write failed:', storageError);
       if (!window._storageErrShown && typeof showToast === 'function') {
         window._storageErrShown = true;
         showToast('Не удалось сохранить данные в браузере (переполнено хранилище или приватный режим)', 'error');
       }
+      return false;
     }
   },
-  set(key, val) {
-    this.setLocalOnly(key, val);
-    if (window.CloudSync && typeof window.CloudSync.schedulePush === 'function') {
+  async deleteLocalOnly(key) {
+    let deleted = false;
+    const idb = getIdb();
+    if (idb) {
+      try {
+        await idb.del(key);
+        deleted = true;
+      } catch (e) {
+        markIdbUnavailable(e);
+      }
+    }
+    if (removeLocalStorageKey(key)) deleted = true;
+    return deleted;
+  },
+  async set(key, val) {
+    const saved = await this.setLocalOnly(key, val);
+    if (saved && window.CloudSync && typeof window.CloudSync.schedulePush === 'function') {
       window.CloudSync.schedulePush(key, val);
     }
+  },
+  migrateFromLocalStorage() {
+    return migrateFromLocalStorage();
+  },
+  get isUsingLocalStorage() {
+    return idbUnavailable || !window.idbKeyval;
   }
 };
 
@@ -96,26 +276,25 @@ function filterByPeriod(items, periodVal) {
   return items.filter(x => (x.date || '') >= cutoff);
 }
 
-function loadState() {
-  const p = DataStore.get(STORAGE_KEY_PROFILE, null);
+async function loadState() {
+  const p = await DataStore.get(STORAGE_KEY_PROFILE, null);
   if (p) profile = { ...profile, ...p };
-  const w = DataStore.get(STORAGE_KEY_WORKOUTS, null);
+  const w = await DataStore.get(STORAGE_KEY_WORKOUTS, null);
   workouts = Array.isArray(w) ? w.map(item => ({ ...item, sport: normalizeSportType(item.sport) })) : [];
-  const h = DataStore.get(STORAGE_KEY_HRV, null);
+  const h = await DataStore.get(STORAGE_KEY_HRV, null);
   hrvLogs = Array.isArray(h) ? h : [];
-  const hp = DataStore.get(STORAGE_KEY_HOOPER, null);
+  const hp = await DataStore.get(STORAGE_KEY_HOOPER, null);
   hooperLogs = Array.isArray(hp) ? hp : [];
-  const wl = DataStore.get(STORAGE_KEY_WEIGHT, null);
+  const wl = await DataStore.get(STORAGE_KEY_WEIGHT, null);
   weightLogs = Array.isArray(wl) ? wl : [];
-  const tg = DataStore.get(STORAGE_KEY_TAGS, null);
+  const tg = await DataStore.get(STORAGE_KEY_TAGS, null);
   dayTagsMap = (tg && typeof tg === 'object' && !Array.isArray(tg)) ? tg : {};
-  const rhrRaw = DataStore.get(STORAGE_KEY_RHR, null);
+  const rhrRaw = await DataStore.get(STORAGE_KEY_RHR, null);
   morningRhrMap = (rhrRaw && typeof rhrRaw === 'object' && !Array.isArray(rhrRaw)) ? rhrRaw : {};
-  const skipRaw = DataStore.get(STORAGE_KEY_SKIP_HRV, null);
+  const skipRaw = await DataStore.get(STORAGE_KEY_SKIP_HRV, null);
   skippedHrvDates = Array.isArray(skipRaw) ? skipRaw : [];
   sortWorkoutsChrono(workouts);
 }
-
 
 // Tombstones для удалённых из Intervals.icu записей: хранят время удаления и истекают по TTL,
 // а не обрезаются по количеству (иначе старые удаления «воскресают» при следующей синхронизации).
@@ -274,15 +453,15 @@ function mergeCloudValue(key, localVal, remoteVal) {
   }
 }
 
-function saveState() {
-  DataStore.set(STORAGE_KEY_PROFILE, profile);
-  DataStore.set(STORAGE_KEY_WORKOUTS, workouts);
-  DataStore.set(STORAGE_KEY_HRV, hrvLogs);
-  DataStore.set(STORAGE_KEY_HOOPER, hooperLogs);
-  DataStore.set(STORAGE_KEY_WEIGHT, weightLogs);
-  DataStore.set(STORAGE_KEY_TAGS, dayTagsMap);
-  DataStore.set(STORAGE_KEY_RHR, morningRhrMap);
-  DataStore.set(STORAGE_KEY_SKIP_HRV, skippedHrvDates);
+async function saveState() {
+  await DataStore.set(STORAGE_KEY_PROFILE, profile);
+  await DataStore.set(STORAGE_KEY_WORKOUTS, workouts);
+  await DataStore.set(STORAGE_KEY_HRV, hrvLogs);
+  await DataStore.set(STORAGE_KEY_HOOPER, hooperLogs);
+  await DataStore.set(STORAGE_KEY_WEIGHT, weightLogs);
+  await DataStore.set(STORAGE_KEY_TAGS, dayTagsMap);
+  await DataStore.set(STORAGE_KEY_RHR, morningRhrMap);
+  await DataStore.set(STORAGE_KEY_SKIP_HRV, skippedHrvDates);
 }
 
 function hasDemoRecords() {

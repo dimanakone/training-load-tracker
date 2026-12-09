@@ -13,7 +13,9 @@ function createStoreTestEnv() {
   const localStorage = {
     getItem: (k) => (storage.has(k) ? storage.get(k) : null),
     setItem: (k, v) => { storage.set(k, String(v)); },
-    removeItem: (k) => { storage.delete(k); }
+    removeItem: (k) => { storage.delete(k); },
+    get length() { return storage.size; },
+    key: (i) => Array.from(storage.keys())[i] ?? null
   };
 
   const pushed = [];
@@ -82,6 +84,114 @@ async function run() {
   await test('authMode позволяет переключать режим входа и регистрации', () => {
     const viewsCabinetCode = fs.readFileSync(path.join(root, 'js/views-cabinet.js'), 'utf8');
     assert.match(viewsCabinetCode, /let authMode\s*=\s*['"]login['"]/);
+  });
+
+  await test('DataStore переносит прежнее значение из localStorage в IndexedDB', async () => {
+    const { sandbox, storage } = createStoreTestEnv();
+    const idb = new Map();
+    sandbox.localStorage.setItem('trimp_profile_v1', JSON.stringify({ hrRest: 52 }));
+    sandbox.window.idbKeyval = {
+      async get(key) { return idb.get(key); },
+      async set(key, value) { idb.set(key, value); }
+    };
+
+    const value = await sandbox.DataStore.get('trimp_profile_v1', null);
+    assert.strictEqual(value.hrRest, 52);
+    assert.strictEqual(idb.get('trimp_profile_v1').hrRest, 52);
+    assert.strictEqual(storage.has('trimp_profile_v1'), false);
+  });
+
+  await test('DataStore читает значение, записанное сырой строкой (тема, id владельца)', async () => {
+    const { sandbox } = createStoreTestEnv();
+    const idb = new Map();
+    sandbox.localStorage.setItem('trimp_theme_v1', 'dark');
+    sandbox.window.idbKeyval = {
+      async get(key) { return idb.get(key); },
+      async set(key, value) { idb.set(key, value); }
+    };
+
+    assert.strictEqual(await sandbox.DataStore.get('trimp_theme_v1', 'light'), 'dark');
+    assert.strictEqual(idb.get('trimp_theme_v1'), 'dark');
+  });
+
+  await test('DataStore.migrateFromLocalStorage переносит все ключи и ставит флаг', async () => {
+    const { sandbox, storage } = createStoreTestEnv();
+    const idb = new Map();
+    sandbox.localStorage.setItem('trimp_workouts_v2', JSON.stringify([{ id: 'w1' }]));
+    sandbox.localStorage.setItem('trimp_theme_v1', 'dark');
+    sandbox.localStorage.setItem('trimp_cloud_owner_id_v1', 'user-a');
+    sandbox.localStorage.setItem('trimp_cloud_dirty_keys_v1:user-a', JSON.stringify(['trimp_hrv_v1']));
+    sandbox.localStorage.setItem('legacy_other_key', 'x');
+    sandbox.window.idbKeyval = {
+      async get(key) { return idb.get(key); },
+      async set(key, value) { idb.set(key, value); }
+    };
+
+    const complete = await sandbox.DataStore.migrateFromLocalStorage();
+    assert.strictEqual(complete, true);
+    assert.deepStrictEqual(idb.get('trimp_workouts_v2'), [{ id: 'w1' }]);
+    assert.strictEqual(idb.get('trimp_theme_v1'), 'dark');
+    assert.strictEqual(idb.get('trimp_cloud_owner_id_v1'), 'user-a');
+    assert.strictEqual(storage.has('trimp_workouts_v2'), false);
+    assert.strictEqual(storage.has('trimp_theme_v1'), false);
+    // Ключи облачности и флаг переноса остаются в localStorage
+    assert.strictEqual(storage.has('trimp_cloud_dirty_keys_v1:user-a'), true);
+    assert.strictEqual(storage.has('legacy_other_key'), true);
+    assert.strictEqual(storage.get('trimp_idb_migrated_v1'), '1');
+  });
+
+  await test('DataStore.migrateFromLocalStorage не перезаписывает более свежее значение IndexedDB', async () => {
+    const { sandbox, storage } = createStoreTestEnv();
+    const idb = new Map([['trimp_workouts_v2', [{ id: 'fresh' }]]]);
+    sandbox.localStorage.setItem('trimp_workouts_v2', JSON.stringify([{ id: 'legacy' }]));
+    sandbox.window.idbKeyval = {
+      async get(key) { return idb.get(key); },
+      async set(key, value) { idb.set(key, value); }
+    };
+
+    const complete = await sandbox.DataStore.migrateFromLocalStorage();
+    assert.deepStrictEqual(idb.get('trimp_workouts_v2'), [{ id: 'fresh' }]);
+    assert.strictEqual(complete, false);
+    // Расхождение значений — локальную копию не удаляем
+    assert.strictEqual(storage.has('trimp_workouts_v2'), true);
+    assert.strictEqual(storage.has('trimp_idb_migrated_v1'), false);
+  });
+
+  await test('DataStore использует localStorage, если IndexedDB недоступна', async () => {
+    const { sandbox, storage } = createStoreTestEnv();
+    sandbox.localStorage.setItem('trimp_profile_v1', JSON.stringify({ hrRest: 53 }));
+    sandbox.window.idbKeyval = {
+      async get() { throw new Error('IndexedDB unavailable'); },
+      async set() { throw new Error('IndexedDB unavailable'); }
+    };
+
+    const value = await sandbox.DataStore.get('trimp_profile_v1', null);
+    assert.strictEqual(value.hrRest, 53);
+    const saved = await sandbox.DataStore.setLocalOnly('trimp_profile_v1', { hrRest: 54 });
+    assert.strictEqual(saved, true);
+    assert.strictEqual(JSON.parse(storage.get('trimp_profile_v1')).hrRest, 54);
+  });
+
+  await test('DataStore после первого отказа IndexedDB не обращается к ней повторно', async () => {
+    const { sandbox, storage } = createStoreTestEnv();
+    let getCalls = 0;
+    sandbox.localStorage.setItem('trimp_hrv_v1', JSON.stringify([{ date: '2026-12-01' }]));
+    sandbox.window.idbKeyval = {
+      async get() { getCalls++; throw new Error('IndexedDB unavailable'); },
+      async set() { getCalls++; throw new Error('IndexedDB unavailable'); },
+      async del() { getCalls++; throw new Error('IndexedDB unavailable'); }
+    };
+
+    await sandbox.DataStore.get('trimp_hrv_v1', []);
+    const callsAfterFirst = getCalls;
+    assert.strictEqual(callsAfterFirst, 1);
+    const value = await sandbox.DataStore.get('trimp_hrv_v1', []);
+    assert.strictEqual(getCalls, callsAfterFirst);
+    assert.strictEqual(value[0].date, '2026-12-01');
+    assert.strictEqual(await sandbox.DataStore.setLocalOnly('trimp_hrv_v1', []), true);
+    assert.strictEqual(getCalls, callsAfterFirst);
+    assert.strictEqual(storage.get('trimp_hrv_v1'), '[]');
+    assert.strictEqual(sandbox.DataStore.isUsingLocalStorage, true);
   });
 
   // 1. mergeLogsByDate: локальные и удалённые по разным датам сохраняются оба, отсортированы

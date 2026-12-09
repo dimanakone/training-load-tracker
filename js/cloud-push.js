@@ -1,23 +1,42 @@
 // === cloud-push.js: Очередь отложенной отправки (push) в Supabase ===
 
+const OFFLINE_QUEUE_KEY_PREFIX = 'trimp_offline_push_queue_v1:';
+
+function getOfflineQueueKey(userId) {
+  return userId ? `${OFFLINE_QUEUE_KEY_PREFIX}${userId}` : null;
+}
+
 function schedulePush(key, val) {
-  if (!window.CloudSyncCore.activeUser) return;
-  if (!window.CloudSyncCore.SYNC_DATA_KEYS.includes(key)) return;
-  window.CloudSyncCore.markDirtyKey(key);
-  window.CloudSyncCore.pendingValues[key] = val;
-  if (window.CloudSyncCore.pushTimers[key]) clearTimeout(window.CloudSyncCore.pushTimers[key]);
-  window.CloudSyncCore.pushTimers[key] = setTimeout(async () => {
-    delete window.CloudSyncCore.pushTimers[key];
-    await pushKey(key, window.CloudSyncCore.pendingValues[key]);
-    delete window.CloudSyncCore.pendingValues[key];
+  const core = window.CloudSyncCore;
+  if (!core.activeUser || !core.SYNC_DATA_KEYS.includes(key)) return;
+  const userId = core.activeUser.id;
+  core.markDirtyKey(key);
+  core.pendingValues[key] = val;
+  persistQueue(userId).catch((e) => console.warn('Offline queue write failed:', e));
+  if (core.pushTimers[key]) clearTimeout(core.pushTimers[key]);
+  core.pushTimers[key] = setTimeout(async () => {
+    delete core.pushTimers[key];
+    if (!core.activeUser || core.activeUser.id !== userId) return;
+    const value = core.pendingValues[key];
+    let res;
+    try {
+      res = await pushKey(key, value, userId);
+    } catch (error) {
+      res = { ok: false, error };
+    }
+    if (res.ok && core.activeUser && core.activeUser.id === userId && core.pendingValues[key] === value) {
+      delete core.pendingValues[key];
+      core.unmarkDirtyKey(key, userId);
+    }
+    await persistQueue(userId);
   }, 1500);
 }
 
-async function pushKey(key, val) {
+async function pushKey(key, val, userId = window.CloudSyncCore.activeUser && window.CloudSyncCore.activeUser.id) {
   const { activeUser, SUPABASE_URL, SUPABASE_ANON_KEY } = window.CloudSyncCore;
-  if (!activeUser) return { ok: false, error: 'Не авторизован' };
+  if (!activeUser || activeUser.id !== userId) return { ok: false, error: 'Не авторизован' };
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  const payload = { user_id: activeUser.id, data_key: key, data_value: val, updated_at: new Date().toISOString() };
+  const payload = { user_id: userId, data_key: key, data_value: val, updated_at: new Date().toISOString() };
   let res;
   if (key === window.STORAGE_KEY_WORKOUTS) {
     res = await sb.from('workouts').upsert([val], { onConflict: 'id' });
@@ -25,25 +44,65 @@ async function pushKey(key, val) {
     res = await sb.from('user_data').upsert(payload, { onConflict: 'user_id,data_key' });
   }
   if (res.error) return { ok: false, error: res.error };
-  window.CloudSyncCore.unmarkDirtyKey(key);
   return { ok: true };
 }
 
+async function persistQueue(userId = window.CloudSyncCore.activeUser && window.CloudSyncCore.activeUser.id, values = window.CloudSyncCore.pendingValues) {
+  const key = getOfflineQueueKey(userId);
+  if (!key) return;
+  const snapshot = { ...values };
+  if (Object.keys(snapshot).length) {
+    await window.DataStore.setLocalOnly(key, snapshot);
+  } else {
+    await window.DataStore.deleteLocalOnly(key);
+  }
+}
+
+async function restoreQueue(userId = window.CloudSyncCore.activeUser && window.CloudSyncCore.activeUser.id) {
+  const core = window.CloudSyncCore;
+  const key = getOfflineQueueKey(userId);
+  if (!key || !core.activeUser || core.activeUser.id !== userId) return;
+  const saved = await window.DataStore.get(key, null);
+  if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+    for (const [pendingKey, value] of Object.entries(saved)) {
+      if (core.SYNC_DATA_KEYS.includes(pendingKey)) core.pendingValues[pendingKey] = value;
+    }
+  }
+}
+
+async function clearPersistedQueue(userId) {
+  const key = getOfflineQueueKey(userId);
+  if (key) await window.DataStore.deleteLocalOnly(key);
+}
+
 async function flushPendingPushes() {
-  const { activeUser, pushTimers, pendingValues, SYNC_DATA_KEYS } = window.CloudSyncCore;
+  const core = window.CloudSyncCore;
+  const { activeUser, pushTimers, pendingValues, SYNC_DATA_KEYS } = core;
   if (!activeUser) return { ok: true, failedKeys: [] };
+  const userId = activeUser.id;
   const keys = Object.keys(pendingValues).filter(k => SYNC_DATA_KEYS.includes(k));
   if (!keys.length) return { ok: true, failedKeys: [] };
   const failedKeys = [];
   await Promise.all(keys.map(async (k) => {
-    const res = await pushKey(k, pendingValues[k]);
-    if (!res.ok) failedKeys.push(k);
+    const value = pendingValues[k];
+    let res;
+    try {
+      res = await pushKey(k, value, userId);
+    } catch (error) {
+      res = { ok: false, error };
+    }
+    if (!res.ok) {
+      failedKeys.push(k);
+    } else if (core.activeUser && core.activeUser.id === userId && pendingValues[k] === value) {
+      delete pendingValues[k];
+      core.unmarkDirtyKey(k, userId);
+    }
   }));
   Object.keys(pushTimers).forEach(k => {
     clearTimeout(pushTimers[k]);
     delete pushTimers[k];
   });
-  Object.keys(pendingValues).forEach(k => delete pendingValues[k]);
+  await persistQueue(userId);
   return { ok: failedKeys.length === 0, failedKeys };
 }
 
@@ -51,9 +110,21 @@ async function pushAll() {
   return flushPendingPushes();
 }
 
+async function initOfflineQueue() {
+  window.addEventListener('online', async () => {
+    if (window.CloudSyncCore.activeUser) {
+      await flushPendingPushes();
+    }
+  });
+}
+
 window.CloudSyncPush = {
   schedulePush,
   pushKey,
   flushPendingPushes,
-  pushAll
+  pushAll,
+  persistQueue,
+  restoreQueue,
+  clearPersistedQueue,
+  initOfflineQueue
 };

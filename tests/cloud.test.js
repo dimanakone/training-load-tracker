@@ -10,6 +10,7 @@ const root = path.resolve(__dirname, '..');
 
 function createCloudTestEnv({ failPush = false, remoteByUser = {} } = {}) {
   const storage = new Map();
+  const idbStorage = new Map();
   const pushedUserData = [];
   const pushedWorkouts = [];
   const deletedWorkouts = [];
@@ -19,6 +20,11 @@ function createCloudTestEnv({ failPush = false, remoteByUser = {} } = {}) {
     getItem: (k) => (storage.has(k) ? storage.get(k) : null),
     setItem: (k, v) => { storage.set(k, String(v)); },
     removeItem: (k) => { storage.delete(k); }
+  };
+  const idbKeyval = {
+    async get(key) { return idbStorage.get(key); },
+    async set(key, value) { idbStorage.set(key, value); },
+    async del(key) { idbStorage.delete(key); }
   };
 
   const mockSupabaseClient = {
@@ -102,6 +108,7 @@ function createCloudTestEnv({ failPush = false, remoteByUser = {} } = {}) {
     localStorage,
     window: {
       supabase: { createClient: () => mockSupabaseClient },
+      idbKeyval,
       location: { search: '', pathname: '/' },
       history: { replaceState: () => {} },
       addEventListener: () => {}
@@ -178,6 +185,7 @@ function createCloudTestEnv({ failPush = false, remoteByUser = {} } = {}) {
     sandbox,
     CloudSync: sandbox.window.CloudSync,
     storage,
+    idbStorage,
     pushedUserData,
     pushedWorkouts,
     deletedWorkouts,
@@ -205,7 +213,7 @@ async function run() {
       }
     });
     await env.CloudSync.signIn('userA@test.com', '123456');
-    env.sandbox.DataStore.setLocalOnly('trimp_profile_v1', { hrRest: 52 });
+    await env.sandbox.DataStore.setLocalOnly('trimp_profile_v1', { hrRest: 52 });
     env.CloudSync.schedulePush('trimp_profile_v1', { hrRest: 52 });
 
     const res = await env.CloudSync.signOut();
@@ -213,7 +221,7 @@ async function run() {
     assert.ok(res.unsyncedKeys.includes('trimp_profile_v1'));
     assert.strictEqual(env.CloudSync.isLoggedIn(), true);
     assert.strictEqual(env.getSignedOutCalls(), 0);
-    assert.deepStrictEqual(env.sandbox.DataStore.get('trimp_profile_v1', null), { hrRest: 52 });
+    assert.deepStrictEqual(await env.sandbox.DataStore.get('trimp_profile_v1', null), { hrRest: 52 });
     assert.ok(env.storage.has('trimp_cloud_dirty_keys_v1:user-a'));
 
     // Forced signOut keeps local copy intact (need a fresh pending push)
@@ -222,7 +230,7 @@ async function run() {
     assert.strictEqual(resKeep.ok, true);
     assert.strictEqual(resKeep.keptLocal, true);
     assert.strictEqual(env.CloudSync.isLoggedIn(), false);
-    assert.deepStrictEqual(env.sandbox.DataStore.get('trimp_profile_v1', null), { hrRest: 52 });
+    assert.deepStrictEqual(await env.sandbox.DataStore.get('trimp_profile_v1', null), { hrRest: 52 });
     assert.ok(env.storage.has('trimp_cloud_dirty_keys_v1:user-a'));
   });
 
@@ -244,7 +252,7 @@ async function run() {
 
     await env.CloudSync.signIn('userA@test.com', '123456');
     // User A makes a local change that hasn't flushed yet
-    env.sandbox.DataStore.setLocalOnly('trimp_profile_v1', { hrRest: 49 });
+    await env.sandbox.DataStore.setLocalOnly('trimp_profile_v1', { hrRest: 49 });
     env.CloudSync.schedulePush('trimp_profile_v1', { hrRest: 49 });
     assert.ok(env.storage.has('trimp_cloud_dirty_keys_v1:user-a'));
 
@@ -255,9 +263,24 @@ async function run() {
     const pushedToB = env.pushedUserData.filter(r => r.user_id === 'user-b');
     assert.strictEqual(pushedToB.length, 0);
     // User B's remote profile (62) should be loaded locally
-    assert.deepStrictEqual(env.sandbox.DataStore.get('trimp_profile_v1', null), { hrRest: 62 });
+    assert.deepStrictEqual(await env.sandbox.DataStore.get('trimp_profile_v1', null), { hrRest: 62 });
     // No deletion of wA1 should be issued against user-b
     assert.strictEqual(env.deletedWorkouts.length, 0);
+  });
+
+  await test('Очередь сохраняет неотправленные данные отдельно для каждого аккаунта', async () => {
+    const env = createCloudTestEnv({ failPush: true });
+    await env.CloudSync.signIn('userA@test.com', '123456');
+    env.CloudSync.schedulePush('trimp_profile_v1', { hrRest: 49 });
+
+    const flushResult = await env.CloudSync.flushPendingPushes();
+    assert.strictEqual(flushResult.ok, false);
+    assert.strictEqual(env.idbStorage.get('trimp_offline_push_queue_v1:user-a').trimp_profile_v1.hrRest, 49);
+
+    await env.CloudSync.signIn('userB@test.com', '123456');
+    assert.strictEqual(env.idbStorage.has('trimp_offline_push_queue_v1:user-b'), false);
+    assert.strictEqual(env.idbStorage.get('trimp_offline_push_queue_v1:user-a').trimp_profile_v1.hrRest, 49);
+    assert.strictEqual(env.pushedUserData.some(row => row.user_id === 'user-b'), false);
   });
 
 
@@ -278,7 +301,7 @@ async function run() {
     });
 
     await env.CloudSync.signIn('userA@test.com', '123456');
-    assert.strictEqual(env.sandbox.DataStore.get('trimp_workouts_v2', []).length, 1);
+    assert.strictEqual((await env.sandbox.DataStore.get('trimp_workouts_v2', [])).length, 1);
 
     // Switch directly to User B whose cloud is completely empty
     await env.CloudSync.signIn('userB@test.com', '123456');
@@ -287,7 +310,7 @@ async function run() {
     const leakedToB = env.pushedWorkouts.filter(w => w.user_id === 'user-b' && w.id === 'wA_secret');
     assert.strictEqual(leakedToB.length, 0);
     // Local workouts for User B should be empty
-    assert.deepStrictEqual(env.sandbox.DataStore.get('trimp_workouts_v2', []), []);
+    assert.deepStrictEqual(await env.sandbox.DataStore.get('trimp_workouts_v2', []), []);
   });
 
   // Test 4: wellness-логи сливаются по датам вместо перезаписи целого ключа
@@ -309,25 +332,25 @@ async function run() {
     });
 
     // Локальные записи сделаны на другом устройстве (другие даты)
-    env.sandbox.DataStore.setLocalOnly('trimp_hrv_v1', [{ id: 'l1', date: '2026-12-02', rmssd: 60 }]);
-    env.sandbox.DataStore.setLocalOnly('trimp_weight_v1', [{ id: 'lw1', date: '2026-12-02', weight: 71 }]);
-    env.sandbox.DataStore.setLocalOnly('trimp_day_tags_v1', { '2026-12-02': ['Недосып'] });
-    env.sandbox.DataStore.setLocalOnly('trimp_morning_rhr_v1', { '2026-12-02': 52 });
-    env.sandbox.DataStore.setLocalOnly('trimp_skip_hrv_v1', ['2026-12-02']);
+    await env.sandbox.DataStore.setLocalOnly('trimp_hrv_v1', [{ id: 'l1', date: '2026-12-02', rmssd: 60 }]);
+    await env.sandbox.DataStore.setLocalOnly('trimp_weight_v1', [{ id: 'lw1', date: '2026-12-02', weight: 71 }]);
+    await env.sandbox.DataStore.setLocalOnly('trimp_day_tags_v1', { '2026-12-02': ['Недосып'] });
+    await env.sandbox.DataStore.setLocalOnly('trimp_morning_rhr_v1', { '2026-12-02': 52 });
+    await env.sandbox.DataStore.setLocalOnly('trimp_skip_hrv_v1', ['2026-12-02']);
 
     await env.CloudSync.signIn('userA@test.com', '123456');
 
-    const hrv = env.sandbox.DataStore.get('trimp_hrv_v1', []);
-    assert.deepStrictEqual(hrv.map(x => x.date), ['2026-12-01', '2026-12-02'], 'HRV с обоих устройств сохранён');
-    const weight = env.sandbox.DataStore.get('trimp_weight_v1', []);
-    assert.deepStrictEqual(weight.map(x => x.date), ['2026-12-01', '2026-12-02'], 'вес с обоих устройств сохранён');
-    const tags = env.sandbox.DataStore.get('trimp_day_tags_v1', {});
-    assert.deepStrictEqual(tags['2026-12-01'], ['Стресс']);
-    assert.deepStrictEqual(tags['2026-12-02'], ['Недосып']);
-    const rhr = env.sandbox.DataStore.get('trimp_morning_rhr_v1', {});
+    const hrv = await env.sandbox.DataStore.get('trimp_hrv_v1', []);
+    assert.strictEqual(JSON.stringify(hrv.map(x => x.date)), JSON.stringify(['2026-12-01', '2026-12-02']), 'HRV с обоих устройств сохранён');
+    const weight = await env.sandbox.DataStore.get('trimp_weight_v1', []);
+    assert.strictEqual(JSON.stringify(weight.map(x => x.date)), JSON.stringify(['2026-12-01', '2026-12-02']), 'вес с обоих устройств сохранён');
+    const tags = await env.sandbox.DataStore.get('trimp_day_tags_v1', {});
+    assert.strictEqual(JSON.stringify(tags['2026-12-01']), JSON.stringify(['Стресс']));
+    assert.strictEqual(JSON.stringify(tags['2026-12-02']), JSON.stringify(['Недосып']));
+    const rhr = await env.sandbox.DataStore.get('trimp_morning_rhr_v1', {});
     assert.strictEqual(rhr['2026-12-01'], 50);
     assert.strictEqual(rhr['2026-12-02'], 52);
-    assert.deepStrictEqual(env.sandbox.DataStore.get('trimp_skip_hrv_v1', []), ['2026-12-01', '2026-12-02']);
+    assert.strictEqual(JSON.stringify(await env.sandbox.DataStore.get('trimp_skip_hrv_v1', [])), JSON.stringify(['2026-12-01', '2026-12-02']));
 
     // Объединённые значения уходят обратно в облако
     const pushedKeys = env.pushedUserData.filter(r => r.user_id === 'user-a').map(r => r.data_key);
@@ -350,11 +373,11 @@ async function run() {
         }
       }
     });
-    env.sandbox.DataStore.setLocalOnly('trimp_hooper_v1', [{ id: 'l1', date: '2026-12-01', score: 22 }]);
+    await env.sandbox.DataStore.setLocalOnly('trimp_hooper_v1', [{ id: 'l1', date: '2026-12-01', score: 22 }]);
 
     await env.CloudSync.signIn('userA@test.com', '123456');
 
-    const hooper = env.sandbox.DataStore.get('trimp_hooper_v1', []);
+    const hooper = await env.sandbox.DataStore.get('trimp_hooper_v1', []);
     assert.strictEqual(hooper.length, 1);
     assert.strictEqual(hooper[0].score, 22, 'ручная запись не перезаписана облачной');
   });

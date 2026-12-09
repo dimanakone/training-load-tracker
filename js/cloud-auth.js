@@ -10,38 +10,44 @@ function getClient() {
   return core.client;
 }
 
-function applySupabaseUser(sbUser) {
+async function applySupabaseUser(sbUser) {
   const core = window.CloudSyncCore;
+  const prevUserId = core.activeUser && core.activeUser.id;
+  const nextUserId = sbUser && sbUser.id;
+  if (prevUserId !== nextUserId) {
+    if (prevUserId) await window.CloudSyncPush.persistQueue(prevUserId);
+    core.clearInMemoryPushQueue();
+  }
   if (sbUser) {
     core.activeUser = sbUser;
+    await window.CloudSyncPush.restoreQueue(sbUser.id);
     window.currentUser = {
       name: sbUser.user_metadata?.full_name || sbUser.email || 'Пользователь',
       email: sbUser.email,
       role: 'athlete',
       loggedIn: true
     };
-    try { localStorage.setItem(STORAGE_KEY_OWNER, sbUser.id); } catch (e) {}
-    if (typeof window.saveUserAuth === 'function') window.saveUserAuth();
+    try { await window.DataStore.set(STORAGE_KEY_OWNER, sbUser.id); } catch (e) {}
+    if (typeof window.saveUserAuth === 'function') await window.saveUserAuth();
     if (typeof window.updateHeaderAuthUI === 'function') window.updateHeaderAuthUI();
   } else {
     core.activeUser = null;
     window.currentUser = { name: 'Гость', email: '', role: 'athlete', loggedIn: false };
-    try { localStorage.removeItem(STORAGE_KEY_OWNER); } catch (e) {}
-    if (typeof window.saveUserAuth === 'function') window.saveUserAuth();
+    await window.DataStore.deleteLocalOnly(STORAGE_KEY_OWNER);
+    if (typeof window.saveUserAuth === 'function') await window.saveUserAuth();
     if (typeof window.updateHeaderAuthUI === 'function') window.updateHeaderAuthUI();
   }
 }
 
-function resetLocalSessionData(prevUserId) {
+async function resetLocalSessionData(prevUserId) {
   const core = window.CloudSyncCore;
   core.clearInMemoryPushQueue();
   core.lastSyncedWorkoutsMap.clear();
   core.lastSyncedWorkoutsUserId = null;
   core.clearDirtyKeys(prevUserId);
-  try { localStorage.removeItem(STORAGE_KEY_OWNER); } catch (e) {}
-  core.SYNC_DATA_KEYS.forEach(k => {
-    try { localStorage.removeItem(k); } catch (e) {}
-  });
+  await window.CloudSyncPush.clearPersistedQueue(prevUserId);
+  await window.DataStore.deleteLocalOnly(STORAGE_KEY_OWNER);
+  await Promise.all(core.SYNC_DATA_KEYS.map(k => window.DataStore.deleteLocalOnly(k)));
   window.workouts = [];
   window.hrvLogs = [];
   window.hooperLogs = [];
@@ -57,22 +63,21 @@ function resetLocalSessionData(prevUserId) {
   window.coachesWithAccess = [];
   window.coachAthletes = [{ id: 'self', name: 'Вы (Личный профиль)', sport: 'Личный профиль', isSelf: true }];
   window.syncIntegrations = { icu: false };
-  if (typeof window.saveUserAuth === 'function') window.saveUserAuth();
+  if (typeof window.saveUserAuth === 'function') await window.saveUserAuth();
   if (typeof window.updateSyncBadges === 'function') window.updateSyncBadges();
-  window.loadState();
+  await window.loadState();
   window.renderAll();
   window.renderCabinetPanel();
 }
 
-function clearLocalCacheForAccountSwitch(prevUserId) {
+async function clearLocalCacheForAccountSwitch() {
   const core = window.CloudSyncCore;
-  core.clearInMemoryPushQueue();
   core.lastSyncedWorkoutsMap.clear();
   core.lastSyncedWorkoutsUserId = null;
-  if (prevUserId) core.clearDirtyKeys(prevUserId);
-  core.SYNC_DATA_KEYS.forEach(k => {
-    try { localStorage.removeItem(k); } catch (e) {}
-  });
+  await Promise.all([
+    ...core.SYNC_DATA_KEYS.map(k => window.DataStore.deleteLocalOnly(k)),
+    window.DataStore.deleteLocalOnly(STORAGE_KEY_OWNER)
+  ]);
   window.workouts = [];
   window.hrvLogs = [];
   window.hooperLogs = [];
@@ -96,7 +101,7 @@ async function init() {
   try {
     const { data } = await sb.auth.getSession();
     if (data && data.session && data.session.user) {
-      applySupabaseUser(data.session.user);
+      await applySupabaseUser(data.session.user);
       await window.CloudSyncPull.pullAll();
       const urlParams = new URLSearchParams(window.location.search);
       const icuParam = urlParams.get('intervals');
@@ -107,9 +112,9 @@ async function init() {
         if (icuParam === 'connected') {
           let pendingDays = 30;
           try {
-            const rawD = localStorage.getItem('trimp_icu_pending_days_v1');
-            if (rawD !== null) pendingDays = Math.min(90, Math.max(0, parseInt(rawD, 10) || 0));
-            localStorage.removeItem('trimp_icu_pending_days_v1');
+            const rawD = await window.DataStore.get('trimp_icu_pending_days_v1', null);
+            if (rawD !== null && rawD !== undefined) pendingDays = Math.min(90, Math.max(0, parseInt(rawD, 10) || 0));
+            await window.DataStore.deleteLocalOnly('trimp_icu_pending_days_v1');
           } catch (e) {}
           if (window.profile && (
             window.profile.workoutsClearedAt ||
@@ -121,7 +126,7 @@ async function init() {
             window.profile.deletedIcuIds = [];
             window.profile.deletedIcuWeightDates = [];
             window.profile.deletedIcuHrvDates = [];
-            window.saveState();
+            await window.saveState();
           }
           await window.CloudSyncIntervals.syncIntervalsAuto({ force: true, days: pendingDays });
           if (typeof window.updateSyncBadges === 'function') window.updateSyncBadges();
@@ -135,18 +140,18 @@ async function init() {
         await window.CloudSyncIntervals.checkIntervalsStatusAndSync();
       }
     } else if (window.currentUser && window.currentUser.loggedIn && !String(window.currentUser.email || '').endsWith('@example.com')) {
-      applySupabaseUser(null);
+      await applySupabaseUser(null);
     }
     sb.auth.onAuthStateChange(async (event, session) => {
       if (event === 'SIGNED_IN' && session && session.user) {
-        applySupabaseUser(session.user);
+        await applySupabaseUser(session.user);
         await window.CloudSyncPull.pullAll();
         await window.CloudSyncIntervals.checkIntervalsStatusAndSync();
       } else if (event === 'SIGNED_OUT') {
-        applySupabaseUser(null);
+        await applySupabaseUser(null);
         if (core.explicitSignOut) {
           core.explicitSignOut = false;
-          resetLocalSessionData(null);
+          await resetLocalSessionData(null);
         } else if (typeof window.showToast === 'function') {
           window.showToast('Сессия завершена — локальные данные сохранены, войдите снова для синхронизации', 'info');
         }
@@ -196,14 +201,10 @@ async function signIn(email, password) {
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
   if (!error && data && data.user) {
     const prevUserId = window.CloudSyncCore.activeUser && window.CloudSyncCore.activeUser.id ? window.CloudSyncCore.activeUser.id : null;
-    applySupabaseUser(data.user);
-    if (prevUserId) {
-      window.CloudSyncCore.clearDirtyKeys(prevUserId);
-      window.CloudSyncCore.SYNC_DATA_KEYS.forEach(k => {
-        try { localStorage.removeItem(k); } catch (e) {}
-      });
+    if (prevUserId && prevUserId !== data.user.id) {
+      await clearLocalCacheForAccountSwitch();
     }
-    window.CloudSyncCore.clearInMemoryPushQueue();
+    await applySupabaseUser(data.user);
     await window.CloudSyncPull.pullAll();
     await window.CloudSyncIntervals.checkIntervalsStatusAndSync();
   }
@@ -219,8 +220,8 @@ async function signUp(email, password, meta = {}) {
     options: { data: meta }
   });
   if (!error && data && data.user && data.session) {
-    window.clearDemoRecordsKeepReal();
-    applySupabaseUser(data.user);
+    await window.clearDemoRecordsKeepReal();
+    await applySupabaseUser(data.user);
     window.renderAll();
     await window.CloudSyncPush.pushAll();
   }
@@ -241,7 +242,7 @@ async function signOut(options = {}) {
   if (sb) {
     try { await sb.auth.signOut(); } catch (e) {}
   }
-  applySupabaseUser(null);
+  await applySupabaseUser(null);
   if (keepLocal) {
     core.clearInMemoryPushQueue();
     core.lastSyncedWorkoutsMap.clear();
@@ -250,7 +251,7 @@ async function signOut(options = {}) {
   }
   if (core.explicitSignOut) {
     core.explicitSignOut = false;
-    resetLocalSessionData(prevUserId);
+    await resetLocalSessionData(prevUserId);
   }
   return { ok: true, keptLocal: false, unsyncedKeys: [] };
 }

@@ -350,11 +350,11 @@ function initCabinetEvents() {
 
   const formatIcuLastSync = (ts) => `Синхронизировано ${formatSyncAgo(ts)}`;
 
-  window.updateCloudSyncBadge = () => {
+  window.updateCloudSyncBadge = async () => {
     const el = document.getElementById('sync-last-cloud');
     if (!el) return;
     let lastTs = 0;
-    try { lastTs = parseInt(localStorage.getItem('trimp_cloud_last_pull_v1') || '0', 10) || 0; } catch (e) {}
+    try { lastTs = parseInt((await window.DataStore.get('trimp_cloud_last_pull_v1', '0')) || '0', 10) || 0; } catch (e) {}
     const loggedIn = Boolean(window.CloudSync && typeof window.CloudSync.isLoggedIn === 'function' && window.CloudSync.isLoggedIn());
     if (loggedIn && lastTs > 0) {
       el.textContent = `Облако синхронизировано ${formatSyncAgo(lastTs)}`;
@@ -365,7 +365,7 @@ function initCabinetEvents() {
     }
   };
 
-  window.updateSyncBadges = () => {
+  window.updateSyncBadges = async () => {
     const bIcu = document.getElementById('sync-badge-intervals');
     const btnIcu = document.getElementById('btn-toggle-intervals');
     const btnRefresh = document.getElementById('btn-sync-intervals-now');
@@ -380,7 +380,7 @@ function initCabinetEvents() {
     }
     if (lastEl) {
       let lastTs = 0;
-      try { lastTs = parseInt(localStorage.getItem('trimp_icu_last_sync_v1') || '0', 10) || 0; } catch (e) {}
+      try { lastTs = parseInt((await window.DataStore.get('trimp_icu_last_sync_v1', '0')) || '0', 10) || 0; } catch (e) {}
       if (syncIntegrations.icu && lastTs > 0) {
         lastEl.textContent = formatIcuLastSync(lastTs);
         lastEl.classList.remove('hidden');
