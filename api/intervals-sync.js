@@ -579,7 +579,6 @@ module.exports = async (req, res) => {
         const dtLocal = String(a.start_date_local || '').slice(0, 10);
         const timeLocal = String(a.start_date_local || '').slice(11, 16);
         const durSec = Math.round(Number(a.recording_time || a.moving_time || a.elapsed_time || 0));
-        const durMin = Math.max(1, Math.round(durSec / 60));
         const distKm = a.distance ? Math.round((Number(a.distance) / 1000) * 100) / 100 : 0;
 
         let segments = [];

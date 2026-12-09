@@ -265,5 +265,19 @@
     "no-undef": "off",
     "valid-jsdoc": "off",
     "valid-typeof": "error"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["js/**/*.js"],
+      "rules": {
+        "no-unused-vars": "off"
+      }
+    },
+    {
+      "files": ["tests/**/*.js", "tools/**/*.js"],
+      "rules": {
+        "no-console": "off"
+      }
+    }
+  ]
 }

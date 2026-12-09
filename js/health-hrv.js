@@ -271,7 +271,7 @@ function renderHrvPanel(precomputedMetrics) {
     }
   }
 
-  const { acwr, tsb } = precomputedMetrics || computeMetrics();
+  const { tsb } = precomputedMetrics || computeMetrics();
   const hpSorted = [...hooperLogs].sort((a, b) => a.date.localeCompare(b.date));
   const latestHooper = hpSorted.length ? hpSorted[hpSorted.length - 1] : null;
   const hpPrev7 = hpSorted.slice(-8, -1);
