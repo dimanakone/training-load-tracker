@@ -478,19 +478,19 @@ function renderHome(precomputedMetrics) {
     }
   });
   const rpeMissingPhrase = pending.length === 1
-    ? 'не заполнена оценка RPE у тренировки'
-    : `не заполнена оценка RPE у ${pending.length} тренировок`;
+    ? 'не выставлен RPE у 1 тренировки'
+    : `не выставлен RPE у ${pending.length} тренировок`;
   let prelimText = '';
   if (readinessState.noMorningData && pending.length > 0) {
-    prelimText = `Оценка только по нагрузке: нет свежих утренних замеров 3+ дн. и ${rpeMissingPhrase} — после внесения данных итог может измениться.`;
+    prelimText = `Оценка только по нагрузке: нет свежих утренних замеров (3+ дн.) и ${rpeMissingPhrase}. После внесения данных процент может измениться.`;
   } else if (readinessState.noMorningData) {
-    prelimText = 'Оценка только по нагрузке: нет свежих утренних замеров 3+ дн. — внесите чек-ин для точного расчёта.';
+    prelimText = 'Оценка ограничена и построена только по нагрузке: нет свежих утренних замеров (3+ дн.). Пройдите чек-ин, чтобы уточнить её.';
   } else if (checkinIncomplete && pending.length > 0) {
-    prelimText = `Предварительная оценка: не заполнен утренний чек-ин за сегодня и ${rpeMissingPhrase} — после внесения данных итог может измениться.`;
+    prelimText = `Предварительная оценка: не заполнен утренний чек-ин за сегодня и ${rpeMissingPhrase}. После внесения данных процент может измениться.`;
   } else if (pending.length > 0) {
-    prelimText = `Предварительная оценка: ${rpeMissingPhrase} — после внесения данных итог может измениться.`;
+    prelimText = `Предварительная оценка: ${rpeMissingPhrase}. После оценки тренировок процент может измениться.`;
   } else if (checkinIncomplete) {
-    prelimText = 'Предварительная оценка: не заполнен утренний чек-ин за сегодня — после внесения данных итог может измениться.';
+    prelimText = 'Предварительная оценка: не заполнен утренний чек-ин за сегодня. После заполнения процент может измениться.';
   }
   const prelimBox = document.getElementById('home-readiness-pending-note');
   const prelimTxt = document.getElementById('home-readiness-pending-text');

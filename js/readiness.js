@@ -224,7 +224,7 @@ function computeReadinessState(precomputedMetrics) {
       badgeText: 'Нет данных',
       badgeClass: 'px-2 py-0.5 text-xs font-bold rounded-full bg-slate-200 text-slate-800',
       bannerClass: 'p-4 sm:p-5 rounded-2xl border bg-slate-50 border-slate-200 shadow-sm',
-      adviceText: 'Добавьте утренний замер с датчика ЧСС (BLE), пройдите чек-ин или внесите тренировку.',
+      adviceText: 'Пока нет данных для оценки. Пройдите утренний чек-ин или добавьте тренировку — после этого появится рекомендация на сегодня.',
       noMorningData: false
     };
   }
@@ -323,18 +323,26 @@ function computeReadinessState(precomputedMetrics) {
   const isShortRest = !isLongPause && !isMedPause && daysSinceLastWorkout !== null && daysSinceLastWorkout >= 5 && daysSinceLastWorkout <= 7;
 
   const calParts = [];
-  if (isHrvCalibrating && !profile.hrvPaused) calParts.push('базы HRV');
-  if (isRhrCalibrating && rhrTodayVal !== null) calParts.push('базы ЧСС покоя');
+  if (isHrvCalibrating && !profile.hrvPaused) calParts.push('HRV');
+  if (isRhrCalibrating && rhrTodayVal !== null) calParts.push('пульса покоя');
   let contextNote = '';
   if (noMorningData) {
     // Shown cleanly in the dedicated #home-readiness-pending-note banner without duplicating inside adviceText
     contextNote = '';
   } else if (calParts.length > 0) {
-    contextNote = ` (идёт калибровка ${calParts.join(' и ')} — оценка по Хуперу и нагрузке)`;
+    const calBasis = activeHooper ? 'самочувствие (Хупер) и нагрузку' : 'недавнюю нагрузку';
+    contextNote = ` Личная норма ${calParts.join(' и ')} ещё набирается, поэтому пока опираемся на ${calBasis}.`;
   } else if (hasRecentHrv) {
-    contextNote = ' (сегодня без замера HRV: учтён недавний фон за 1–2 дн., Хупер и нагрузка)';
+    contextNote = ' Сегодня замера HRV нет — учтён недавний фон за 1–2 дня и текущая нагрузка.';
   } else if (!hasFreshHrv) {
-    contextNote = ` (расчёт без HRV: по ${activeHooper ? 'Хуперу' : ''}${activeHooper && rhrDelta !== null ? ', ' : ''}${rhrDelta !== null ? 'ЧСС покоя' : ''}${(activeHooper || rhrDelta !== null) ? ' и ' : ''}нагрузке)`;
+    const basisParts = [];
+    if (activeHooper) basisParts.push('самочувствию');
+    if (rhrDelta !== null) basisParts.push('утреннему пульсу');
+    basisParts.push('нагрузке');
+    const basisText = basisParts.length > 1
+      ? `${basisParts.slice(0, -1).join(', ')} и ${basisParts[basisParts.length - 1]}`
+      : basisParts[0];
+    contextNote = ` Расчёт без HRV — по ${basisText}.`;
   }
 
   // Unified baseline context note (Option 1: clear counts without awkward "4 и 4")
@@ -369,10 +377,10 @@ function computeReadinessState(precomputedMetrics) {
       return `${leadText} полезно набрать около 7 дней отметок Хупера (сейчас ${hpCount} за 21 дн.).`;
     }
     if (hasPhysHistory && hpCount === 0 && !hasHpHistory) {
-      return 'Текущий процент рассчитан по доступным данным: при желании можно подключить и отметки Хупера для более полного учёта самочувствия.';
+      return 'Оценка рассчитана по утренним замерам и нагрузке. При желании можно добавить отметки Хупера, чтобы учитывать и самочувствие.';
     }
     if (hasHpHistory && physCount === 0 && !hasPhysHistory) {
-      return 'Текущий процент рассчитан по доступным данным: расчёт идёт по Хуперу и нагрузке — при наличии датчика или утреннего пульса покоя точность можно дополнить.';
+      return 'Оценка рассчитана по самочувствию (Хупер) и нагрузке. Если добавить утренний пульс покоя или HRV, прогноз станет точнее.';
     }
     return '';
   };
@@ -381,9 +389,9 @@ function computeReadinessState(precomputedMetrics) {
   const getHooperPeakLabel = (hp) => {
     if (!hp) return '';
     const items = [
-      { key: 'сон', val: hp.sleep || 0 },
-      { key: 'усталость', val: hp.fatigue || 0 },
-      { key: 'стресс', val: hp.stress || 0 },
+      { key: 'снижено качество сна', val: hp.sleep || 0 },
+      { key: 'повышенная усталость', val: hp.fatigue || 0 },
+      { key: 'повышенный стресс', val: hp.stress || 0 },
       { key: 'болезненность мышц', val: hp.soreness || 0 }
     ];
     items.sort((a, b) => b.val - a.val);
@@ -398,23 +406,22 @@ function computeReadinessState(precomputedMetrics) {
     const acwrHigh = acwr !== null && acwr > lt.acwrOptMax + 0.05;
 
     if (hrvFlag) {
-      const pct = Math.round(activeHrvDelta * 10) / 10;
-      const pctStr = `${pct > 0 ? '+' : ''}${pct.toFixed(1)}%`;
-      reasons.push(`HRV ниже базы на ${pctStr} (возможен сдвиг в сторону симпатической активности)`);
+      const pct = Math.abs(Math.round(activeHrvDelta * 10) / 10);
+      reasons.push(`HRV ниже базы на ${pct.toFixed(1)}%`);
     }
     if (rhrFlag && rhrDelta !== null) {
-      reasons.push(`утренний пульс покоя выше нормы на +${rhrDelta} уд/мин`);
+      reasons.push(`утренний пульс выше нормы на +${rhrDelta} уд/мин`);
     }
     if (hpFlag && activeHooper) {
       if (activeHooper.total <= 12 && hpDelta < 3 && hpPeak >= 5) {
-        reasons.push(`повышенный балл по показателю «${getHooperPeakLabel(activeHooper)}» (${hpPeak}/7)`);
+        reasons.push(`${getHooperPeakLabel(activeHooper)} (${hpPeak}/7)`);
       } else {
-        const deltaNote = hpDelta >= 3 ? `, +${hpDelta.toFixed(1)} к базе` : '';
-        reasons.push(`субъективное восстановление снижено (Хупер ${activeHooper.total}/28${deltaNote})`);
+        const deltaNote = hpDelta >= 3 ? `, +${hpDelta.toFixed(1)} к норме` : '';
+        reasons.push(`самочувствие снижено (Хупер ${activeHooper.total}/28${deltaNote})`);
       }
     }
     if (acwrHigh) {
-      reasons.push(`повышенный темп роста нагрузки (ACWR ${acwr.toFixed(2)})`);
+      reasons.push(`нагрузка выросла быстрее обычного (ACWR ${acwr.toFixed(2)})`);
     }
     return reasons;
   };
@@ -422,67 +429,71 @@ function computeReadinessState(precomputedMetrics) {
   // Tier 1: High fatigue (< 55% or critical signal)
   if (isHighAll || rScore < 55) {
     const reasons1 = buildFatigueReasons('high');
-    const reasonText1 = reasons1.length ? reasons1.join(' и ') : 'выраженное утомление';
+    const reasonText1 = reasons1.length
+      ? `Есть признаки сильного утомления: ${reasons1.join(' и ')}.`
+      : 'Накопилось выраженное утомление.';
     return {
       scoreText: `${rScore}%`,
       badgeText: 'Высокое утомление',
       noMorningData,
-      baselineNote: buildBaselineNote('Оценка актуальна по текущим данным; для более точной индивидуальной базы'),
+      baselineNote: buildBaselineNote('Чтобы оценка точнее опиралась на вашу норму,'),
       badgeClass: 'px-2 py-0.5 text-xs font-bold rounded-full bg-rose-100 text-rose-800',
       bannerClass: 'p-4 sm:p-5 rounded-2xl border bg-rose-50/70 border-rose-200 shadow-sm',
-      adviceText: `Рекомендация на сегодня: день отдыха или лёгкая восстановительная активность в Z1 (RPE 2–3) — ${reasonText1}${contextNote}.`
+      adviceText: `${reasonText1} Сегодня лучше отдохнуть или ограничиться лёгкой активностью в Z1 (RPE 2–3).${contextNote}`
     };
   }
 
   // Tier 2: Moderate fatigue (55–69% or moderate warning)
   if (isModAll || rScore < 70) {
     const reasons2 = buildFatigueReasons('mod');
-    const reasonText2 = reasons2.length ? reasons2.join(' и ') : 'умеренная просадка восстановления или повышенный темп роста нагрузки';
+    const reasonText2 = reasons2.length
+      ? `Заметно умеренное утомление: ${reasons2.join(' и ')}.`
+      : 'Восстановление немного снижено или нагрузка выросла быстрее обычного.';
     return {
       scoreText: `${rScore}%`,
       badgeText: 'Умеренное утомление',
       noMorningData,
-      baselineNote: buildBaselineNote('Оценка актуальна по текущим данным; для более точной индивидуальной базы'),
+      baselineNote: buildBaselineNote('Чтобы оценка точнее опиралась на вашу норму,'),
       badgeClass: 'px-2 py-0.5 text-xs font-bold rounded-full bg-amber-100 text-amber-800',
       bannerClass: 'p-4 sm:p-5 rounded-2xl border bg-amber-50/70 border-amber-200 shadow-sm',
-      adviceText: `Рекомендация на сегодня: спокойная аэробная тренировка в Z1–Z2 без интервалов — ${reasonText2}${contextNote}.`
+      adviceText: `${reasonText2} Если самочувствие нормальное, подойдёт спокойная тренировка в Z1–Z2 без интервалов; при усталости лучше сделать день легче.${contextNote}`
     };
   }
 
   // Tier 4: Peak readiness (85–100%, confirmed by morning data, not returning from >7d pause)
   if (rScore >= 85 && !noMorningData && !isLongPause && !isMedPause) {
     const restHint = isShortRest
-      ? ' После нескольких дней отдыха начните с плавной разминки — тонус вернётся за 1–2 тренировки.'
+      ? ` После ${daysSinceLastWorkout} дн. отдыха начните с плавной разминки, чтобы спокойно войти в тонус.`
       : '';
     return {
       scoreText: `${rScore}%`,
       badgeText: 'Пик готовности',
       noMorningData,
-      baselineNote: buildBaselineNote('Текущий процент опирается на доступные замеры; для более устойчивой индивидуальной базы'),
+      baselineNote: buildBaselineNote('Для более устойчивой опоры на вашу личную норму'),
       badgeClass: 'px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-200 text-emerald-900',
       bannerClass: 'p-4 sm:p-5 rounded-2xl border bg-emerald-50 border-emerald-300 shadow-sm',
-      adviceText: `Рекомендация на сегодня: пиковая свежесть — отличный день для старта, контрольной или ключевой скоростной / силовой работы${contextNote}.${restHint}`
+      adviceText: `Восстановление и свежесть на высоком уровне. Отличный день для ключевой скоростной, силовой работы или старта.${restHint}${contextNote}`
     };
   }
 
   // Tier 3: Ready for training (70–84%, or returning from pause / load-only estimate)
-  let readyAdvice = `Рекомендация на сегодня: можно спокойно тренироваться по плану — восстановление и баланс нагрузки в норме${contextNote}.`;
+  let readyAdvice = `Восстановление и баланс нагрузки в норме — можно тренироваться по плану.${contextNote}`;
   if (isLongPause) {
-    readyAdvice = `Пауза без тренировок более двух недель (${daysSinceLastWorkout} дн.) — начните втягивающую неделю со спокойного объёма в Z1–Z2 и плавно возвращайте нагрузку, чтобы избежать резкого скачка ACWR${contextNote}.`;
+    readyAdvice = `После паузы более двух недель (${daysSinceLastWorkout} дн.) лучше начать втягивающую неделю со спокойного объёма в Z1–Z2 и наращивать нагрузку постепенно.${contextNote}`;
   } else if (isMedPause) {
-    const pauseLbl = daysSinceLastWorkout !== null && daysSinceLastWorkout >= 8
-      ? `Пауза без тренировок ${daysSinceLastWorkout} дн.`
-      : 'Высокий запас свежести (TSB > +25)';
-    readyAdvice = `${pauseLbl} — вернитесь к нагрузкам через спокойный аэробный объём в Z1–Z2 без резких интервалов${contextNote}.`;
+    const pauseLead = daysSinceLastWorkout !== null && daysSinceLastWorkout >= 8
+      ? `После перерыва (${daysSinceLastWorkout} дн.) возвращайтесь к работе`
+      : 'Организм сильно отдохнул (TSB > +25) — возвращайтесь к работе';
+    readyAdvice = `${pauseLead} через спокойный аэробный объём в Z1–Z2 без резких интервалов.${contextNote}`;
   } else if (isShortRest) {
-    readyAdvice = `После ${daysSinceLastWorkout} дн. отдыха организм свеж — начните с плавной разминки, рабочий тонус вернётся за 1–2 тренировки${contextNote}.`;
+    readyAdvice = `После ${daysSinceLastWorkout} дн. отдыха свежесть хорошая. Начните с плавной разминки — рабочий тонус вернётся за 1–2 тренировки.${contextNote}`;
   }
 
   return {
     scoreText: `${rScore}%`,
     badgeText: 'Готов к нагрузке',
     noMorningData,
-    baselineNote: buildBaselineNote('Текущий процент рассчитан по доступным данным: для более точной опоры на вашу базу'),
+    baselineNote: buildBaselineNote('Для более точной опоры на вашу личную норму'),
     badgeClass: 'px-2 py-0.5 text-xs font-bold rounded-full bg-emerald-100 text-emerald-800',
     bannerClass: 'p-4 sm:p-5 rounded-2xl border bg-emerald-50/70 border-emerald-200 shadow-sm',
     adviceText: readyAdvice
