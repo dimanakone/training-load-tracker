@@ -148,16 +148,31 @@ function createCloudTestEnv({ failPush = false, remoteByUser = {} } = {}) {
     getInitialSampleHooper: () => [],
     getInitialSampleWeight: () => [],
     showToast: () => {},
-    fetch: () => Promise.resolve({ ok: false, json: async () => ({}) })
+    fetch: () => Promise.resolve({ ok: false, json: async () => ({}) }),
+    updateSyncBadges: () => {},
+    saveState: () => {}
   };
+  // Явно выставляем заглушки как window-свойства для cloud-модулей
+  sandbox.window.renderAll = sandbox.renderAll;
+  sandbox.window.saveState = sandbox.saveState;
+  sandbox.window.updateSyncBadges = sandbox.updateSyncBadges;
+  sandbox.window.saveUserAuth = sandbox.saveUserAuth;
+  sandbox.window.updateHeaderAuthUI = sandbox.updateHeaderAuthUI;
+  sandbox.window.loadState = sandbox.loadState;
+  sandbox.window.renderCabinetPanel = sandbox.renderCabinetPanel;
 
   vm.createContext(sandbox);
   const utilsCode = fs.readFileSync(path.join(root, 'js/utils.js'), 'utf8');
   vm.runInContext(utilsCode, sandbox, { filename: 'js/utils.js' });
+  const stateCode = fs.readFileSync(path.join(root, 'js/state.js'), 'utf8');
+  vm.runInContext(stateCode, sandbox, { filename: 'js/state.js' });
+  sandbox.AppState = sandbox.window.AppState;
   const storeCode = fs.readFileSync(path.join(root, 'js/store.js'), 'utf8');
   vm.runInContext(storeCode, sandbox, { filename: 'js/store.js' });
-  const code = fs.readFileSync(path.join(root, 'js/cloud.js'), 'utf8');
-  vm.runInContext(code, sandbox, { filename: 'js/cloud.js' });
+  for (const rel of ['js/cloud-core.js', 'js/cloud-push.js', 'js/cloud-pull.js', 'js/cloud-auth.js', 'js/cloud-coach.js', 'js/cloud-intervals.js', 'js/cloud.js']) {
+    vm.runInContext(fs.readFileSync(path.join(root, rel), 'utf8'), sandbox, { filename: rel });
+  }
+  sandbox.AppState = sandbox.window.AppState;
 
   return {
     sandbox,
@@ -201,7 +216,8 @@ async function run() {
     assert.deepStrictEqual(env.sandbox.DataStore.get('trimp_profile_v1', null), { hrRest: 52 });
     assert.ok(env.storage.has('trimp_cloud_dirty_keys_v1:user-a'));
 
-    // Forced signOut keeps local copy intact
+    // Forced signOut keeps local copy intact (need a fresh pending push)
+    env.CloudSync.schedulePush('trimp_profile_v1', { hrRest: 52 });
     const resKeep = await env.CloudSync.signOut({ forceKeepLocal: true });
     assert.strictEqual(resKeep.ok, true);
     assert.strictEqual(resKeep.keptLocal, true);

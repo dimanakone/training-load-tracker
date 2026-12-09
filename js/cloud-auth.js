@@ -1,0 +1,278 @@
+// === cloud-auth.js: Авторизация и инициализация Supabase ===
+
+const STORAGE_KEY_OWNER = 'trimp_cloud_owner_id_v1';
+
+function getClient() {
+  const core = window.CloudSyncCore;
+  if (!core.client && window.supabase && typeof window.supabase.createClient === 'function') {
+    core.client = window.supabase.createClient(core.SUPABASE_URL, core.SUPABASE_ANON_KEY);
+  }
+  return core.client;
+}
+
+function applySupabaseUser(sbUser) {
+  const core = window.CloudSyncCore;
+  if (sbUser) {
+    core.activeUser = sbUser;
+    window.currentUser = {
+      name: sbUser.user_metadata?.full_name || sbUser.email || 'Пользователь',
+      email: sbUser.email,
+      role: 'athlete',
+      loggedIn: true
+    };
+    try { localStorage.setItem(STORAGE_KEY_OWNER, sbUser.id); } catch (e) {}
+    if (typeof window.saveUserAuth === 'function') window.saveUserAuth();
+    if (typeof window.updateHeaderAuthUI === 'function') window.updateHeaderAuthUI();
+  } else {
+    core.activeUser = null;
+    window.currentUser = { name: 'Гость', email: '', role: 'athlete', loggedIn: false };
+    try { localStorage.removeItem(STORAGE_KEY_OWNER); } catch (e) {}
+    if (typeof window.saveUserAuth === 'function') window.saveUserAuth();
+    if (typeof window.updateHeaderAuthUI === 'function') window.updateHeaderAuthUI();
+  }
+}
+
+function resetLocalSessionData(prevUserId) {
+  const core = window.CloudSyncCore;
+  core.clearInMemoryPushQueue();
+  core.lastSyncedWorkoutsMap.clear();
+  core.lastSyncedWorkoutsUserId = null;
+  core.clearDirtyKeys(prevUserId);
+  try { localStorage.removeItem(STORAGE_KEY_OWNER); } catch (e) {}
+  core.SYNC_DATA_KEYS.forEach(k => {
+    try { localStorage.removeItem(k); } catch (e) {}
+  });
+  window.workouts = [];
+  window.hrvLogs = [];
+  window.hooperLogs = [];
+  window.weightLogs = [];
+  window.dayTagsMap = {};
+  window.morningRhrMap = {};
+  window.skippedHrvDates = [];
+  window.profile = {
+    hrRest: 56, hrMax: 188, sex: 'male', level: 'amateur',
+    age: null, birthDate: null, lthr: null,
+    hrvPaused: false, zoneThresholds: [94, 113, 132, 150, 169]
+  };
+  window.coachesWithAccess = [];
+  window.coachAthletes = [{ id: 'self', name: 'Вы (Личный профиль)', sport: 'Личный профиль', isSelf: true }];
+  window.syncIntegrations = { icu: false };
+  if (typeof window.saveUserAuth === 'function') window.saveUserAuth();
+  if (typeof window.updateSyncBadges === 'function') window.updateSyncBadges();
+  window.loadState();
+  window.renderAll();
+  window.renderCabinetPanel();
+}
+
+function clearLocalCacheForAccountSwitch(prevUserId) {
+  const core = window.CloudSyncCore;
+  core.clearInMemoryPushQueue();
+  core.lastSyncedWorkoutsMap.clear();
+  core.lastSyncedWorkoutsUserId = null;
+  if (prevUserId) core.clearDirtyKeys(prevUserId);
+  core.SYNC_DATA_KEYS.forEach(k => {
+    try { localStorage.removeItem(k); } catch (e) {}
+  });
+  window.workouts = [];
+  window.hrvLogs = [];
+  window.hooperLogs = [];
+  window.weightLogs = [];
+  window.dayTagsMap = {};
+  window.morningRhrMap = {};
+  window.skippedHrvDates = [];
+  window.profile = {
+    hrRest: 56, hrMax: 188, sex: 'male', level: 'amateur',
+    age: null, birthDate: null, lthr: null,
+    hrvPaused: false, zoneThresholds: [94, 113, 132, 150, 169]
+  };
+  window.coachesWithAccess = [];
+  window.coachAthletes = [{ id: 'self', name: 'Вы (Личный профиль)', sport: 'Личный профиль', isSelf: true }];
+}
+
+async function init() {
+  const core = window.CloudSyncCore;
+  const sb = getClient();
+  if (!sb) return;
+  try {
+    const { data } = await sb.auth.getSession();
+    if (data && data.session && data.session.user) {
+      applySupabaseUser(data.session.user);
+      await window.CloudSyncPull.pullAll();
+      const urlParams = new URLSearchParams(window.location.search);
+      const icuParam = urlParams.get('intervals');
+      if (icuParam) {
+        urlParams.delete('intervals');
+        const cleanUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
+        window.history.replaceState({}, '', cleanUrl);
+        if (icuParam === 'connected') {
+          let pendingDays = 30;
+          try {
+            const rawD = localStorage.getItem('trimp_icu_pending_days_v1');
+            if (rawD !== null) pendingDays = Math.min(90, Math.max(0, parseInt(rawD, 10) || 0));
+            localStorage.removeItem('trimp_icu_pending_days_v1');
+          } catch (e) {}
+          if (window.profile && (
+            window.profile.workoutsClearedAt ||
+            (Array.isArray(window.profile.deletedIcuIds) && window.profile.deletedIcuIds.length) ||
+            (Array.isArray(window.profile.deletedIcuWeightDates) && window.profile.deletedIcuWeightDates.length) ||
+            (Array.isArray(window.profile.deletedIcuHrvDates) && window.profile.deletedIcuHrvDates.length)
+          )) {
+            window.profile.workoutsClearedAt = null;
+            window.profile.deletedIcuIds = [];
+            window.profile.deletedIcuWeightDates = [];
+            window.profile.deletedIcuHrvDates = [];
+            window.saveState();
+          }
+          await window.CloudSyncIntervals.syncIntervalsAuto({ force: true, days: pendingDays });
+          if (typeof window.updateSyncBadges === 'function') window.updateSyncBadges();
+        } else if (icuParam === 'need_key') {
+          const modal = document.getElementById('modal-intervals-key');
+          if (modal) modal.classList.remove('hidden');
+        } else if (typeof window.showToast === 'function') {
+          window.showToast('Не удалось подключить Intervals.icu — проверьте настройки доступа', 'error');
+        }
+      } else {
+        await window.CloudSyncIntervals.checkIntervalsStatusAndSync();
+      }
+    } else if (window.currentUser && window.currentUser.loggedIn && !String(window.currentUser.email || '').endsWith('@example.com')) {
+      applySupabaseUser(null);
+    }
+    sb.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_IN' && session && session.user) {
+        applySupabaseUser(session.user);
+        await window.CloudSyncPull.pullAll();
+        await window.CloudSyncIntervals.checkIntervalsStatusAndSync();
+      } else if (event === 'SIGNED_OUT') {
+        applySupabaseUser(null);
+        if (core.explicitSignOut) {
+          core.explicitSignOut = false;
+          resetLocalSessionData(null);
+        } else if (typeof window.showToast === 'function') {
+          window.showToast('Сессия завершена — локальные данные сохранены, войдите снова для синхронизации', 'info');
+        }
+      }
+    });
+
+    let lastVisiblePullTs = 0;
+    let lastFocusPullTs = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        window.CloudSyncPush.flushPendingPushes();
+      } else if (document.visibilityState === 'visible' && core.activeUser) {
+        const now = Date.now();
+        if (now - lastVisiblePullTs > 5000) {
+          lastVisiblePullTs = now;
+          window.CloudSyncPull.pullAll();
+        }
+        if (window.syncIntegrations && window.syncIntegrations.icu) {
+          window.CloudSyncIntervals.syncIntervalsAuto({ force: false, days: 14, cooldownMs: 2 * 60 * 1000 });
+        }
+      }
+    });
+    window.addEventListener('focus', () => {
+      if (!core.activeUser || document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastFocusPullTs < 30 * 1000) return;
+      lastFocusPullTs = now;
+      window.CloudSyncPull.pullAll()
+        .then(() => {
+          if (window.syncIntegrations && window.syncIntegrations.icu) {
+            window.CloudSyncIntervals.syncIntervalsAuto({ force: false, days: 14, cooldownMs: 2 * 60 * 1000 });
+          }
+        })
+        .catch(() => {});
+    });
+    window.addEventListener('online', () => { if (core.activeUser) window.CloudSyncPush.flushPendingPushes(); });
+    window.addEventListener('pagehide', () => { window.CloudSyncPush.flushPendingPushes(); });
+    if (typeof window.updateCloudSyncBadge === 'function') window.updateCloudSyncBadge();
+  } catch (err) {
+    console.warn('Supabase init error:', err);
+  }
+}
+
+async function signIn(email, password) {
+  const sb = getClient();
+  if (!sb) return { error: { message: 'Сервис авторизации не загружен' } };
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (!error && data && data.user) {
+    const prevUserId = window.CloudSyncCore.activeUser && window.CloudSyncCore.activeUser.id ? window.CloudSyncCore.activeUser.id : null;
+    applySupabaseUser(data.user);
+    if (prevUserId) {
+      window.CloudSyncCore.clearDirtyKeys(prevUserId);
+      window.CloudSyncCore.SYNC_DATA_KEYS.forEach(k => {
+        try { localStorage.removeItem(k); } catch (e) {}
+      });
+    }
+    window.CloudSyncCore.clearInMemoryPushQueue();
+    await window.CloudSyncPull.pullAll();
+    await window.CloudSyncIntervals.checkIntervalsStatusAndSync();
+  }
+  return { data, error };
+}
+
+async function signUp(email, password, meta = {}) {
+  const sb = getClient();
+  if (!sb) return { error: { message: 'Сервис авторизации не загружен' } };
+  const { data, error } = await sb.auth.signUp({
+    email,
+    password,
+    options: { data: meta }
+  });
+  if (!error && data && data.user && data.session) {
+    window.clearDemoRecordsKeepReal();
+    applySupabaseUser(data.user);
+    window.renderAll();
+    await window.CloudSyncPush.pushAll();
+  }
+  return { data, error };
+}
+
+async function signOut(options = {}) {
+  const core = window.CloudSyncCore;
+  const forceKeepLocal = Boolean(options && options.forceKeepLocal);
+  const prevUserId = core.activeUser && core.activeUser.id ? core.activeUser.id : null;
+  const flushRes = await window.CloudSyncPush.flushPendingPushes();
+  if (!flushRes.ok && !forceKeepLocal) {
+    return { ok: false, unsyncedKeys: flushRes.failedKeys };
+  }
+  const keepLocal = !flushRes.ok && forceKeepLocal;
+  core.explicitSignOut = !keepLocal;
+  const sb = getClient();
+  if (sb) {
+    try { await sb.auth.signOut(); } catch (e) {}
+  }
+  applySupabaseUser(null);
+  if (keepLocal) {
+    core.clearInMemoryPushQueue();
+    core.lastSyncedWorkoutsMap.clear();
+    core.lastSyncedWorkoutsUserId = null;
+    return { ok: true, keptLocal: true, unsyncedKeys: flushRes.failedKeys };
+  }
+  if (core.explicitSignOut) {
+    core.explicitSignOut = false;
+    resetLocalSessionData(prevUserId);
+  }
+  return { ok: true, keptLocal: false, unsyncedKeys: [] };
+}
+
+async function updateUserMetadata(meta = {}) {
+  const core = window.CloudSyncCore;
+  const sb = getClient();
+  if (!sb || !core.activeUser) return;
+  try {
+    const { error } = await sb.auth.updateUser({ data: meta });
+    if (error) console.warn('Cloud user_metadata update error:', error.message);
+  } catch (e) {}
+}
+
+window.CloudSyncAuth = {
+  getClient,
+  applySupabaseUser,
+  resetLocalSessionData,
+  clearLocalCacheForAccountSwitch,
+  init,
+  signIn,
+  signUp,
+  signOut,
+  updateUserMetadata
+};

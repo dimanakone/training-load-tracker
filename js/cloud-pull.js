@@ -1,0 +1,111 @@
+// === cloud-pull.js: Получение данных из облака (pull) ===
+
+async function syncWorkoutsDiff(list) {
+  const core = window.CloudSyncCore;
+  const { activeUser, useWorkoutsTable } = core;
+  if (!activeUser || !useWorkoutsTable) return { added: 0, skipped: 0 };
+  const uid = activeUser.id;
+  const sb = window.supabase.createClient(core.SUPABASE_URL, core.SUPABASE_ANON_KEY);
+  const prev = core.lastSyncedWorkoutsUserId === uid ? (core.lastSyncedWorkoutsMap.get(uid) || []) : [];
+  const prevIds = new Set(prev.map(w => w.id));
+  const newItems = list.filter(w => !prevIds.has(w.id));
+  if (!newItems.length) return { added: 0, skipped: list.length };
+  const payload = newItems.map(w => ({
+    id: w.id,
+    user_id: uid,
+    date: w.date,
+    data: w,
+    sport: w.sport,
+    created_at: new Date().toISOString()
+  }));
+  const res = await sb.from('workouts').upsert(payload, { onConflict: 'id,user_id' });
+  if (res.error) return { added: 0, skipped: list.length, error: res.error };
+  core.lastSyncedWorkoutsMap.set(uid, list);
+  core.lastSyncedWorkoutsUserId = uid;
+  return { added: newItems.length, skipped: prevIds.size };
+}
+
+function getUnsyncedOwnerInfo() {
+  const { activeUser } = window.CloudSyncCore;
+  if (!activeUser) return { hasUnsynced: false, ownerId: null, keys: [] };
+  const keys = Array.from(window.CloudSyncCore.getDirtyKeys(activeUser.id));
+  return { hasUnsynced: keys.length > 0, ownerId: activeUser.id, keys };
+}
+
+async function pullAll() {
+  const core = window.CloudSyncCore;
+  const { activeUser } = core;
+  if (!activeUser) return { ok: false, error: 'Не авторизован' };
+  if (core.pullPromise) return core.pullPromise;
+
+  const sb = window.supabase.createClient(core.SUPABASE_URL, core.SUPABASE_ANON_KEY);
+  const uid = activeUser.id;
+
+  core.pullPromise = (async () => {
+    try {
+      const { data: remoteData, error: dataErr } = await sb
+        .from('user_data')
+        .select('*')
+        .eq('user_id', uid)
+        .order('updated_at', { ascending: false });
+
+      if (dataErr) throw dataErr;
+
+      const remoteByKey = {};
+      (remoteData || []).forEach(r => { remoteByKey[r.data_key] = r.data_value; });
+
+      const localKeys = Object.keys(remoteByKey);
+      const results = {};
+
+      for (const key of localKeys) {
+        const remoteVal = remoteByKey[key];
+        if (!window.isCloudMergeable(key)) {
+          results[key] = remoteVal;
+          continue;
+        }
+        const localVal = window.DataStore.get(key, null);
+        results[key] = window.mergeCloudValue(key, localVal, remoteVal);
+      }
+
+      // Сохраняем объединённые значения локально и планируем отправку обратно в облако
+      for (const [key, val] of Object.entries(results)) {
+        window.DataStore.setLocalOnly(key, val);
+        if (window.isCloudMergeable(key)) {
+          window.CloudSyncPush.schedulePush(key, val);
+        }
+      }
+
+      // Работа с тренировками
+      const { data: remoteWorkouts, error: wrErr } = await sb
+        .from('workouts')
+        .select('*')
+        .eq('user_id', uid);
+
+      if (!wrErr && remoteWorkouts) {
+        const mapped = remoteWorkouts.map(r => r.data || r);
+        window.workouts = mapped;
+        window.sortWorkoutsChrono(window.workouts);
+        await syncWorkoutsDiff(mapped);
+        window.DataStore.setLocalOnly('trimp_workouts_v2', window.workouts);
+      }
+
+      window.loadState();
+      window.renderAll();
+
+      // Отправляем обратно объединённые значения
+      await window.CloudSyncPush.flushPendingPushes();
+
+      return { ok: true, keys: Object.keys(results) };
+    } finally {
+      window.CloudSyncCore.pullPromise = null;
+    }
+  })();
+
+  return core.pullPromise;
+}
+
+window.CloudSyncPull = {
+  syncWorkoutsDiff,
+  getUnsyncedOwnerInfo,
+  pullAll
+};

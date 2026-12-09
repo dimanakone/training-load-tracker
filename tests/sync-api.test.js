@@ -22,9 +22,14 @@ function loadStoreContext() {
     showToast: () => {}
   };
   vm.createContext(sandbox);
-  for (const rel of ['js/utils.js', 'js/store.js']) {
+  for (const rel of [
+    'js/utils.js', 'js/state.js', 'js/store.js',
+    'js/cloud-core.js', 'js/cloud-push.js', 'js/cloud-pull.js',
+    'js/cloud-auth.js', 'js/cloud-coach.js', 'js/cloud-intervals.js', 'js/cloud.js'
+  ]) {
     vm.runInContext(fs.readFileSync(path.join(root, rel), 'utf8'), sandbox, { filename: rel });
   }
+  sandbox.AppState = sandbox.window.AppState;
   vm.runInContext(`
     if (typeof SyncAdapter !== "undefined") this.SyncAdapter = SyncAdapter;
     this.setTestWorkouts = function(arr) { workouts = arr; };

@@ -82,64 +82,11 @@ const STORAGE_KEY_TAGS = 'trimp_day_tags_v1';
 const STORAGE_KEY_RHR = 'trimp_morning_rhr_v1';
 const STORAGE_KEY_SKIP_HRV = 'trimp_skip_hrv_v1';
 const STORAGE_KEY_WEIGHT = 'trimp_weight_v1';
-let weightLogs = [];
-const chartWeight = null;
-const weightChartMode = 'weight'; // 'weight' | 'bodyfat' | 'ratio'
-const weightChartDays = 14;
-const weightHistoryPeriod = '14';
-const weightVisibleLimit = 14;
-const zoneSummaryDays = 7;
-const calendarMetric = 'vol'; // 'vol' | 'load'
-const weeklyChartMode = 'time'; // 'time' | 'dist' | 'srpe'
-const weeklyChartCount = 4; // 4 | 8
-let morningRhrMap = {};
-let skippedHrvDates = [];
-const AVAILABLE_DAY_TAGS = ['Недосып', 'Перелёт/Переезд', 'Стресс', 'Простуда', 'Тяжёлые ноги', 'Алкоголь'];
-let dayTagsMap = {};
-const selectedCheckinTags = [];
-const selectedHooperTags = [];
-const responseLoadMetric = 'dist'; // 'dist' | 'time' | 'srpe' | 'trimp'
-const responseChartDays = 14;
-const chartLoadResponse = null;
-const zonesViewMode = 'bar'; // 'bar' | 'chart'
-const chartZonesDoughnut = null;
-const weightLoadDays = 14;
-const chartWeightLoad = null;
-
-const SEGMENT_TYPES = {
-  warmup: { label: 'Разминка', badge: 'bg-sky-100 text-sky-800' },
-  interval: { label: 'Интервал', badge: 'bg-emerald-100 text-emerald-800' },
-  interval_block: { label: 'Интервальный блок', badge: 'bg-violet-100 text-violet-800' },
-  recovery: { label: 'Восстановление', badge: 'bg-amber-100 text-amber-800' },
-  steady: { label: 'Основная часть', badge: 'bg-slate-100 text-slate-800' },
-  cooldown: { label: 'Заминка', badge: 'bg-indigo-100 text-indigo-800' }
-};
-
-const RPE_SCALE = [
-  { val: 1, label: '1', short: 'Очень легко', text: 'Очень легко — практически без усилий, спокойная прогулка', color: 'bg-emerald-50 border-emerald-200 text-emerald-800' },
-  { val: 2, label: '2', short: 'Легко', text: 'Легко — комфортное дыхание, можно свободно разговаривать', color: 'bg-emerald-100 border-emerald-300 text-emerald-900' },
-  { val: 3, label: '3', short: 'Умеренно', text: 'Умеренно — лёгкое потоотделение, ровный темп', color: 'bg-lime-100 border-lime-300 text-lime-900' },
-  { val: 4, label: '4', short: 'Довольно тяжело', text: 'Довольно тяжело — дыхание учащённое, но контролируемое', color: 'bg-yellow-100 border-yellow-300 text-yellow-900' },
-  { val: 5, label: '5', short: 'Тяжело', text: 'Тяжело — заметное усилие, говорить сложно', color: 'bg-amber-100 border-amber-300 text-amber-900' },
-  { val: 6, label: '6', short: 'Тяжелее среднего', text: 'Тяжелее среднего — выраженная нагрузка, высокий темп', color: 'bg-orange-100 border-orange-300 text-orange-900' },
-  { val: 7, label: '7', short: 'Очень тяжело', text: 'Очень тяжело — нужно заставлять себя держать темп', color: 'bg-orange-200 border-orange-400 text-orange-950' },
-  { val: 8, label: '8', short: 'Крайне тяжело', text: 'Крайне тяжело — на грани переносимости, короткие фразы', color: 'bg-rose-100 border-rose-300 text-rose-900' },
-  { val: 9, label: '9', short: 'Почти максимум', text: 'Почти максимум — предельный интервал или финишный спурт', color: 'bg-rose-200 border-rose-400 text-rose-950' },
-  { val: 10, label: '10', short: 'Максимум', text: 'Максимум — абсолютный предел возможностей', color: 'bg-red-600 border-red-700 text-white' }
-];
-
-let profile = { hrRest: 58, hrMax: 188, sex: 'male', level: 'amateur', age: 30, hrvPaused: false, lthr: null, zoneThresholds: [94, 113, 132, 150, 169] };
-let workouts = [];
-const workoutsSportFilter = 'all';
-const loadSportFilter = 'all';
-const workoutsVisibleLimit = 15;
-const workoutsDateFrom = '';
-const workoutsDateTo = '';
-const workoutsSearchQuery = '';
-const hrvPeriod = '14';
-const hrvVisibleLimit = 14;
-const hooperPeriod = '14';
-const hooperVisibleLimit = 14;
+const SEGMENT_TYPES = AppState.SEGMENT_TYPES;
+const RPE_SCALE = AppState.RPE_SCALE;
+const AVAILABLE_DAY_TAGS = AppState.AVAILABLE_DAY_TAGS;
+const TOMBSTONE_TTL_MS = AppState.TOMBSTONE_TTL_MS;
+const TOMBSTONE_MAX_ITEMS = AppState.TOMBSTONE_MAX_ITEMS;
 
 function filterByPeriod(items, periodVal) {
   if (periodVal === 'all') return items;
@@ -148,23 +95,6 @@ function filterByPeriod(items, periodVal) {
   const cutoff = isoDaysAgo(days - 1);
   return items.filter(x => (x.date || '') >= cutoff);
 }
-const activeRpeWorkoutId = null;
-const isNewRpeWorkout = false;
-const rpeModalMode = 'segments'; // 'segments' | 'overall'
-const draftSegments = [];
-const selectedRpeValue = null;
-const chartCompare = null;
-const chartWeekly = null;
-let hrvLogs = [];
-const chartHrv = null;
-const bleDevice = null;
-const bleRrBuffer = [];
-const bleTimerInterval = null;
-const blePhase = 'idle'; // 'stabilize' | 'measure' | 'idle'
-const bleSecondsLeft = 0;
-const bleLastHr = null;
-let hooperLogs = [];
-const chartHooper = null;
 
 function loadState() {
   const p = DataStore.get(STORAGE_KEY_PROFILE, null);
@@ -189,8 +119,6 @@ function loadState() {
 
 // Tombstones для удалённых из Intervals.icu записей: хранят время удаления и истекают по TTL,
 // а не обрезаются по количеству (иначе старые удаления «воскресают» при следующей синхронизации).
-const TOMBSTONE_TTL_MS = 180 * 24 * 60 * 60 * 1000;
-const TOMBSTONE_MAX_ITEMS = 2000;
 
 function normalizeTombstones(list) {
   if (!Array.isArray(list)) return [];
@@ -404,4 +332,123 @@ function loadSampleDemoData() {
   skippedHrvDates = [];
   saveState();
   renderAll();
+}
+
+// Живые привязки к AppState для обратной совместимости с модулями,
+// которые ещё используют неявные глобальные переменные.
+const stateAliases = [
+  'weightLogs', 'chartWeight', 'weightChartMode', 'weightChartDays',
+  'weightHistoryPeriod', 'weightVisibleLimit', 'zoneSummaryDays',
+  'calendarMetric', 'weeklyChartMode', 'weeklyChartCount',
+  'morningRhrMap', 'skippedHrvDates', 'dayTagsMap',
+  'selectedCheckinTags', 'selectedHooperTags', 'responseLoadMetric',
+  'responseChartDays', 'chartLoadResponse', 'zonesViewMode',
+  'chartZonesDoughnut', 'weightLoadDays', 'chartWeightLoad',
+  'profile', 'workouts', 'workoutsSportFilter', 'loadSportFilter',
+  'workoutsVisibleLimit', 'workoutsDateFrom', 'workoutsDateTo',
+  'workoutsSearchQuery', 'hrvPeriod', 'hrvVisibleLimit', 'hooperPeriod',
+  'hooperVisibleLimit', 'activeRpeWorkoutId', 'isNewRpeWorkout',
+  'rpeModalMode', 'draftSegments', 'selectedRpeValue', 'chartCompare',
+  'chartWeekly', 'hrvLogs', 'chartHrv', 'bleDevice', 'bleRrBuffer',
+  'bleTimerInterval', 'blePhase', 'bleSecondsLeft', 'bleLastHr',
+  'hooperLogs', 'chartHooper'
+];
+const globalObj = typeof globalThis !== 'undefined' ? globalThis : window;
+for (const key of stateAliases) {
+  const descriptor = {
+    get() { return AppState[key]; },
+    set(v) { AppState[key] = v; },
+    configurable: true
+  };
+  Object.defineProperty(globalObj, key, descriptor);
+  if (globalObj !== window) {
+    Object.defineProperty(window, key, descriptor);
+  }
+}
+// filterByPeriod — функция, не свойство AppState
+Object.defineProperty(globalObj, 'filterByPeriod', {
+  value: filterByPeriod,
+  configurable: true,
+  writable: true
+});
+if (globalObj !== window) {
+  Object.defineProperty(window, 'filterByPeriod', {
+    value: filterByPeriod,
+    configurable: true,
+    writable: true
+  });
+}
+// Функции из store.js, нужные другим модулям
+Object.defineProperty(globalObj, 'mergeCloudValue', {
+  value: mergeCloudValue,
+  configurable: true,
+  writable: true
+});
+if (globalObj !== window) {
+  Object.defineProperty(window, 'mergeCloudValue', {
+    value: mergeCloudValue,
+    configurable: true,
+    writable: true
+  });
+}
+Object.defineProperty(globalObj, 'isCloudMergeable', {
+  value: isCloudMergeable,
+  configurable: true,
+  writable: true
+});
+if (globalObj !== window) {
+  Object.defineProperty(window, 'isCloudMergeable', {
+    value: isCloudMergeable,
+    configurable: true,
+    writable: true
+  });
+}
+Object.defineProperty(globalObj, 'saveState', {
+  value: saveState,
+  configurable: true,
+  writable: true
+});
+if (globalObj !== window) {
+  Object.defineProperty(window, 'saveState', {
+    value: saveState,
+    configurable: true,
+    writable: true
+  });
+}
+Object.defineProperty(globalObj, 'loadState', {
+  value: loadState,
+  configurable: true,
+  writable: true
+});
+if (globalObj !== window) {
+  Object.defineProperty(window, 'loadState', {
+    value: loadState,
+    configurable: true,
+    writable: true
+  });
+}
+Object.defineProperty(globalObj, 'sortWorkoutsChrono', {
+  value: sortWorkoutsChrono,
+  configurable: true,
+  writable: true
+});
+if (globalObj !== window) {
+  Object.defineProperty(window, 'sortWorkoutsChrono', {
+    value: sortWorkoutsChrono,
+    configurable: true,
+    writable: true
+  });
+}
+// DataStore — объект с методами get/set
+Object.defineProperty(globalObj, 'DataStore', {
+  value: DataStore,
+  configurable: true,
+  writable: true
+});
+if (globalObj !== window) {
+  Object.defineProperty(window, 'DataStore', {
+    value: DataStore,
+    configurable: true,
+    writable: true
+  });
 }

@@ -50,7 +50,7 @@ function loadParsersContext() {
     }
   };
   vm.createContext(sandbox);
-  for (const rel of ['js/utils.js', 'js/metrics.js', 'js/parsers.js']) {
+  for (const rel of ['js/utils.js', 'js/metrics.js', 'js/parsers.js', 'js/parsers-fit.js', 'js/parsers-tcx.js', 'js/parsers-gpx.js', 'js/parsers-csv.js']) {
     const code = fs.readFileSync(path.join(root, rel), 'utf8');
     vm.runInContext(code, sandbox, { filename: rel });
   }
@@ -163,8 +163,8 @@ function test(name, fn) {
 console.log('Запуск тестов парсеров (.fit, .csv, отсечки)...\n');
 
 test('parseFIT: возвращает [] на пустом или битом буфере', () => {
-  const emptyRes = ctx.parseFIT(new ArrayBuffer(0), 'empty.fit');
-  const badRes = ctx.parseFIT(new ArrayBuffer(16), 'bad.fit');
+  const emptyRes = ctx.window.parseFIT(new ArrayBuffer(0), 'empty.fit');
+  const badRes = ctx.window.parseFIT(new ArrayBuffer(16), 'bad.fit');
   assert.ok(Array.isArray(emptyRes) && emptyRes.length === 0);
   assert.ok(Array.isArray(badRes) && badRes.length === 0);
 });
@@ -198,7 +198,7 @@ test('parseFIT: читает сессию, RPE из поля 193, зоны ЧС�
     ]
   });
 
-  const workouts = ctx.parseFIT(buf, 'tempo_test.fit');
+  const workouts = ctx.window.parseFIT(buf, 'tempo_test.fit');
   assert.strictEqual(workouts.length, 1);
   const w = workouts[0];
   assert.strictEqual(w.sport, 'Бег');
@@ -244,7 +244,7 @@ test('parseWorkoutCSV: корректно парсит CSV с точкой с з
     '2026-05-13 18:00;Cycling;60;28.4;136'
   ].join('\n');
 
-  const list = ctx.parseWorkoutCSV(csv, 'export.csv');
+  const list = ctx.window.parseWorkoutCSV(csv, 'export.csv');
   assert.strictEqual(list.length, 2);
   assert.strictEqual(list[0].date, '2026-05-12');
   assert.strictEqual(list[0].startTime, '08:15');

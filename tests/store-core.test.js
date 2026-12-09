@@ -62,6 +62,9 @@ function createStoreTestEnv() {
   vm.createContext(sandbox);
   const utilsCode = fs.readFileSync(path.join(root, 'js/utils.js'), 'utf8');
   vm.runInContext(utilsCode, sandbox, { filename: 'js/utils.js' });
+  const stateCode = fs.readFileSync(path.join(root, 'js/state.js'), 'utf8');
+  vm.runInContext(stateCode, sandbox, { filename: 'js/state.js' });
+  sandbox.AppState = sandbox.window.AppState;
   const storeCode = fs.readFileSync(path.join(root, 'js/store.js'), 'utf8');
   vm.runInContext(storeCode, sandbox, { filename: 'js/store.js' });
 
