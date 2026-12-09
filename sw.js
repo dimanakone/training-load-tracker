@@ -29,7 +29,22 @@ const STATIC_ASSETS = [
   './js/events-workouts.js',
   './js/events-health.js',
   './js/events-cabinet.js',
-  './js/app.js'
+  './js/app.js',
+  './js/state.js',
+  './js/ui-helpers.js',
+  './js/cloud-core.js',
+  './js/cloud-push.js',
+  './js/cloud-pull.js',
+  './js/cloud-auth.js',
+  './js/cloud-coach.js',
+  './js/cloud-intervals.js',
+  './js/parsers-fit.js',
+  './js/parsers-tcx.js',
+  './js/parsers-gpx.js',
+  './js/parsers-csv.js',
+  './js/events-workouts-rpe.js',
+  './js/events-workouts-import.js',
+  './js/events-workouts-journal.js'
 ];
 
 self.addEventListener('install', (event) => {
