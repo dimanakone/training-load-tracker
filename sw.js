@@ -1,4 +1,4 @@
-const CACHE_NAME = 'treker-nagruzki-v0.38.7';
+const CACHE_NAME = 'treker-nagruzki-v0.38.8';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -48,6 +48,13 @@ const STATIC_ASSETS = [
   './js/events-workouts-journal.js'
 ];
 
+// Иммутабельные ассеты (вендоры, иконки, CSS, все JS-модули) — отдаются из кэша первым делом.
+const IMMUTABLE_PATHS = new Set(
+  STATIC_ASSETS
+    .filter(a => a !== './' && a !== './index.html')
+    .map(a => a.replace(/^\.\//, '/'))
+);
+
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(STATIC_ASSETS)).then(() => self.skipWaiting()));
 });
@@ -64,24 +71,48 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
-  event.respondWith(
-    fetch(request)
-      .then(resp => {
-        if (resp && resp.status === 200 && resp.type === 'basic') {
-          const clone = resp.clone();
-          caches.open(CACHE_NAME).then(c => c.put(request, clone)).catch(() => {});
-        }
-        return resp;
-      })
-      .catch(async () => {
-        const cached = await caches.match(request);
+
+  const pathname = url.pathname;
+
+  // 1. Иммутабельные ассеты — Cache-First (мгновенный оффлайн-доступ).
+  if (IMMUTABLE_PATHS.has(pathname)) {
+    event.respondWith(
+      caches.match(request).then(cached => {
         if (cached) return cached;
-        if (request.mode === 'navigate') {
-          const fallback = await caches.match('./index.html');
-          if (fallback) return fallback;
-        }
-        return Response.error();
+        return fetch(request).then(resp => {
+          if (resp && resp.status === 200 && resp.type === 'basic') {
+            const clone = resp.clone();
+            caches.open(CACHE_NAME).then(c => c.put(request, clone)).catch(() => {});
+          }
+          return resp;
+        });
       })
+    );
+    return;
+  }
+
+  // 2. HTML-оболочка (index.html / корень) — Stale-While-Revalidate.
+  // Возвращает кэш мгновенно, обновляет его в фоне по сети.
+  if (pathname === '/' || pathname === '/index.html') {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(cache => {
+        return cache.match(request).then(cached => {
+          const networkFetch = fetch(request).then(resp => {
+            if (resp && resp.status === 200 && resp.type === 'basic') {
+              cache.put(request, resp.clone()).catch(() => {});
+            }
+            return resp;
+          }).catch(() => null);
+          return cached || networkFetch;
+        });
+      })
+    );
+    return;
+  }
+
+  // 3. Остальное — кэш с сетевым фолбэком.
+  event.respondWith(
+    caches.match(request).then(cached => cached || fetch(request))
   );
 });
 

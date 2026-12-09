@@ -1,13 +1,14 @@
 {
   "name": "training-load-tracker",
-  "version": "0.38.7",
+  "version": "0.38.8",
   "description": "Трекер тренировочной нагрузки и восстановления — zero-build PWA",
   "private": true,
   "scripts": {
     "lint": "eslint js api tests tools",
     "build": "tailwindcss -i ./css/input.css -o ./css/tailwind.min.css --minify",
     "test": "node tests/metrics.test.js && node tests/cloud.test.js && node tests/store-core.test.js && node tests/sync-api.test.js && node tests/parsers.test.js",
-    "check:structure": "node tools/check-project.js"
+    "check:structure": "node tools/check-project.js",
+    "version:bump": "node tools/bump-version.js"
   },
   "devDependencies": {
     "eslint": "^8.57.0",
