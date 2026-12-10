@@ -1,6 +1,6 @@
 {
   "name": "training-load-tracker",
-  "version": "0.39.1",
+  "version": "0.39.2",
   "description": "Трекер тренировочной нагрузки и восстановления — zero-build PWA",
   "private": true,
   "scripts": {

@@ -105,25 +105,6 @@ function renderHooperHistoryTable(sortedAsc) {
   }));
 }
 
-function getInitialSampleWeight() {
-  const sample = [
-    [29, 74.4, 16.0], [28, 74.3, 16.0], [26, 74.1, 15.9], [25, 74.2, 15.9],
-    [24, 74.0, 15.8], [22, 73.8, 15.7], [21, 74.1, 15.7], [19, 73.7, 15.6],
-    [18, 73.6, 15.5], [17, 73.8, 15.5], [15, 73.5, 15.4], [14, 73.4, 15.3],
-    [13, 73.2, 15.2], [12, 73.3, 15.2], [11, 73.0, 15.1], [10, 72.9, 15.0],
-    [9, 73.1, 15.0], [8, 72.8, 14.9], [7, 72.7, 14.8], [6, 72.5, 14.7],
-    [5, 72.6, 14.7], [4, 72.4, 14.6], [3, 72.2, 14.5], [2, 72.1, 14.4],
-    [1, 71.9, 14.3]
-  ];
-  return sample.map(([d, w, bf], idx) => ({
-    id: 'wlog_demo_' + idx,
-    date: isoDaysAgo(d),
-    weight: w,
-    bodyFat: bf,
-    source: 'Демо'
-  }));
-}
-
 function computeWeightTrendStatus(sortedAsc) {
   const c7 = isoDaysAgo(6);
   const c14 = isoDaysAgo(13);
@@ -442,41 +423,6 @@ function renderWeightPanel() {
       }
     });
   }
-}
-
-function getInitialSampleHooper() {
-  return [
-    { id: 'hp001', date: isoDaysAgo(29), sleep: 2, fatigue: 3, stress: 2, soreness: 3, total: 10 },
-    { id: 'hp002', date: isoDaysAgo(28), sleep: 2, fatigue: 2, stress: 2, soreness: 2, total: 8 },
-    { id: 'hp003', date: isoDaysAgo(27), sleep: 3, fatigue: 3, stress: 2, soreness: 3, total: 11 },
-    { id: 'hp004', date: isoDaysAgo(26), sleep: 3, fatigue: 4, stress: 3, soreness: 4, total: 14 },
-    { id: 'hp005', date: isoDaysAgo(25), sleep: 2, fatigue: 3, stress: 2, soreness: 3, total: 10 },
-    { id: 'hp006', date: isoDaysAgo(24), sleep: 2, fatigue: 2, stress: 2, soreness: 2, total: 8 },
-    { id: 'hp007', date: isoDaysAgo(23), sleep: 2, fatigue: 3, stress: 2, soreness: 3, total: 10 },
-    { id: 'hp008', date: isoDaysAgo(22), sleep: 3, fatigue: 4, stress: 3, soreness: 4, total: 14 },
-    { id: 'hp009', date: isoDaysAgo(21), sleep: 3, fatigue: 4, stress: 2, soreness: 3, total: 12 },
-    { id: 'hp010', date: isoDaysAgo(20), sleep: 2, fatigue: 3, stress: 2, soreness: 2, total: 9 },
-    { id: 'hp011', date: isoDaysAgo(19), sleep: 2, fatigue: 3, stress: 3, soreness: 3, total: 11 },
-    { id: 'hp012', date: isoDaysAgo(18), sleep: 3, fatigue: 3, stress: 2, soreness: 3, total: 11 },
-    { id: 'hp013', date: isoDaysAgo(17), sleep: 2, fatigue: 2, stress: 2, soreness: 2, total: 8 },
-    { id: 'hp014', date: isoDaysAgo(16), sleep: 2, fatigue: 3, stress: 2, soreness: 3, total: 10 },
-    { id: 'hp015', date: isoDaysAgo(15), sleep: 2, fatigue: 2, stress: 2, soreness: 2, total: 8 },
-    { id: 'hp016', date: isoDaysAgo(14), sleep: 2, fatigue: 2, stress: 2, soreness: 3, total: 9 },
-    { id: 'hp01', date: isoDaysAgo(13), sleep: 2, fatigue: 2, stress: 2, soreness: 2, total: 8 },
-    { id: 'hp02', date: isoDaysAgo(12), sleep: 3, fatigue: 4, stress: 3, soreness: 4, total: 14 },
-    { id: 'hp03', date: isoDaysAgo(11), sleep: 3, fatigue: 4, stress: 2, soreness: 4, total: 13 },
-    { id: 'hp04', date: isoDaysAgo(10), sleep: 2, fatigue: 3, stress: 2, soreness: 3, total: 10 },
-    { id: 'hp05', date: isoDaysAgo(9), sleep: 2, fatigue: 3, stress: 3, soreness: 3, total: 11 },
-    { id: 'hp06', date: isoDaysAgo(8), sleep: 2, fatigue: 2, stress: 2, soreness: 2, total: 8 },
-    { id: 'hp07', date: isoDaysAgo(7), sleep: 2, fatigue: 2, stress: 2, soreness: 2, total: 8 },
-    { id: 'hp1', date: isoDaysAgo(6), sleep: 2, fatigue: 3, stress: 2, soreness: 2, total: 9 },
-    { id: 'hp2', date: isoDaysAgo(5), sleep: 2, fatigue: 2, stress: 2, soreness: 3, total: 9 },
-    { id: 'hp3', date: isoDaysAgo(4), sleep: 3, fatigue: 4, stress: 3, soreness: 4, total: 14 },
-    { id: 'hp4', date: isoDaysAgo(3), sleep: 4, fatigue: 5, stress: 3, soreness: 5, total: 17 },
-    { id: 'hp5', date: isoDaysAgo(2), sleep: 2, fatigue: 3, stress: 2, soreness: 3, total: 10 },
-    { id: 'hp6', date: isoDaysAgo(1), sleep: 2, fatigue: 2, stress: 2, soreness: 2, total: 8 },
-    { id: 'hp7', date: isoDaysAgo(0), sleep: 2, fatigue: 3, stress: 2, soreness: 3, total: 10 }
-  ];
 }
 
 const HOOPER_SCALE_LABELS = {

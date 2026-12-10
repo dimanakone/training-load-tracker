@@ -1,40 +1,5 @@
 // === health-hrv.js: HRV (RMSSD из R-R), таблица и график HRV, Web Bluetooth (датчик ЧСС) ===
 
-function getInitialSampleHrv() {
-  return [
-    { id: 'h001', date: isoDaysAgo(29), rmssd: 60, score: 63, hrRest: 58, source: 'Датчик ЧСС' },
-    { id: 'h002', date: isoDaysAgo(28), rmssd: 63, score: 64, hrRest: 57, source: 'Датчик ЧСС' },
-    { id: 'h003', date: isoDaysAgo(27), rmssd: 66, score: 65, hrRest: 56, source: 'Датчик ЧСС' },
-    { id: 'h004', date: isoDaysAgo(26), rmssd: 59, score: 62, hrRest: 58, source: 'Датчик ЧСС' },
-    { id: 'h005', date: isoDaysAgo(25), rmssd: 57, score: 62, hrRest: 59, source: 'Датчик ЧСС' },
-    { id: 'h006', date: isoDaysAgo(24), rmssd: 64, score: 64, hrRest: 56, source: 'Датчик ЧСС' },
-    { id: 'h007', date: isoDaysAgo(23), rmssd: 68, score: 65, hrRest: 55, source: 'Датчик ЧСС' },
-    { id: 'h008', date: isoDaysAgo(22), rmssd: 62, score: 63, hrRest: 57, source: 'Датчик ЧСС' },
-    { id: 'h009', date: isoDaysAgo(21), rmssd: 56, score: 61, hrRest: 60, source: 'Датчик ЧСС' },
-    { id: 'h010', date: isoDaysAgo(20), rmssd: 61, score: 63, hrRest: 58, source: 'Датчик ЧСС' },
-    { id: 'h011', date: isoDaysAgo(19), rmssd: 65, score: 64, hrRest: 56, source: 'Датчик ЧСС' },
-    { id: 'h012', date: isoDaysAgo(18), rmssd: 60, score: 63, hrRest: 58, source: 'Датчик ЧСС' },
-    { id: 'h013', date: isoDaysAgo(17), rmssd: 67, score: 65, hrRest: 55, source: 'Датчик ЧСС' },
-    { id: 'h014', date: isoDaysAgo(16), rmssd: 70, score: 66, hrRest: 54, source: 'Датчик ЧСС' },
-    { id: 'h015', date: isoDaysAgo(15), rmssd: 65, score: 64, hrRest: 56, source: 'Датчик ЧСС' },
-    { id: 'h016', date: isoDaysAgo(14), rmssd: 62, score: 63, hrRest: 57, source: 'Датчик ЧСС' },
-    { id: 'h01', date: isoDaysAgo(13), rmssd: 64, score: 64, hrRest: 57, source: 'Датчик ЧСС' },
-    { id: 'h02', date: isoDaysAgo(12), rmssd: 58, score: 62, hrRest: 59, source: 'Датчик ЧСС' },
-    { id: 'h03', date: isoDaysAgo(11), rmssd: 61, score: 63, hrRest: 58, source: 'Датчик ЧСС' },
-    { id: 'h04', date: isoDaysAgo(10), rmssd: 67, score: 65, hrRest: 55, source: 'Датчик ЧСС' },
-    { id: 'h05', date: isoDaysAgo(9), rmssd: 65, score: 64, hrRest: 56, source: 'Датчик ЧСС' },
-    { id: 'h06', date: isoDaysAgo(8), rmssd: 69, score: 65, hrRest: 55, source: 'Датчик ЧСС' },
-    { id: 'h1', date: isoDaysAgo(7), rmssd: 66, score: 64, hrRest: 56, source: 'Датчик ЧСС' },
-    { id: 'h2', date: isoDaysAgo(6), rmssd: 62, score: 63, hrRest: 57, source: 'Датчик ЧСС' },
-    { id: 'h3', date: isoDaysAgo(5), rmssd: 68, score: 65, hrRest: 55, source: 'Датчик ЧСС' },
-    { id: 'h4', date: isoDaysAgo(4), rmssd: 59, score: 62, hrRest: 58, source: 'Датчик ЧСС' },
-    { id: 'h5', date: isoDaysAgo(3), rmssd: 54, score: 61, hrRest: 60, source: 'Датчик ЧСС' },
-    { id: 'h6', date: isoDaysAgo(2), rmssd: 65, score: 64, hrRest: 56, source: 'Датчик ЧСС' },
-    { id: 'h7', date: isoDaysAgo(1), rmssd: 69, score: 65, hrRest: 55, source: 'Датчик ЧСС' },
-    { id: 'h8', date: isoDaysAgo(0), rmssd: 63, score: 64, hrRest: 57, source: 'Датчик ЧСС' }
-  ];
-}
-
 function rmssdToScore(rmssd) {
   if (!rmssd || rmssd <= 1) return 1;
   return Math.min(100, Math.max(1, Math.round((Math.log(rmssd) / 6.5) * 100)));

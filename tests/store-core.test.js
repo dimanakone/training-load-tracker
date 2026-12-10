@@ -42,16 +42,14 @@ function createStoreTestEnv() {
     loadState: () => {},
     renderAll: () => {},
     renderCabinetPanel: () => {},
-    clearDemoRecordsKeepReal: () => {},
-    getInitialSampleHrv: () => [],
-    getInitialSampleHooper: () => [],
-    getInitialSampleWeight: () => [],
     showToast: () => {}
   };
 
   vm.createContext(sandbox);
   const utilsCode = fs.readFileSync(path.join(root, 'js/utils.js'), 'utf8');
   vm.runInContext(utilsCode, sandbox, { filename: 'js/utils.js' });
+  const demoDataCode = fs.readFileSync(path.join(root, 'js/demo-data.js'), 'utf8');
+  vm.runInContext(demoDataCode, sandbox, { filename: 'js/demo-data.js' });
   const stateCode = fs.readFileSync(path.join(root, 'js/state.js'), 'utf8');
   vm.runInContext(stateCode, sandbox, { filename: 'js/state.js' });
   sandbox.AppState = sandbox.window.AppState;
@@ -359,6 +357,26 @@ async function run() {
     const recent = ctx.filterByPeriod(items, 15);
     assert.strictEqual(JSON.stringify(recent.map(x => x.date)), JSON.stringify([d2, d3]));
     assert.strictEqual(ctx.filterByPeriod(items, 'abc'), items);
+  });
+
+  // 17. demo-data.js: загрузка демо и очистка только демо-записей
+  await test('loadSampleDemoData заполняет состояние, clearDemoRecordsKeepReal удаляет только демо', () => {
+    const ctx = createStoreTestEnv().sandbox;
+    ctx.loadSampleDemoData();
+    assert.ok(ctx.AppState.workouts.length > 0, 'демо-тренировки загружены');
+    assert.ok(ctx.AppState.hrvLogs.length > 0, 'демо-HRV загружен');
+    assert.ok(ctx.AppState.hooperLogs.length > 0, 'демо-Хупер загружен');
+    assert.ok(ctx.AppState.weightLogs.length > 0, 'демо-вес загружен');
+    assert.strictEqual(ctx.hasDemoRecords(), true);
+
+    ctx.AppState.workouts.push({ id: 'real-1', date: ctx.isoDaysAgo(0), sport: 'Бег', durationMin: 30, rpe: 5, segments: [] });
+    ctx.clearDemoRecordsKeepReal();
+
+    assert.strictEqual(ctx.hasDemoRecords(), false);
+    assert.strictEqual(JSON.stringify(ctx.AppState.workouts.map(w => w.id)), JSON.stringify(['real-1']));
+    assert.strictEqual(ctx.AppState.hrvLogs.length, 0);
+    assert.strictEqual(ctx.AppState.hooperLogs.length, 0);
+    assert.strictEqual(ctx.AppState.weightLogs.length, 0);
   });
 
   console.log(`\nВсе тесты store-core пройдены (${passed}/${passed}).`);
