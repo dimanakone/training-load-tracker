@@ -292,7 +292,7 @@ function renderHrvPanel(precomputedMetrics) {
 
 
   // Render HRV Chart lazily only when Recovery tab is visible
-  if (activeTab !== 'recovery') return;
+  if (AppState.activeTab !== 'recovery') return;
   if (AppState.chartHrv) AppState.chartHrv.destroy();
   if (AppState.profile.hrvPaused) {
     const last14Rhr = rhrSeries.slice(-14);

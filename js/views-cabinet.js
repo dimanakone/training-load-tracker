@@ -2,28 +2,25 @@
 
 const STORAGE_KEY_USER = 'trimp_user_v1';
 const STORAGE_KEY_SYNC = 'trimp_sync_v1';
-let syncIntegrations = { icu: false };
-let currentUser = { name: 'Гость', email: '', role: 'athlete', loggedIn: false };
-const coachesWithAccess = [];
-const coachAthletes = [
-  { id: 'self', name: 'Вы (Личный профиль)', sport: 'Личный профиль', isSelf: true }
-];
+if (!Array.isArray(AppState.coachAthletes) || AppState.coachAthletes.length === 0) AppState.coachAthletes = [{ id: 'self', name: 'Вы (Личный профиль)', sport: 'Личный профиль', isSelf: true }];
 let selectedCoachAthleteId = 'self';
 let chartCoachAthlete = null;
 // eslint-disable-next-line prefer-const
 let authMode = 'login';
 
 async function loadUserAuth() {
+  if (!AppState.currentUser || typeof AppState.currentUser !== 'object') AppState.currentUser = { name: 'Гость', email: '', role: 'athlete', loggedIn: false };
+  if (!AppState.syncIntegrations || typeof AppState.syncIntegrations !== 'object') AppState.syncIntegrations = { icu: false };
   const u = await DataStore.get(STORAGE_KEY_USER, null);
-  if (u) currentUser = { ...currentUser, ...u };
+  if (u) AppState.currentUser = { ...AppState.currentUser, ...u };
   const sy = await DataStore.get(STORAGE_KEY_SYNC, null);
-  if (sy) syncIntegrations = { ...syncIntegrations, ...sy };
+  if (sy) AppState.syncIntegrations = { ...AppState.syncIntegrations, ...sy };
 }
 
 async function saveUserAuth() {
   await Promise.all([
-    DataStore.set(STORAGE_KEY_USER, currentUser),
-    DataStore.set(STORAGE_KEY_SYNC, syncIntegrations)
+    DataStore.set(STORAGE_KEY_USER, AppState.currentUser),
+    DataStore.set(STORAGE_KEY_SYNC, AppState.syncIntegrations)
   ]);
 }
 
@@ -34,18 +31,18 @@ function updateHeaderAuthUI() {
   const hoverRole = document.getElementById('hover-menu-role');
   const hoverMenu = document.getElementById('account-hover-menu');
 
-  if (currentUser.loggedIn) {
+  if (AppState.currentUser.loggedIn) {
     if (lbl) lbl.textContent = 'Личный кабинет';
     if (icon) icon.setAttribute('data-lucide', 'user');
-    if (hoverName) hoverName.textContent = currentUser.name;
-    if (hoverRole) hoverRole.textContent = currentUser.role === 'coach' ? 'Режим тренера активен' : (currentUser.email || 'Личный дневник');
+    if (hoverName) hoverName.textContent = AppState.currentUser.name;
+    if (hoverRole) hoverRole.textContent = AppState.currentUser.role === 'coach' ? 'Режим тренера активен' : (AppState.currentUser.email || 'Личный дневник');
   } else {
     if (lbl) lbl.textContent = 'Вход';
     if (icon) icon.setAttribute('data-lucide', 'log-in');
     if (hoverMenu) hoverMenu.classList.add('hidden');
   }
 
-  const isCoach = currentUser.loggedIn && currentUser.role === 'coach';
+  const isCoach = AppState.currentUser.loggedIn && AppState.currentUser.role === 'coach';
   const deskCoach = document.getElementById('nav-tab-coach');
   const mobCoach = document.getElementById('bottom-tab-coach');
   const mobNav = document.getElementById('mobile-bottom-nav');
@@ -55,27 +52,27 @@ function updateHeaderAuthUI() {
     mobNav.classList.toggle('grid-cols-5', isCoach);
     mobNav.classList.toggle('grid-cols-4', !isCoach);
   }
-  if (!isCoach && activeTab === 'coach') switchTab('home');
-  if (!currentUser.loggedIn && activeTab === 'profile') switchTab('home');
+  if (!isCoach && AppState.activeTab === 'coach') switchTab('home');
+  if (!AppState.currentUser.loggedIn && AppState.activeTab === 'profile') switchTab('home');
   refreshIcons();
 }
 
 function renderCabinetPanel() {
-  document.getElementById('cab-name').textContent = currentUser.name || 'Пользователь';
-  document.getElementById('cab-email').textContent = currentUser.email || '';
+  document.getElementById('cab-name').textContent = AppState.currentUser.name || 'Пользователь';
+  document.getElementById('cab-email').textContent = AppState.currentUser.email || '';
   const cloudStEl = document.getElementById('cab-cloud-status');
   if (cloudStEl) {
     const cloudOk = Boolean(window.CloudSync && window.CloudSync.isLoggedIn());
     cloudStEl.textContent = cloudOk ? '● База данных подключена' : '○ Локальный режим (войдите для синхронизации)';
     cloudStEl.className = `text-[10px] font-semibold mt-0.5 ${cloudOk ? 'text-emerald-600' : 'text-amber-600'}`;
   }
-  document.getElementById('cab-avatar').textContent = (currentUser.name || 'U')[0].toUpperCase();
+  document.getElementById('cab-avatar').textContent = (AppState.currentUser.name || 'U')[0].toUpperCase();
   const ltCab = getLevelThresholds();
-  document.getElementById('cab-role-label').textContent = currentUser.role === 'coach' ? `${ltCab.label} · Тренер` : ltCab.label;
+  document.getElementById('cab-role-label').textContent = AppState.currentUser.role === 'coach' ? `${ltCab.label} · Тренер` : ltCab.label;
 
-  const parts = (currentUser.name || '').trim().split(/\s+/);
-  document.getElementById('cab-input-first-name').value = currentUser.firstName || parts[0] || '';
-  document.getElementById('cab-input-last-name').value = currentUser.lastName ?? parts.slice(1).join(' ');
+  const parts = (AppState.currentUser.name || '').trim().split(/\s+/);
+  document.getElementById('cab-input-first-name').value = AppState.currentUser.firstName || parts[0] || '';
+  document.getElementById('cab-input-last-name').value = AppState.currentUser.lastName ?? parts.slice(1).join(' ');
   document.getElementById('cab-hr-rest').value = AppState.profile.hrRest;
   document.getElementById('cab-hr-max').value = AppState.profile.hrMax;
   document.getElementById('cab-sex').value = AppState.profile.sex;
@@ -98,7 +95,7 @@ function renderCabinetPanel() {
     noHrvLbl.textContent = AppState.profile.hrvPaused ? 'Вкл' : 'Выкл';
     noHrvLbl.className = `text-[11px] font-semibold ${AppState.profile.hrvPaused ? 'text-emerald-700' : 'text-slate-400'}`;
   }
-  const coachOn = currentUser.role === 'coach';
+  const coachOn = AppState.currentUser.role === 'coach';
   const coachTog = document.getElementById('toggle-coach-mode');
   const coachLbl = document.getElementById('cab-coach-switch-lbl');
   if (coachTog) coachTog.checked = coachOn;
@@ -122,10 +119,10 @@ function renderCabinetPanel() {
 
   const list = document.getElementById('cab-coaches-list');
   list.innerHTML = '';
-  if (coachesWithAccess.length === 0) {
+  if (AppState.coachesWithAccess.length === 0) {
     list.innerHTML = '<div class="text-xs text-slate-400">Доступ никому не выдан</div>';
   } else {
-    coachesWithAccess.forEach((c, idx) => {
+    AppState.coachesWithAccess.forEach((c, idx) => {
       const row = document.createElement('div');
       row.className = 'flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs';
       row.innerHTML = `<div><span class="font-semibold text-slate-800">${escapeHtml(c.name || c.email)}</span><div class="text-[11px] text-slate-500">${escapeHtml(c.email)}</div></div>
@@ -135,7 +132,7 @@ function renderCabinetPanel() {
     list.querySelectorAll('[data-revoke-coach]').forEach(btn => {
       btn.addEventListener('click', async () => {
         const idx = parseInt(btn.getAttribute('data-revoke-coach'), 10);
-        const target = coachesWithAccess[idx];
+        const target = AppState.coachesWithAccess[idx];
         if (target && window.CloudSync && window.CloudSync.isLoggedIn()) {
           const { error } = await window.CloudSync.revokeCoachAccess(target.email);
           if (error) {
@@ -143,7 +140,7 @@ function renderCabinetPanel() {
             return;
           }
         } else {
-          coachesWithAccess.splice(idx, 1);
+          AppState.coachesWithAccess.splice(idx, 1);
         }
         renderCabinetPanel();
         showToast('Доступ тренера отозван');
@@ -262,13 +259,13 @@ function buildAthleteSnapshot(id, name, sportLabel, wList, hList, hpList, pObj) 
 }
 
 function getSelfAthleteSnapshot() {
-  return buildAthleteSnapshot('self', `${currentUser.name} (Вы)`, 'Личный профиль', AppState.workouts, AppState.hrvLogs, AppState.hooperLogs, AppState.profile);
+  return buildAthleteSnapshot('self', `${AppState.currentUser.name} (Вы)`, 'Личный профиль', AppState.workouts, AppState.hrvLogs, AppState.hooperLogs, AppState.profile);
 }
 
 function renderCoachPanel() {
   const tbody = document.getElementById('coach-athletes-tbody');
   tbody.innerHTML = '';
-  const resolved = coachAthletes.map(a => a.isSelf ? getSelfAthleteSnapshot() : a);
+  const resolved = AppState.coachAthletes.map(a => a.isSelf ? getSelfAthleteSnapshot() : a);
 
   const evalCoachStatus = (ath) => {
     const hrvMode = ath.hrvMode || (ath.rmssd > 0 ? 'full' : 'none');

@@ -494,7 +494,7 @@ function buildWeeklyReportHtml() {
       <div class="flex items-start justify-between border-b border-slate-200 pb-3">
         <div>
           <h2 class="text-lg font-bold text-slate-900">Недельный отчёт спортсмена</h2>
-          <p class="text-xs text-slate-500">${escapeHtml(currentUser.name)} · Период: ${cutoff7} — ${isoDaysAgo(0)}</p>
+          <p class="text-xs text-slate-500">${escapeHtml(AppState.currentUser.name)} · Период: ${cutoff7} — ${isoDaysAgo(0)}</p>
         </div>
         <div class="text-right text-xs text-slate-500">ЧСС покоя / макс: <strong>${AppState.profile.hrRest} / ${AppState.profile.hrMax}</strong></div>
       </div>

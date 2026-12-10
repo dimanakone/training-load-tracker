@@ -95,18 +95,18 @@ window.applyTheme = function (isDark) {
     themeButton.setAttribute('title', isDark ? 'Включена тёмная тема' : 'Включена светлая тема');
   }
   if (typeof refreshIcons === 'function') refreshIcons();
-  const { workouts, hrvLogs, hooperLogs, activeTab, zonesViewMode } = window.AppState;
+  const { workouts, hrvLogs, hooperLogs, zonesViewMode } = window.AppState;
   if (workouts.length || hrvLogs.length || hooperLogs.length) {
-    if (activeTab === 'load') {
+    if (AppState.activeTab === 'load') {
       if (typeof renderLoadComparisonChart === 'function') renderLoadComparisonChart();
       if (typeof renderLoadResponseChart === 'function') renderLoadResponseChart();
       if (typeof renderWeightLoadChart === 'function') renderWeightLoadChart();
       if (zonesViewMode === 'chart' && typeof renderZonesSummary === 'function') renderZonesSummary();
-    } else if (activeTab === 'recovery') {
+    } else if (AppState.activeTab === 'recovery') {
       if (typeof renderHrvPanel === 'function') renderHrvPanel();
       if (typeof renderHooperPanel === 'function') renderHooperPanel();
       if (typeof renderWeightPanel === 'function') renderWeightPanel();
-    } else if (activeTab === 'coach' && typeof renderCoachPanel === 'function') {
+    } else if (AppState.activeTab === 'coach' && typeof renderCoachPanel === 'function') {
       renderCoachPanel();
     }
   }

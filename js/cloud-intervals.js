@@ -2,6 +2,11 @@
 
 let intervalsOauthAvailable = false;
 
+function ensureSyncIntegrations() {
+  if (!AppState.syncIntegrations || typeof AppState.syncIntegrations !== 'object') AppState.syncIntegrations = { icu: false };
+  return AppState.syncIntegrations;
+}
+
 async function getAccessToken() {
   const sb = window.CloudSyncAuth.getClient();
   if (!sb) return null;
@@ -49,7 +54,7 @@ async function submitIntervalsConnect(apiKey, days = 30) {
   });
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok) return { error: data.error || 'Не удалось подключить' };
-  window.syncIntegrations.icu = true;
+  ensureSyncIntegrations().icu = true;
   if (typeof window.saveUserAuth === 'function') window.saveUserAuth();
   if (AppState.profile && (
     AppState.profile.workoutsClearedAt ||
@@ -84,7 +89,7 @@ async function disconnectIntervals() {
       return { ok: false, error: 'Ошибка сети при отключении Intervals.icu' };
     }
   }
-  window.syncIntegrations.icu = false;
+  ensureSyncIntegrations().icu = false;
   if (typeof window.saveUserAuth === 'function') window.saveUserAuth();
   try { await window.DataStore.deleteLocalOnly('trimp_icu_last_sync_v1'); } catch (e) {}
   return { ok: true };
@@ -99,14 +104,14 @@ async function checkIntervalsStatusAndSync() {
     });
     if (!resp.ok) return false;
     const data = await resp.json();
-    window.syncIntegrations.icu = Boolean(data && data.connected);
+    ensureSyncIntegrations().icu = Boolean(data && data.connected);
     if (typeof window.saveUserAuth === 'function') window.saveUserAuth();
     if (typeof window.updateSyncBadges === 'function') window.updateSyncBadges();
-    if (window.syncIntegrations.icu) {
+    if (ensureSyncIntegrations().icu) {
       await syncIntervalsAuto({ force: false, days: 14 });
       if (typeof window.updateSyncBadges === 'function') window.updateSyncBadges();
     }
-    return window.syncIntegrations.icu;
+    return ensureSyncIntegrations().icu;
   } catch (e) {
     return false;
   }
@@ -118,7 +123,7 @@ async function syncIntervalsAuto({ force = false, days = 30, cooldownMs = 20 * 1
   try {
     const lastTs = parseInt((await window.DataStore.get('trimp_icu_last_sync_v1', '0')) || '0', 10);
     if (!force && lastTs && Date.now() - lastTs < cooldownMs) {
-      return { connected: !!window.syncIntegrations.icu, added: 0, skippedCooldown: true };
+      return { connected: !!ensureSyncIntegrations().icu, added: 0, skippedCooldown: true };
     }
     const icuWorkouts = AppState.workouts.filter(w => w.source === 'Intervals.icu' && w.date);
     const zParam = typeof window.getZoneThresholds === 'function'
@@ -166,7 +171,7 @@ async function syncIntervalsAuto({ force = false, days = 30, cooldownMs = 20 * 1
       };
     }
     const data = await resp.json();
-    window.syncIntegrations.icu = !!data.connected;
+    ensureSyncIntegrations().icu = !!data.connected;
     if (typeof window.saveUserAuth === 'function') window.saveUserAuth();
     if (!data.connected) return { connected: false, added: 0 };
     await window.DataStore.setLocalOnly('trimp_icu_last_sync_v1', String(Date.now()));
@@ -242,7 +247,7 @@ async function syncIntervalsAuto({ force = false, days = 30, cooldownMs = 20 * 1
   } catch (e) {
     console.error('Intervals.icu sync error:', e);
     return {
-      connected: !!window.syncIntegrations.icu,
+      connected: !!ensureSyncIntegrations().icu,
       added: 0,
       error: 'Ошибка синхронизации с Intervals.icu: ' + ((e && e.message) || 'неизвестная ошибка')
     };

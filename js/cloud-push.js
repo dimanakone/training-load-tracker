@@ -50,12 +50,11 @@ async function pushKey(key, val, userId = window.CloudSyncCore.activeUser && win
       id: w.id,
       user_id: userId,
       date: w.date,
-      data: w,
-      sport: w.sport,
-      created_at: new Date().toISOString()
+      data: w
     }));
     if (rows.length) {
       res = await sb.from('workouts').upsert(rows, { onConflict: 'id,user_id' });
+      if (res.error) res = await sb.from('workouts').upsert(rows, { onConflict: 'id' });
       if (!res.error) {
         window.CloudSyncCore.lastSyncedWorkoutsMap.set(userId, list.slice());
         window.CloudSyncCore.lastSyncedWorkoutsUserId = userId;

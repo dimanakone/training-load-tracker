@@ -1,6 +1,10 @@
 // === events-workouts-rpe.js: События модалки RPE (отсечки, сохранение, длительность) ===
 
 window.initWorkoutRPEEvents = function () {
+  const saveErrorToast = (e) => {
+    console.error('Workout save failed:', e);
+    showToast('Не удалось сохранить тренировку: ' + ((e && e.message) || 'неизвестная ошибка'), 'error');
+  };
   // RPE Modal Mode Tabs & Segment actions
   document.getElementById('tab-rpe-segments').addEventListener('click', () => {
     const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
@@ -153,8 +157,12 @@ window.initWorkoutRPEEvents = function () {
     });
   };
 
-  const commitRpeSave = (forceOverallVal = null) => {
+  const commitRpeSave = async (forceOverallVal = null) => {
     const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
+    if (!w) {
+      showToast('Тренировка не найдена — закройте окно и откройте её заново', 'error');
+      return;
+    }
     if (w) {
       w.segments = AppState.draftSegments.map((s) => ({ ...s }));
       const effMode = typeof getEffectiveRpeMode === 'function' ? getEffectiveRpeMode() : AppState.rpeModalMode;
@@ -197,7 +205,12 @@ window.initWorkoutRPEEvents = function () {
       w.hrAvg = (!isNaN(hrAvgInput) && hrAvgInput >= 30 && hrAvgInput <= 230) ? hrAvgInput : null;
       w.hrMax = (!isNaN(hrMaxInput) && hrMaxInput >= 30 && hrMaxInput <= 230) ? hrMaxInput : null;
       w.note = document.getElementById('rpe-note').value.trim();
-      saveState();
+      try {
+        await saveState();
+      } catch (e) {
+        saveErrorToast(e);
+        return;
+      }
       renderAll();
       const finalLoad = calcSessionRpe(w);
       showToast(finalLoad !== null ? `Сохранено: sRPE ${finalLoad}` : 'Сохранено без оценки RPE', 'success');
@@ -234,7 +247,9 @@ window.initWorkoutRPEEvents = function () {
   }
   const btnRpeIncOverall = document.getElementById('btn-rpe-inc-overall');
   if (btnRpeIncOverall) {
-    btnRpeIncOverall.addEventListener('click', () => commitRpeSave(incOverallRpe));
+    btnRpeIncOverall.addEventListener('click', () => {
+      commitRpeSave(incOverallRpe).catch(saveErrorToast);
+    });
   }
 
   const modalRpeDur = document.getElementById('modal-rpe-dur-mismatch');
@@ -256,14 +271,14 @@ window.initWorkoutRPEEvents = function () {
         if (confBtn) confBtn.textContent = `Сохранить (${formatSecMSS(segTotalSec)})`;
         window.pendingDurConfirmAction = () => {
           document.getElementById('rpe-w-dur').value = formatSecMSS(segTotalSec);
-          proceedFn();
+          Promise.resolve().then(() => proceedFn()).catch(saveErrorToast);
         };
         modalRpeDur.classList.remove('hidden');
         refreshIcons();
         return;
       }
     }
-    proceedFn();
+    Promise.resolve().then(() => proceedFn()).catch(saveErrorToast);
   };
 
   const btnRpeDurBack = document.getElementById('btn-rpe-dur-back');
@@ -283,8 +298,12 @@ window.initWorkoutRPEEvents = function () {
     });
   }
 
-  const commitSaveNoRpe = () => {
+  const commitSaveNoRpe = async () => {
     const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
+    if (!w) {
+      showToast('Тренировка не найдена — закройте окно и откройте её заново', 'error');
+      return;
+    }
     if (w) {
       w.segments = AppState.draftSegments.map((s) => ({ ...s, rpe: null }));
       if (AppState.rpeModalMode === 'segments' && AppState.draftSegments.length > 0) {
@@ -321,7 +340,12 @@ window.initWorkoutRPEEvents = function () {
       w.hrAvg = (!isNaN(hrAvgInput) && hrAvgInput >= 30 && hrAvgInput <= 230) ? hrAvgInput : null;
       w.hrMax = (!isNaN(hrMaxInput) && hrMaxInput >= 30 && hrMaxInput <= 230) ? hrMaxInput : null;
       w.note = document.getElementById('rpe-note').value.trim();
-      saveState();
+      try {
+        await saveState();
+      } catch (e) {
+        saveErrorToast(e);
+        return;
+      }
       renderAll();
       showToast('Тренировка сохранена без оценки RPE — можно оценить позже', 'success');
     }
@@ -329,28 +353,32 @@ window.initWorkoutRPEEvents = function () {
   };
 
   document.getElementById('btn-save-rpe').addEventListener('click', () => {
-    const titleEl = document.getElementById('rpe-inc-title');
-    const msgEl = document.getElementById('rpe-inc-msg');
-    const backBtn = document.getElementById('btn-rpe-inc-back');
+    try {
+      const titleEl = document.getElementById('rpe-inc-title');
+      const msgEl = document.getElementById('rpe-inc-msg');
+      const backBtn = document.getElementById('btn-rpe-inc-back');
 
-    const effMode = typeof getEffectiveRpeMode === 'function' ? getEffectiveRpeMode() : AppState.rpeModalMode;
-    if (effMode === 'segments' && AppState.draftSegments.length > 0) {
-      const unratedSegs = AppState.draftSegments.filter((s) => s.rpe === null || s.rpe === undefined || s.rpe === '');
-      const ratedSegs = AppState.draftSegments.filter((s) => s.rpe !== null && s.rpe !== undefined && s.rpe !== '');
-      if (ratedSegs.length > 0 && unratedSegs.length > 0 && modalRpeInc) {
-        const avg = ratedSegs.reduce((acc, s) => acc + Number(s.rpe), 0) / ratedSegs.length;
-        incOverallRpe = Math.max(1, Math.min(10, Math.round(avg)));
-        if (titleEl) titleEl.textContent = 'RPE выставлен не у всех отсечек';
-        if (msgEl) {
-          msgEl.textContent = `Оценено ${ratedSegs.length} из ${AppState.draftSegments.length} отсечек (без оценки осталось ${unratedSegs.length}). Без оценки оставшихся отрезков итоговый sRPE будет неполным, а тренировка останется в списке неоценённых. Вернитесь к пропущенным отсечкам, сохраните без оценки или выберите один общий балл RPE за всю тренировку ниже.`;
+      const effMode = typeof getEffectiveRpeMode === 'function' ? getEffectiveRpeMode() : AppState.rpeModalMode;
+      if (effMode === 'segments' && AppState.draftSegments.length > 0) {
+        const unratedSegs = AppState.draftSegments.filter((s) => s.rpe === null || s.rpe === undefined || s.rpe === '');
+        const ratedSegs = AppState.draftSegments.filter((s) => s.rpe !== null && s.rpe !== undefined && s.rpe !== '');
+        if (ratedSegs.length > 0 && unratedSegs.length > 0 && modalRpeInc) {
+          const avg = ratedSegs.reduce((acc, s) => acc + Number(s.rpe), 0) / ratedSegs.length;
+          incOverallRpe = Math.max(1, Math.min(10, Math.round(avg)));
+          if (titleEl) titleEl.textContent = 'RPE выставлен не у всех отсечек';
+          if (msgEl) {
+            msgEl.textContent = `Оценено ${ratedSegs.length} из ${AppState.draftSegments.length} отсечек (без оценки осталось ${unratedSegs.length}). Без оценки оставшихся отрезков итоговый sRPE будет неполным, а тренировка останется в списке неоценённых. Вернитесь к пропущенным отсечкам, сохраните без оценки или выберите один общий балл RPE за всю тренировку ниже.`;
+          }
+          if (backBtn) backBtn.textContent = 'К отсечкам';
+          renderIncPicker();
+          modalRpeInc.classList.remove('hidden');
+          refreshIcons();
+          return;
         }
-        if (backBtn) backBtn.textContent = 'К отсечкам';
-        renderIncPicker();
-        modalRpeInc.classList.remove('hidden');
-        refreshIcons();
-        return;
       }
+      checkDurationMismatchAndRun(() => commitRpeSave(null));
+    } catch (e) {
+      saveErrorToast(e);
     }
-    checkDurationMismatchAndRun(() => commitRpeSave(null));
   });
 };

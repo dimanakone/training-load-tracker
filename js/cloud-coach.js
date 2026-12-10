@@ -10,14 +10,14 @@ async function fetchMyCoachLinks() {
       .eq('athlete_id', window.CloudSyncCore.activeUser.id)
       .order('created_at', { ascending: false });
     if (error) return null;
-    window.coachesWithAccess = (data || []).map(r => ({
+    AppState.coachesWithAccess = (data || []).map(r => ({
       id: r.id,
       email: r.coach_email,
       name: r.coach_email.split('@')[0],
       status: r.status
     }));
     if (typeof window.renderCabinetPanel === 'function') window.renderCabinetPanel();
-    return window.coachesWithAccess;
+    return AppState.coachesWithAccess;
   } catch (e) {
     return null;
   }
@@ -28,8 +28,8 @@ async function grantCoachAccess(coachEmail) {
   const cleanEmail = String(coachEmail || '').trim().toLowerCase();
   if (!cleanEmail) return { error: { message: 'Укажите email тренера' } };
   if (!sb || !window.CloudSyncCore.activeUser) {
-    if (!window.coachesWithAccess.some(c => String(c.email || '').toLowerCase() === cleanEmail)) {
-      window.coachesWithAccess.push({ email: cleanEmail, name: cleanEmail.split('@')[0], status: 'local' });
+    if (!AppState.coachesWithAccess.some(c => String(c.email || '').toLowerCase() === cleanEmail)) {
+      AppState.coachesWithAccess.push({ email: cleanEmail, name: cleanEmail.split('@')[0], status: 'local' });
     }
     return { data: null, error: null };
   }
@@ -37,9 +37,9 @@ async function grantCoachAccess(coachEmail) {
     .from('coach_links')
     .upsert({
       athlete_id: window.CloudSyncCore.activeUser.id,
-      athlete_name: window.currentUser.name || cleanEmail,
-      athlete_email: (window.currentUser.email || '').toLowerCase(),
-      invite_code: window.currentUser.inviteCode || ('ATH-' + window.CloudSyncCore.activeUser.id.slice(0, 4).toUpperCase()),
+      athlete_name: AppState.currentUser.name || cleanEmail,
+      athlete_email: (AppState.currentUser.email || '').toLowerCase(),
+      invite_code: AppState.currentUser.inviteCode || ('ATH-' + window.CloudSyncCore.activeUser.id.slice(0, 4).toUpperCase()),
       coach_email: cleanEmail,
       status: 'active'
     }, { onConflict: 'athlete_id,coach_email' })
@@ -52,7 +52,7 @@ async function revokeCoachAccess(coachEmail) {
   const sb = window.CloudSyncAuth.getClient();
   const cleanEmail = String(coachEmail || '').trim().toLowerCase();
   if (!sb || !window.CloudSyncCore.activeUser) {
-    window.coachesWithAccess = window.coachesWithAccess.filter(c => String(c.email || '').toLowerCase() !== cleanEmail);
+    AppState.coachesWithAccess = AppState.coachesWithAccess.filter(c => String(c.email || '').toLowerCase() !== cleanEmail);
     return { error: null };
   }
   const { error } = await sb
@@ -80,9 +80,9 @@ async function fetchCoachAthletes() {
     const selfItem = { id: 'self', name: 'Вы (Личный профиль)', sport: 'Личный профиль', isSelf: true };
     const athleteIds = (links || []).map(l => l.athlete_id).filter(Boolean);
     if (!athleteIds.length) {
-      window.coachAthletes = [selfItem];
-      if (typeof window.renderCoachPanel === 'function' && window.activeTab === 'coach') window.renderCoachPanel();
-      return window.coachAthletes;
+      AppState.coachAthletes = [selfItem];
+      if (typeof window.renderCoachPanel === 'function' && AppState.activeTab === 'coach') window.renderCoachPanel();
+      return AppState.coachAthletes;
     }
     const [udRes, wRes] = await Promise.all([
       sb.from('user_data').select('user_id, data_key, data_value').in('user_id', athleteIds),
@@ -114,9 +114,9 @@ async function fetchCoachAthletes() {
       const pObj = d[window.STORAGE_KEY_PROFILE] || null;
       return window.buildAthleteSnapshot(l.athlete_id, l.athlete_name || l.athlete_email || 'Спортсмен', null, wList, hList, hpList, pObj);
     });
-    window.coachAthletes = [selfItem, ...built];
-    if (typeof window.renderCoachPanel === 'function' && window.activeTab === 'coach') window.renderCoachPanel();
-    return window.coachAthletes;
+    AppState.coachAthletes = [selfItem, ...built];
+    if (typeof window.renderCoachPanel === 'function' && AppState.activeTab === 'coach') window.renderCoachPanel();
+    return AppState.coachAthletes;
   } catch (e) {
     return null;
   }

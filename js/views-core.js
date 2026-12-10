@@ -2,7 +2,6 @@
 
 const VALID_TABS = ['home', 'workouts', 'recovery', 'load', 'coach', 'profile'];
 const _initialHashTab = (window.location.hash || '').replace(/^#/, '');
-let activeTab = 'home';
 
 function upsertChart(existingChart, canvas, config) {
   if (!canvas) return existingChart || null;
@@ -57,9 +56,9 @@ function collapseProfileFaq() {
 
 function switchTab(tabName) {
   if (!VALID_TABS.includes(tabName)) tabName = 'home';
-  if (activeTab === 'load' && tabName !== 'load') collapseLoadCharts();
-  if (activeTab === 'profile' && tabName !== 'profile') collapseProfileFaq();
-  activeTab = tabName;
+  if (AppState.activeTab === 'load' && tabName !== 'load') collapseLoadCharts();
+  if (AppState.activeTab === 'profile' && tabName !== 'profile') collapseProfileFaq();
+  AppState.activeTab = tabName;
   try {
     const targetHash = tabName === 'home' ? '' : `#${tabName}`;
     const targetUrl = window.location.pathname + window.location.search + targetHash;
@@ -388,18 +387,18 @@ function renderAll() {
 function renderAllNow() {
   renderPendingRpe();
   updateCheckinReminderDot();
-  const needMetrics = activeTab === 'home' || activeTab === 'load' || activeTab === 'recovery';
+  const needMetrics = AppState.activeTab === 'home' || AppState.activeTab === 'load' || AppState.activeTab === 'recovery';
   const sharedMetrics = needMetrics ? computeMetrics() : null;
 
-  if (activeTab === 'home') {
+  if (AppState.activeTab === 'home') {
     renderHome(sharedMetrics);
-  } else if (activeTab === 'workouts') {
+  } else if (AppState.activeTab === 'workouts') {
     renderWorkoutsJournal();
-  } else if (activeTab === 'recovery') {
+  } else if (AppState.activeTab === 'recovery') {
     renderHrvPanel(sharedMetrics);
     renderHooperPanel();
     renderWeightPanel();
-  } else if (activeTab === 'load') {
+  } else if (AppState.activeTab === 'load') {
     populateSportFilterOptions();
     renderKpis(sharedMetrics);
     renderLoadHeatmap();
@@ -412,9 +411,9 @@ function renderAllNow() {
     if (isChartOpen('weekly-chart-body')) renderWeeklyChart();
     if (isChartOpen('response-chart-body')) renderLoadResponseChart();
     if (isChartOpen('wload-chart-body')) renderWeightLoadChart();
-  } else if (activeTab === 'coach') {
+  } else if (AppState.activeTab === 'coach') {
     renderCoachPanel();
-  } else if (activeTab === 'profile') {
+  } else if (AppState.activeTab === 'profile') {
     renderCabinetPanel();
   }
   refreshIcons();
@@ -422,7 +421,7 @@ function renderAllNow() {
 
 function renderHome(precomputedMetrics) {
   const isEmptyState = AppState.workouts.length === 0 && AppState.hrvLogs.length === 0 && AppState.hooperLogs.length === 0 && AppState.weightLogs.length === 0;
-  const isLogged = Boolean(currentUser && currentUser.loggedIn);
+  const isLogged = Boolean(AppState.currentUser && AppState.currentUser.loggedIn);
   const demoActive = hasDemoRecords();
 
   const guestCard = document.getElementById('home-guest-card');
@@ -779,16 +778,16 @@ document.addEventListener('DOMContentLoaded', () => {
   setTimeout(() => {
     const t = _initialHashTab;
     if (!t || t === 'home' || !VALID_TABS.includes(t)) return;
-    if (t === 'coach' && !(currentUser && currentUser.loggedIn && currentUser.role === 'coach')) return;
-    if (t === 'profile' && !(currentUser && currentUser.loggedIn)) return;
+    if (t === 'coach' && !(AppState.currentUser && AppState.currentUser.loggedIn && AppState.currentUser.role === 'coach')) return;
+    if (t === 'profile' && !(AppState.currentUser && AppState.currentUser.loggedIn)) return;
     switchTab(t);
   }, 0);
 });
 
 window.addEventListener('hashchange', () => {
   const t = (window.location.hash || '').replace(/^#/, '') || 'home';
-  if (!VALID_TABS.includes(t) || t === activeTab) return;
-  if (t === 'coach' && !(currentUser && currentUser.loggedIn && currentUser.role === 'coach')) return;
-  if (t === 'profile' && !(currentUser && currentUser.loggedIn)) return;
+  if (!VALID_TABS.includes(t) || t === AppState.activeTab) return;
+  if (t === 'coach' && !(AppState.currentUser && AppState.currentUser.loggedIn && AppState.currentUser.role === 'coach')) return;
+  if (t === 'profile' && !(AppState.currentUser && AppState.currentUser.loggedIn)) return;
   switchTab(t);
 });

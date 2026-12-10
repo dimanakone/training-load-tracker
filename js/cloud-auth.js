@@ -21,7 +21,7 @@ async function applySupabaseUser(sbUser) {
   if (sbUser) {
     core.activeUser = sbUser;
     await window.CloudSyncPush.restoreQueue(sbUser.id);
-    window.currentUser = {
+    AppState.currentUser = {
       name: sbUser.user_metadata?.full_name || sbUser.email || 'Пользователь',
       email: sbUser.email,
       role: 'athlete',
@@ -32,7 +32,7 @@ async function applySupabaseUser(sbUser) {
     if (typeof window.updateHeaderAuthUI === 'function') window.updateHeaderAuthUI();
   } else {
     core.activeUser = null;
-    window.currentUser = { name: 'Гость', email: '', role: 'athlete', loggedIn: false };
+    AppState.currentUser = { name: 'Гость', email: '', role: 'athlete', loggedIn: false };
     await window.DataStore.deleteLocalOnly(STORAGE_KEY_OWNER);
     if (typeof window.saveUserAuth === 'function') await window.saveUserAuth();
     if (typeof window.updateHeaderAuthUI === 'function') window.updateHeaderAuthUI();
@@ -60,9 +60,9 @@ async function resetLocalSessionData(prevUserId) {
     age: null, birthDate: null, lthr: null,
     hrvPaused: false, zoneThresholds: [94, 113, 132, 150, 169]
   };
-  window.coachesWithAccess = [];
-  window.coachAthletes = [{ id: 'self', name: 'Вы (Личный профиль)', sport: 'Личный профиль', isSelf: true }];
-  window.syncIntegrations = { icu: false };
+  AppState.coachesWithAccess = [];
+  AppState.coachAthletes = [{ id: 'self', name: 'Вы (Личный профиль)', sport: 'Личный профиль', isSelf: true }];
+  AppState.syncIntegrations = { icu: false };
   if (typeof window.saveUserAuth === 'function') await window.saveUserAuth();
   if (typeof window.updateSyncBadges === 'function') window.updateSyncBadges();
   await window.loadState();
@@ -90,8 +90,8 @@ async function clearLocalCacheForAccountSwitch() {
     age: null, birthDate: null, lthr: null,
     hrvPaused: false, zoneThresholds: [94, 113, 132, 150, 169]
   };
-  window.coachesWithAccess = [];
-  window.coachAthletes = [{ id: 'self', name: 'Вы (Личный профиль)', sport: 'Личный профиль', isSelf: true }];
+  AppState.coachesWithAccess = [];
+  AppState.coachAthletes = [{ id: 'self', name: 'Вы (Личный профиль)', sport: 'Личный профиль', isSelf: true }];
 }
 
 async function init() {
@@ -139,7 +139,7 @@ async function init() {
       } else {
         await window.CloudSyncIntervals.checkIntervalsStatusAndSync();
       }
-    } else if (window.currentUser && window.currentUser.loggedIn && !String(window.currentUser.email || '').endsWith('@example.com')) {
+    } else if (AppState.currentUser && AppState.currentUser.loggedIn && !String(AppState.currentUser.email || '').endsWith('@example.com')) {
       await applySupabaseUser(null);
     }
     sb.auth.onAuthStateChange(async (event, session) => {
@@ -169,7 +169,7 @@ async function init() {
           lastVisiblePullTs = now;
           window.CloudSyncPull.pullAll();
         }
-        if (window.syncIntegrations && window.syncIntegrations.icu) {
+        if (AppState.syncIntegrations && AppState.syncIntegrations.icu) {
           window.CloudSyncIntervals.syncIntervalsAuto({ force: false, days: 14, cooldownMs: 2 * 60 * 1000 });
         }
       }
@@ -181,7 +181,7 @@ async function init() {
       lastFocusPullTs = now;
       window.CloudSyncPull.pullAll()
         .then(() => {
-          if (window.syncIntegrations && window.syncIntegrations.icu) {
+          if (AppState.syncIntegrations && AppState.syncIntegrations.icu) {
             window.CloudSyncIntervals.syncIntervalsAuto({ force: false, days: 14, cooldownMs: 2 * 60 * 1000 });
           }
         })

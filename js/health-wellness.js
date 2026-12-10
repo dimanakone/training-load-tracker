@@ -353,7 +353,7 @@ function renderWeightPanel() {
     }
   }
 
-  if (activeTab !== 'recovery') return;
+  if (AppState.activeTab !== 'recovery') return;
   const canvas = document.getElementById('chart-weight-trend');
   if (!canvas) return;
   if (AppState.chartWeight) AppState.chartWeight.destroy();
@@ -530,7 +530,7 @@ function renderHooperPanel() {
   }
 
   const last14 = sorted.slice(-14);
-  if (activeTab !== 'recovery') return;
+  if (AppState.activeTab !== 'recovery') return;
   if (AppState.chartHooper) AppState.chartHooper.destroy();
   AppState.chartHooper = new Chart(document.getElementById('chart-hooper-trend'), {
     type: 'bar',

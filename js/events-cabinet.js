@@ -18,7 +18,7 @@ function initCabinetEvents() {
   const accHover = document.getElementById('account-hover-menu');
   let accHoverTimer = null;
   accWrap.addEventListener('mouseenter', () => {
-    if (!currentUser.loggedIn) return;
+    if (!AppState.currentUser.loggedIn) return;
     if (accHoverTimer) clearTimeout(accHoverTimer);
     accHover.classList.remove('hidden');
   });
@@ -27,7 +27,7 @@ function initCabinetEvents() {
   });
 
   document.getElementById('btn-open-auth').addEventListener('click', () => {
-    if (currentUser.loggedIn) {
+    if (AppState.currentUser.loggedIn) {
       accHover.classList.add('hidden');
       switchTab('profile');
     } else {
@@ -114,8 +114,8 @@ function initCabinetEvents() {
             return;
           }
           modalAuth.classList.add('hidden');
-          if (currentUser.role === 'coach') switchTab('coach'); else switchTab('profile');
-          showToast(`С возвращением, ${currentUser.name}!`, 'success');
+          if (AppState.currentUser.role === 'coach') switchTab('coach'); else switchTab('profile');
+          showToast(`С возвращением, ${AppState.currentUser.name}!`, 'success');
         };
         if (window.CloudSync && typeof window.CloudSync.getUnsyncedOwnerInfo === 'function') {
           if (window.CloudSync.isLoggedIn() && typeof window.CloudSync.flushPendingPushes === 'function') {
@@ -142,7 +142,7 @@ function initCabinetEvents() {
     }
   });
   document.getElementById('btn-demo-athlete')?.addEventListener('click', () => {
-    currentUser = { name: 'Атлет (Демо)', email: 'athlete@example.com', role: 'athlete', loggedIn: true };
+    AppState.currentUser = { name: 'Атлет (Демо)', email: 'athlete@example.com', role: 'athlete', loggedIn: true };
     loadSampleDemoData();
     saveUserAuth();
     updateHeaderAuthUI();
@@ -238,9 +238,9 @@ function initCabinetEvents() {
       showToast('Имя не может быть пустым', 'error');
       return;
     }
-    currentUser.firstName = fn;
-    currentUser.lastName = ln;
-    currentUser.name = [fn, ln].filter(Boolean).join(' ');
+    AppState.currentUser.firstName = fn;
+    AppState.currentUser.lastName = ln;
+    AppState.currentUser.name = [fn, ln].filter(Boolean).join(' ');
     AppState.profile.hrRest = hrRestVal;
     AppState.profile.hrMax = hrMaxVal;
     AppState.profile.sex = document.getElementById('cab-sex').value;
@@ -266,8 +266,8 @@ function initCabinetEvents() {
       window.CloudSync.updateUserMetadata({
         first_name: fn,
         last_name: ln,
-        full_name: currentUser.name,
-        role: currentUser.role
+        full_name: AppState.currentUser.name,
+        role: AppState.currentUser.role
       });
       window.CloudSync.flushPendingPushes();
     }
@@ -317,7 +317,7 @@ function initCabinetEvents() {
       return;
     }
     const newId = 'ath_' + Date.now();
-    coachAthletes.push({
+    AppState.coachAthletes.push({
       id: newId,
       name: `Спортсмен (${code})`,
       sport: 'Бег',
@@ -356,17 +356,17 @@ function initCabinetEvents() {
     const btnRefresh = document.getElementById('btn-sync-intervals-now');
     const lastEl = document.getElementById('sync-last-intervals');
     if (bIcu && btnIcu) {
-      bIcu.textContent = syncIntegrations.icu ? 'Автосинхронизация активна' : 'Не подключено';
-      bIcu.className = syncIntegrations.icu ? 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap' : 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-700 whitespace-nowrap';
-      btnIcu.textContent = syncIntegrations.icu ? 'Отключить Intervals.icu' : 'Подключить Intervals.icu';
+      bIcu.textContent = AppState.syncIntegrations.icu ? 'Автосинхронизация активна' : 'Не подключено';
+      bIcu.className = AppState.syncIntegrations.icu ? 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap' : 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-700 whitespace-nowrap';
+      btnIcu.textContent = AppState.syncIntegrations.icu ? 'Отключить Intervals.icu' : 'Подключить Intervals.icu';
     }
     if (btnRefresh) {
-      btnRefresh.classList.toggle('hidden', !syncIntegrations.icu);
+      btnRefresh.classList.toggle('hidden', !AppState.syncIntegrations.icu);
     }
     if (lastEl) {
       let lastTs = 0;
       try { lastTs = parseInt((await window.DataStore.get('trimp_icu_last_sync_v1', '0')) || '0', 10) || 0; } catch (e) {}
-      if (syncIntegrations.icu && lastTs > 0) {
+      if (AppState.syncIntegrations.icu && lastTs > 0) {
         lastEl.textContent = formatIcuLastSync(lastTs);
         lastEl.classList.remove('hidden');
       } else {
@@ -377,7 +377,7 @@ function initCabinetEvents() {
   };
 
   document.getElementById('btn-sync-intervals-now')?.addEventListener('click', async () => {
-    if (!syncIntegrations.icu || !window.CloudSync) return;
+    if (!AppState.syncIntegrations.icu || !window.CloudSync) return;
     const btn = document.getElementById('btn-sync-intervals-now');
     if (btn) {
       btn.disabled = true;
@@ -409,7 +409,7 @@ function initCabinetEvents() {
 
   window.updateSyncBadges();
   document.getElementById('btn-toggle-intervals')?.addEventListener('click', async () => {
-    if (syncIntegrations.icu) {
+    if (AppState.syncIntegrations.icu) {
       openConfirmModal(
         'Отключить Intervals.icu?',
         'Автоматическая загрузка новых тренировок и утренних метрик из Intervals.icu остановится. Уже загруженные данные в журнале сохранятся.',
@@ -455,7 +455,7 @@ function initCabinetEvents() {
       version: 2,
       exportedAt: new Date().toISOString(),
       profile: AppState.profile,
-      currentUser,
+      currentUser: AppState.currentUser,
       workouts: AppState.workouts,
       hrvLogs: AppState.hrvLogs,
       hooperLogs: AppState.hooperLogs,
@@ -463,8 +463,8 @@ function initCabinetEvents() {
       dayTagsMap: AppState.dayTagsMap,
       morningRhrMap: AppState.morningRhrMap,
       skippedHrvDates: AppState.skippedHrvDates,
-      coachesWithAccess,
-      syncIntegrations
+      coachesWithAccess: AppState.coachesWithAccess,
+      syncIntegrations: AppState.syncIntegrations
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -541,9 +541,9 @@ function initCabinetEvents() {
       if (isObj(data.morningRhrMap)) AppState.morningRhrMap = data.morningRhrMap;
       if (Array.isArray(data.skippedHrvDates)) AppState.skippedHrvDates = data.skippedHrvDates.filter(isDateStr);
       if (isObj(data.profile)) AppState.profile = { ...AppState.profile, ...data.profile };
-      if (isObj(data.currentUser)) currentUser = { ...currentUser, ...data.currentUser };
-      if (Array.isArray(data.coachesWithAccess)) coachesWithAccess = data.coachesWithAccess.filter(isObj);
-      if (isObj(data.syncIntegrations)) syncIntegrations = { ...syncIntegrations, ...data.syncIntegrations };
+      if (isObj(data.currentUser)) AppState.currentUser = { ...AppState.currentUser, ...data.currentUser };
+      if (Array.isArray(data.coachesWithAccess)) AppState.coachesWithAccess = data.coachesWithAccess.filter(isObj);
+      if (isObj(data.syncIntegrations)) AppState.syncIntegrations = { ...AppState.syncIntegrations, ...data.syncIntegrations };
       saveState();
       saveUserAuth();
       if (window.CloudSync && window.CloudSync.isLoggedIn() && typeof window.CloudSync.flushPendingPushes === 'function') {
@@ -598,7 +598,7 @@ function initCabinetEvents() {
 
   // Clean start (with confirmation)
   document.getElementById('btn-clean-start').addEventListener('click', () => {
-    const icuOn = Boolean(syncIntegrations && syncIntegrations.icu);
+    const icuOn = Boolean(AppState.syncIntegrations && AppState.syncIntegrations.icu);
     const cleanMsg = icuOn
       ? 'Будут удалены все текущие тренировки, замеры HRV, оценки Хупера, вес и теги дня, а синхронизация с Intervals.icu будет отключена, чтобы старые данные не загрузились обратно. Профиль ЧСС и зоны сохранятся.'
       : 'Будут удалены все текущие тренировки, замеры HRV, оценки Хупера, вес и теги дня. Профиль ЧСС и зоны сохранятся.';
@@ -690,7 +690,7 @@ function initCabinetEvents() {
 
   document.getElementById('toggle-coach-mode')?.addEventListener('change', async (e) => {
     const on = !!e.target.checked;
-    currentUser.role = on ? 'coach' : 'athlete';
+    AppState.currentUser.role = on ? 'coach' : 'athlete';
     const coachLbl = document.getElementById('cab-coach-switch-lbl');
     if (coachLbl) {
       coachLbl.textContent = on ? 'Вкл' : 'Выкл';
@@ -700,7 +700,7 @@ function initCabinetEvents() {
     updateHeaderAuthUI();
     renderCabinetPanel();
     if (window.CloudSync && window.CloudSync.isLoggedIn()) {
-      window.CloudSync.updateUserMetadata({ role: currentUser.role });
+      window.CloudSync.updateUserMetadata({ role: AppState.currentUser.role });
       if (on) await window.CloudSync.fetchCoachAthletes();
     }
     showToast(

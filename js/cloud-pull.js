@@ -14,11 +14,10 @@ async function syncWorkoutsDiff(list) {
     id: w.id,
     user_id: uid,
     date: w.date,
-    data: w,
-    sport: w.sport,
-    created_at: new Date().toISOString()
+    data: w
   }));
-  const res = await sb.from('workouts').upsert(payload, { onConflict: 'id,user_id' });
+  let res = await sb.from('workouts').upsert(payload, { onConflict: 'id,user_id' });
+  if (res.error) res = await sb.from('workouts').upsert(payload, { onConflict: 'id' });
   if (res.error) return { added: 0, skipped: list.length, error: res.error };
   core.lastSyncedWorkoutsMap.set(uid, list);
   core.lastSyncedWorkoutsUserId = uid;

@@ -128,7 +128,7 @@ window.initWorkoutImportEvents = function () {
       showToast('Журнал тренировок уже пуст');
       return;
     }
-    const icuOn = Boolean(window.syncIntegrations && window.syncIntegrations.icu);
+    const icuOn = Boolean(AppState.syncIntegrations && AppState.syncIntegrations.icu);
     const clearMsg = icuOn
       ? `Будут удалены все записи тренировок (${AppState.workouts.length} шт.). Синхронизация с Intervals.icu продолжит загружать только новые тренировки после очистки — старые не вернутся (историю можно вернуть, переподключив Intervals.icu в Личном кабинете).`
       : `Будут удалены все записи тренировок (${AppState.workouts.length} шт.). Это действие нельзя отменить (советуем сначала скачать бэкап JSON в Кабинете).`;
