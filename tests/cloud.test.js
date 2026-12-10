@@ -172,6 +172,12 @@ function createCloudTestEnv({ failPush = false, remoteByUser = {} } = {}) {
     vm.runInContext(fs.readFileSync(path.join(root, rel), 'utf8'), sandbox, { filename: rel });
   }
   sandbox.AppState = sandbox.window.AppState;
+  // В браузере window === globalThis, и function declaration из store.js/utils.js
+  // доступны как window.*; в vm sandbox.window — отдельный объект, пробрасываем вручную
+  for (const fn of ['filterByPeriod', 'mergeCloudValue', 'isCloudMergeable', 'saveState', 'loadState', 'sortWorkoutsChrono']) {
+    if (typeof sandbox[fn] === 'function') sandbox.window[fn] = sandbox[fn];
+  }
+  sandbox.DataStore = sandbox.window.DataStore;
 
   return {
     sandbox,

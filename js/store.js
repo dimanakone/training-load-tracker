@@ -523,91 +523,9 @@ function loadSampleDemoData() {
   renderAll();
 }
 
-const globalObj = typeof globalThis !== 'undefined' ? globalThis : window;
-// filterByPeriod — функция, не свойство AppState
-Object.defineProperty(globalObj, 'filterByPeriod', {
-  value: filterByPeriod,
-  configurable: true,
-  writable: true
-});
-if (globalObj !== window) {
-  Object.defineProperty(window, 'filterByPeriod', {
-    value: filterByPeriod,
-    configurable: true,
-    writable: true
-  });
-}
-// Функции из store.js, нужные другим модулям
-Object.defineProperty(globalObj, 'mergeCloudValue', {
-  value: mergeCloudValue,
-  configurable: true,
-  writable: true
-});
-if (globalObj !== window) {
-  Object.defineProperty(window, 'mergeCloudValue', {
-    value: mergeCloudValue,
-    configurable: true,
-    writable: true
-  });
-}
-Object.defineProperty(globalObj, 'isCloudMergeable', {
-  value: isCloudMergeable,
-  configurable: true,
-  writable: true
-});
-if (globalObj !== window) {
-  Object.defineProperty(window, 'isCloudMergeable', {
-    value: isCloudMergeable,
-    configurable: true,
-    writable: true
-  });
-}
-Object.defineProperty(globalObj, 'saveState', {
-  value: saveState,
-  configurable: true,
-  writable: true
-});
-if (globalObj !== window) {
-  Object.defineProperty(window, 'saveState', {
-    value: saveState,
-    configurable: true,
-    writable: true
-  });
-}
-Object.defineProperty(globalObj, 'loadState', {
-  value: loadState,
-  configurable: true,
-  writable: true
-});
-if (globalObj !== window) {
-  Object.defineProperty(window, 'loadState', {
-    value: loadState,
-    configurable: true,
-    writable: true
-  });
-}
-Object.defineProperty(globalObj, 'sortWorkoutsChrono', {
-  value: sortWorkoutsChrono,
-  configurable: true,
-  writable: true
-});
-if (globalObj !== window) {
-  Object.defineProperty(window, 'sortWorkoutsChrono', {
-    value: sortWorkoutsChrono,
-    configurable: true,
-    writable: true
-  });
-}
-// DataStore — объект с методами get/set
-Object.defineProperty(globalObj, 'DataStore', {
-  value: DataStore,
-  configurable: true,
-  writable: true
-});
-if (globalObj !== window) {
-  Object.defineProperty(window, 'DataStore', {
-    value: DataStore,
-    configurable: true,
-    writable: true
-  });
-}
+// Функции из store.js уже являются глобальными: function declaration
+// создаёт свойство окна. Object.defineProperty на них в браузере бросает
+// "Cannot redefine property" (свойство non-configurable) и обрывает
+// выполнение скрипта. DataStore объявлен через const и свойства окна
+// не имеет — для него нужен мост:
+window.DataStore = DataStore;

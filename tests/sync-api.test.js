@@ -30,6 +30,11 @@ function loadStoreContext() {
     vm.runInContext(fs.readFileSync(path.join(root, rel), 'utf8'), sandbox, { filename: rel });
   }
   sandbox.AppState = sandbox.window.AppState;
+  // В браузере window === globalThis; в vm пробрасываем глобальные функции store.js на window
+  for (const fn of ['filterByPeriod', 'mergeCloudValue', 'isCloudMergeable', 'saveState', 'loadState', 'sortWorkoutsChrono']) {
+    if (typeof sandbox[fn] === 'function') sandbox.window[fn] = sandbox[fn];
+  }
+  sandbox.DataStore = sandbox.window.DataStore;
   vm.runInContext(`
     if (typeof SyncAdapter !== "undefined") this.SyncAdapter = SyncAdapter;
     this.setTestWorkouts = function(arr) { AppState.workouts = arr; };

@@ -55,6 +55,11 @@ function createStoreTestEnv() {
   sandbox.AppState = sandbox.window.AppState;
   const storeCode = fs.readFileSync(path.join(root, 'js/store.js'), 'utf8');
   vm.runInContext(storeCode, sandbox, { filename: 'js/store.js' });
+  // В браузере window === globalThis; в vm sandbox.window — отдельный объект
+  for (const fn of ['filterByPeriod', 'mergeCloudValue', 'isCloudMergeable', 'saveState', 'loadState', 'sortWorkoutsChrono']) {
+    if (typeof sandbox[fn] === 'function') sandbox.window[fn] = sandbox[fn];
+  }
+  sandbox.DataStore = sandbox.window.DataStore;
 
   return { sandbox, storage, pushed };
 }
