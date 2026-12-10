@@ -350,21 +350,6 @@ function initCabinetEvents() {
 
   const formatIcuLastSync = (ts) => `Синхронизировано ${formatSyncAgo(ts)}`;
 
-  window.updateCloudSyncBadge = async () => {
-    const el = document.getElementById('sync-last-cloud');
-    if (!el) return;
-    let lastTs = 0;
-    try { lastTs = parseInt((await window.DataStore.get('trimp_cloud_last_pull_v1', '0')) || '0', 10) || 0; } catch (e) {}
-    const loggedIn = Boolean(window.CloudSync && typeof window.CloudSync.isLoggedIn === 'function' && window.CloudSync.isLoggedIn());
-    if (loggedIn && lastTs > 0) {
-      el.textContent = `Облако синхронизировано ${formatSyncAgo(lastTs)}`;
-      el.classList.remove('hidden');
-    } else {
-      el.textContent = '';
-      el.classList.add('hidden');
-    }
-  };
-
   window.updateSyncBadges = async () => {
     const bIcu = document.getElementById('sync-badge-intervals');
     const btnIcu = document.getElementById('btn-toggle-intervals');
@@ -411,7 +396,7 @@ function initCabinetEvents() {
         showToast('Данные актуальны — новых тренировок в Intervals.icu нет', 'info');
       }
     } catch (e) {
-      showToast('Ошибка синхронизации с Intervals.icu', 'error');
+      showToast('Ошибка синхронизации с Intervals.icu: ' + ((e && e.message) || 'неизвестная ошибка'), 'error');
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -423,7 +408,6 @@ function initCabinetEvents() {
   });
 
   window.updateSyncBadges();
-  window.updateCloudSyncBadge();
   document.getElementById('btn-toggle-intervals')?.addEventListener('click', async () => {
     if (syncIntegrations.icu) {
       openConfirmModal(

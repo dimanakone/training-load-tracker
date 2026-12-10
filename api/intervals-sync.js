@@ -515,7 +515,7 @@ module.exports = async (req, res) => {
 
     // Обогащение FIT/интервалами по каждой активности не должно превышать
     // лимит времени serverless-функции, иначе весь запрос умрёт по таймауту
-    const syncDeadline = Date.now() + 8000;
+    const syncDeadline = Date.now() + 6000;
 
     let [actResp, wellResp] = await Promise.all([
       fetchWithTimeout(`https://intervals.icu/api/v1/athlete/0/activities?oldest=${oldest}&newest=${newest}`, { headers: { Authorization: icuAuth } }, 5000),

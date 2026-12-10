@@ -224,7 +224,7 @@ const SyncAdapter = {
       });
       if (existing) {
         const hasAnyRpe = existing.rpe !== null || (Array.isArray(existing.segments) && existing.segments.some(s => s.rpe !== null));
-        if (!hasAnyRpe && existing.source === 'Intervals.icu' && Array.isArray(item.segments)) {
+        if (!hasAnyRpe && existing.source === 'Intervals.icu' && Array.isArray(item.segments) && item.segments.length) {
           existing.segments = item.segments;
           if (item.durationSec) existing.durationSec = item.durationSec;
           if (item.durationMin) existing.durationMin = item.durationMin;

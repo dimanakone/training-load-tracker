@@ -86,6 +86,31 @@ async function run() {
     assert.strictEqual(w101.segments.length, 0);
   });
 
+  // 1b. Пустые сегменты от API (enrich пропущен по таймауту) не затирают существующие
+  await test('SyncAdapter.mergeWorkouts: пустой segments в ответе API не стирает сегменты тренировки', async () => {
+    const ctx = loadStoreContext();
+    ctx.setTestWorkouts([{
+      id: 'icu_201',
+      date: '2026-12-01',
+      startTime: '08:00',
+      sport: 'Бег',
+      durationSec: 2700,
+      durationMin: 45,
+      rpe: null,
+      source: 'Intervals.icu',
+      segments: [{ name: 'Основная часть', durationSec: 2700, rpe: null }]
+    }]);
+
+    const adapter = ctx.SyncAdapter || ctx.window.SyncAdapter;
+    adapter.mergeWorkouts([
+      { id: 'icu_201', date: '2026-12-01', startTime: '08:00', sport: 'Бег', durationSec: 2700, durationMin: 45, rpe: null, source: 'Intervals.icu', segments: [] }
+    ]);
+
+    const w201 = ctx.getTestWorkouts().find(w => w.id === 'icu_201');
+    assert.strictEqual(w201.segments.length, 1);
+    assert.strictEqual(w201.segments[0].name, 'Основная часть');
+  });
+
   // 2. api/intervals-sync.js: 400 on invalid oldest date & 502 on upstream failure
   await test('api/intervals-sync.js: возвращает 400 на некорректную дату oldest и 502 при сбое upstream', async () => {
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-key';

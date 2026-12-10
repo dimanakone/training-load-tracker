@@ -244,7 +244,7 @@ async function syncIntervalsAuto({ force = false, days = 30, cooldownMs = 20 * 1
     return {
       connected: !!window.syncIntegrations.icu,
       added: 0,
-      error: 'Ошибка сети при синхронизации с Intervals.icu: ' + ((e && e.message) || 'неизвестная ошибка')
+      error: 'Ошибка синхронизации с Intervals.icu: ' + ((e && e.message) || 'неизвестная ошибка')
     };
   }
 }
