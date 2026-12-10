@@ -513,6 +513,10 @@ module.exports = async (req, res) => {
         .filter(Boolean)
     );
 
+    // Обогащение FIT/интервалами по каждой активности не должно превышать
+    // лимит времени serverless-функции, иначе весь запрос умрёт по таймауту
+    const syncDeadline = Date.now() + 8000;
+
     let [actResp, wellResp] = await Promise.all([
       fetchWithTimeout(`https://intervals.icu/api/v1/athlete/0/activities?oldest=${oldest}&newest=${newest}`, { headers: { Authorization: icuAuth } }, 5000),
       fetchWithTimeout(`https://intervals.icu/api/v1/athlete/0/wellness?oldest=${oldest}&newest=${newest}`, { headers: { Authorization: icuAuth } }, 5000)
@@ -583,10 +587,10 @@ module.exports = async (req, res) => {
 
         let segments = [];
         let fitParsed = null;
-        if (idxGlobal < 25 && a.id) {
+        if (idxGlobal < 25 && a.id && Date.now() < syncDeadline) {
           // 1) Prefer original FIT file so lap_trigger distinguishes manual laps vs auto-laps!
           try {
-            const fileResp = await fetchWithTimeout(`https://intervals.icu/api/v1/activity/${a.id}/file`, { headers: { Authorization: icuAuth } }, 3500);
+            const fileResp = await fetchWithTimeout(`https://intervals.icu/api/v1/activity/${a.id}/file`, { headers: { Authorization: icuAuth } }, 2500);
             if (fileResp.ok) {
               const rawBuf = Buffer.from(await fileResp.arrayBuffer());
               fitParsed = extractFitSegmentsFromBuffer(rawBuf, a.id, zoneThresholds);
@@ -598,7 +602,7 @@ module.exports = async (req, res) => {
           } else {
             // 2) Fallback to Intervals.icu /intervals endpoint
             try {
-              const ivResp = await fetchWithTimeout(`https://intervals.icu/api/v1/activity/${a.id}/intervals`, { headers: { Authorization: icuAuth } }, 3000);
+              const ivResp = await fetchWithTimeout(`https://intervals.icu/api/v1/activity/${a.id}/intervals`, { headers: { Authorization: icuAuth } }, 2000);
               if (ivResp.ok) {
                 const ivData = await ivResp.json();
                 const ivList = Array.isArray(ivData) ? ivData : (ivData && Array.isArray(ivData.icu_intervals) ? ivData.icu_intervals : []);

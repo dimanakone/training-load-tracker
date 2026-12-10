@@ -144,6 +144,19 @@ window.initWorkoutImportEvents = function () {
         if (window.CloudSync && typeof window.CloudSync.flushPendingPushes === 'function') {
           await window.CloudSync.flushPendingPushes();
         }
+        try {
+          const sb = window.CloudSyncAuth && typeof window.CloudSyncAuth.getClient === 'function'
+            ? window.CloudSyncAuth.getClient() : null;
+          const uid = window.CloudSyncCore && window.CloudSyncCore.activeUser
+            ? window.CloudSyncCore.activeUser.id : null;
+          if (sb && uid) {
+            const delRes = await sb.from('workouts').delete().eq('user_id', uid);
+            if (!delRes.error) {
+              window.CloudSyncCore.lastSyncedWorkoutsMap.set(uid, []);
+              window.CloudSyncCore.lastSyncedWorkoutsUserId = uid;
+            }
+          }
+        } catch (e) {}
         renderAll();
         showToast('Журнал тренировок очищен');
       }

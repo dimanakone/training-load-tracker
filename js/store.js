@@ -262,6 +262,16 @@ const STORAGE_KEY_TAGS = 'trimp_day_tags_v1';
 const STORAGE_KEY_RHR = 'trimp_morning_rhr_v1';
 const STORAGE_KEY_SKIP_HRV = 'trimp_skip_hrv_v1';
 const STORAGE_KEY_WEIGHT = 'trimp_weight_v1';
+// Cloud-модули обращаются к ключам через window.* — без этих присваиваний
+// window.STORAGE_KEY_* были бы undefined (const не создаёт свойство окна)
+window.STORAGE_KEY_WORKOUTS = STORAGE_KEY_WORKOUTS;
+window.STORAGE_KEY_PROFILE = STORAGE_KEY_PROFILE;
+window.STORAGE_KEY_HRV = STORAGE_KEY_HRV;
+window.STORAGE_KEY_HOOPER = STORAGE_KEY_HOOPER;
+window.STORAGE_KEY_TAGS = STORAGE_KEY_TAGS;
+window.STORAGE_KEY_RHR = STORAGE_KEY_RHR;
+window.STORAGE_KEY_SKIP_HRV = STORAGE_KEY_SKIP_HRV;
+window.STORAGE_KEY_WEIGHT = STORAGE_KEY_WEIGHT;
 const SEGMENT_TYPES = AppState.SEGMENT_TYPES;
 const RPE_SCALE = AppState.RPE_SCALE;
 const AVAILABLE_DAY_TAGS = AppState.AVAILABLE_DAY_TAGS;

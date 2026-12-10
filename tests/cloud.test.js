@@ -374,6 +374,51 @@ async function run() {
     assert.strictEqual(hooper[0].score, 22, 'ручная запись не перезаписана облачной');
   });
 
+  // Test 6: тренировки уходят в облако построчно, а не одним массивом
+  await test('pushKey для тренировок делает построчный upsert в таблицу workouts', async () => {
+    const env = createCloudTestEnv({ failPush: false, remoteByUser: {} });
+    await env.CloudSync.signIn('userA@test.com', '123456');
+    env.pushedWorkouts.length = 0;
+
+    const res = await env.sandbox.window.CloudSyncPush.pushKey('trimp_workouts_v2', [
+      { id: 'w1', date: '2026-12-01', sport: 'Бег', rpe: null },
+      { id: 'w2', date: '2026-12-02', sport: 'Вело', rpe: 7 }
+    ], 'user-a');
+    assert.strictEqual(res.ok, true);
+    assert.strictEqual(env.pushedWorkouts.length, 2);
+    assert.strictEqual(env.pushedWorkouts[0].id, 'w1');
+    assert.strictEqual(env.pushedWorkouts[0].user_id, 'user-a');
+    assert.strictEqual(env.pushedWorkouts[0].data.id, 'w1');
+    assert.ok(env.pushedWorkouts.every(r => r && typeof r === 'object' && !Array.isArray(r)), 'каждая отправляемая строка — объект тренировки, не массив');
+
+    const emptyRes = await env.sandbox.window.CloudSyncPush.pushKey('trimp_workouts_v2', [], 'user-a');
+    assert.strictEqual(emptyRes.ok, true);
+    assert.strictEqual(env.pushedWorkouts.length, 2, 'пустой список не вызывает upsert');
+  });
+
+  // Test 7: pullAll объединяет тренировки вместо замены локального списка облачным
+  await test('pullAll сохраняет локальные тренировки, которых нет в облаке, и отправляет их наверх', async () => {
+    const env = createCloudTestEnv({
+      failPush: false,
+      remoteByUser: {
+        'user-a': {
+          workouts: [
+            { id: 'r1', user_id: 'user-a', date: '2026-12-01', data: { id: 'r1', date: '2026-12-01', sport: 'Бег' } }
+          ]
+        }
+      }
+    });
+    const localWorkout = { id: 'l1', date: '2026-12-02', sport: 'Вело' };
+    await env.sandbox.DataStore.setLocalOnly('trimp_workouts_v2', [localWorkout]);
+    env.sandbox.AppState.workouts = [localWorkout];
+
+    await env.CloudSync.signIn('userA@test.com', '123456');
+
+    const ids = (await env.sandbox.DataStore.get('trimp_workouts_v2', [])).map(w => w.id).sort();
+    assert.strictEqual(JSON.stringify(ids), JSON.stringify(['l1', 'r1']), 'тренировки с обоих устройств на месте');
+    assert.ok(env.pushedWorkouts.some(r => r.id === 'l1'), 'локальная тренировка отправлена в облако');
+  });
+
   console.log(`\nВсе тесты облачной синхронизации пройдены (${passed}/${passed}).`);
 }
 

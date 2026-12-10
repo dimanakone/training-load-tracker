@@ -39,7 +39,30 @@ async function pushKey(key, val, userId = window.CloudSyncCore.activeUser && win
   const payload = { user_id: userId, data_key: key, data_value: val, updated_at: new Date().toISOString() };
   let res;
   if (key === window.STORAGE_KEY_WORKOUTS) {
-    res = await sb.from('workouts').upsert([val], { onConflict: 'id' });
+    // Таблица workouts — по строке на тренировку: массив целиком одной
+    // строкой не upsertится, нужна построчная отправка (как в syncWorkoutsDiff)
+    const list = Array.isArray(val) ? val : [];
+    const byId = new Map();
+    for (const w of list) {
+      if (w && w.id) byId.set(String(w.id), w);
+    }
+    const rows = Array.from(byId.values()).map(w => ({
+      id: w.id,
+      user_id: userId,
+      date: w.date,
+      data: w,
+      sport: w.sport,
+      created_at: new Date().toISOString()
+    }));
+    if (rows.length) {
+      res = await sb.from('workouts').upsert(rows, { onConflict: 'id,user_id' });
+      if (!res.error) {
+        window.CloudSyncCore.lastSyncedWorkoutsMap.set(userId, list.slice());
+        window.CloudSyncCore.lastSyncedWorkoutsUserId = userId;
+      }
+    } else {
+      res = { error: null };
+    }
   } else {
     res = await sb.from('user_data').upsert(payload, { onConflict: 'user_id,data_key' });
   }

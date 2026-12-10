@@ -63,7 +63,8 @@ async function submitIntervalsConnect(apiKey, days = 30) {
     AppState.profile.deletedIcuHrvDates = [];
     window.saveState();
   }
-  await syncIntervalsAuto({ force: true, days: safeDays });
+  const syncRes = await syncIntervalsAuto({ force: true, days: safeDays });
+  if (syncRes && syncRes.error) return { error: syncRes.error };
   return { ok: true };
 }
 
@@ -151,7 +152,19 @@ async function syncIntervalsAuto({ force = false, days = 30, cooldownMs = 20 * 1
       }
     }
     const resp = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-    if (!resp.ok) return { connected: !!window.syncIntegrations.icu, added: 0 };
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => '');
+      let detail = '';
+      try { detail = (JSON.parse(errText) || {}).error || ''; } catch (e) {}
+      console.error('Intervals.icu API error', resp.status, errText);
+      return {
+        connected: false,
+        added: 0,
+        error: detail
+          ? `Ошибка API Intervals.icu (${resp.status}): ${detail}`
+          : `Ошибка API Intervals.icu (${resp.status})`
+      };
+    }
     const data = await resp.json();
     window.syncIntegrations.icu = !!data.connected;
     if (typeof window.saveUserAuth === 'function') window.saveUserAuth();
@@ -227,7 +240,12 @@ async function syncIntervalsAuto({ force = false, days = 30, cooldownMs = 20 * 1
     }
     return { connected: true, added: addedW };
   } catch (e) {
-    return { connected: !!window.syncIntegrations.icu, added: 0 };
+    console.error('Intervals.icu sync error:', e);
+    return {
+      connected: !!window.syncIntegrations.icu,
+      added: 0,
+      error: 'Ошибка сети при синхронизации с Intervals.icu: ' + ((e && e.message) || 'неизвестная ошибка')
+    };
   }
 }
 

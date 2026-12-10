@@ -403,7 +403,9 @@ function initCabinetEvents() {
     try {
       const res = await window.CloudSync.syncIntervalsAuto({ force: true, days: 14 });
       window.updateSyncBadges();
-      if (!res || !res.connected) {
+      if (res && res.error) {
+        showToast(res.error, 'error');
+      } else if (!res || !res.connected) {
         showToast('Не удалось обновить данные из Intervals.icu', 'error');
       } else if (!res.added) {
         showToast('Данные актуальны — новых тренировок в Intervals.icu нет', 'info');

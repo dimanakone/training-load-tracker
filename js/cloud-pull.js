@@ -54,6 +54,8 @@ async function pullAll() {
       const remoteByKey = {};
       (remoteData || []).forEach(r => { remoteByKey[r.data_key] = r.data_value; });
 
+      const localWorkoutsSnapshot = await window.DataStore.get('trimp_workouts_v2', []);
+
       const localKeys = Object.keys(remoteByKey);
       const results = {};
 
@@ -82,10 +84,30 @@ async function pullAll() {
         .eq('user_id', uid);
 
       if (!wrErr && remoteWorkouts) {
-        const mapped = remoteWorkouts.map(r => r.data || r);
-        AppState.workouts = mapped;
+        // Merge, а не замена: локальные тренировки, которых ещё нет в облаке
+        // (например, записанные на телефоне в офлайне), не должны теряться.
+        // При конфликте по id побеждает облачная версия.
+        const byId = new Map();
+        for (const r of remoteWorkouts) {
+          const w = r.data || r;
+          if (w && w.id) byId.set(String(w.id), w);
+        }
+        // Миграция legacy: пока тренировки ошибочно писались одним массивом
+        // в user_data (ключ trimp_workouts_v2), а таблица workouts пуста.
+        // Поднимаем данные оттуда; syncWorkoutsDiff ниже перепишет в таблицу.
+        if (byId.size === 0 && Array.isArray(results['trimp_workouts_v2']) && results['trimp_workouts_v2'].length) {
+          for (const w of results['trimp_workouts_v2']) {
+            if (w && w.id) byId.set(String(w.id), w);
+          }
+        }
+        const localList = Array.isArray(localWorkoutsSnapshot) ? localWorkoutsSnapshot : [];
+        for (const w of localList) {
+          if (w && w.id && !byId.has(String(w.id))) byId.set(String(w.id), w);
+        }
+        const merged = Array.from(byId.values());
+        AppState.workouts = merged;
         window.sortWorkoutsChrono(AppState.workouts);
-        await syncWorkoutsDiff(mapped);
+        await syncWorkoutsDiff(merged);
         await window.DataStore.setLocalOnly('trimp_workouts_v2', AppState.workouts);
       }
 
