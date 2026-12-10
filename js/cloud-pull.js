@@ -7,8 +7,12 @@ async function syncWorkoutsDiff(list) {
   const uid = activeUser.id;
   const sb = window.supabase.createClient(core.SUPABASE_URL, core.SUPABASE_ANON_KEY);
   const prev = core.lastSyncedWorkoutsUserId === uid ? (core.lastSyncedWorkoutsMap.get(uid) || []) : [];
-  const prevIds = new Set(prev.map(w => w.id));
-  const newItems = list.filter(w => !prevIds.has(w.id));
+  const prevById = new Map(prev.map(w => [String(w.id), w]));
+  const prevIds = new Set(prevById.keys());
+  const newItems = list.filter(w => {
+    const p = prevById.get(String(w.id));
+    return !p || (Number(w.updatedAt) || 0) > (Number(p.updatedAt) || 0);
+  });
   if (!newItems.length) return { added: 0, skipped: list.length };
   const payload = newItems.map(w => ({
     id: w.id,
@@ -85,7 +89,9 @@ async function pullAll() {
       if (!wrErr && remoteWorkouts) {
         // Merge, а не замена: локальные тренировки, которых ещё нет в облаке
         // (например, записанные на телефоне в офлайне), не должны теряться.
-        // При конфликте по id побеждает облачная версия.
+        // При конфликте по id побеждает версия с более свежим updatedAt:
+        // локальная правка (RPE в редакторе/журнале), ещё не отправленная
+        // в облако, не затирается устаревшей облачной копией.
         const byId = new Map();
         for (const r of remoteWorkouts) {
           const w = r.data || r;
@@ -101,7 +107,9 @@ async function pullAll() {
         }
         const localList = Array.isArray(localWorkoutsSnapshot) ? localWorkoutsSnapshot : [];
         for (const w of localList) {
-          if (w && w.id && !byId.has(String(w.id))) byId.set(String(w.id), w);
+          if (!w || !w.id) continue;
+          const cur = byId.get(String(w.id));
+          if (!cur || (Number(w.updatedAt) || 0) > (Number(cur.updatedAt) || 0)) byId.set(String(w.id), w);
         }
         const merged = Array.from(byId.values());
         AppState.workouts = merged;

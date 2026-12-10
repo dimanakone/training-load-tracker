@@ -19,8 +19,8 @@ window.initWorkoutRPEEvents = function () {
     el.addEventListener('input', () => {
       const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
       if (!w || (Array.isArray(w.hrZones) && w.hrZones.length === 5)) return;
-      const dSec = parseDurationSec(document.getElementById('rpe-w-dur').value, getWorkoutSec(w));
-      const hrRaw = parseInt(document.getElementById('rpe-w-hr-avg').value, 10);
+      const dSec = parseDurationSec(document.getElementById('rpe-w-dur')?.value, getWorkoutSec(w));
+      const hrRaw = parseInt(document.getElementById('rpe-w-hr-avg')?.value, 10);
       const hrVal = (!isNaN(hrRaw) && hrRaw >= 30 && hrRaw <= 230) ? hrRaw : null;
       renderWorkoutZonesBar({ ...w, durationSec: dSec, durationMin: Math.max(1, Math.round(dSec / 60)), segments: AppState.draftSegments, hrAvg: hrVal });
     });
@@ -50,7 +50,7 @@ window.initWorkoutRPEEvents = function () {
     const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
     if (!w) return;
     AppState.rpeModalMode = 'segments';
-    const targetSec = parseDurationSec(document.getElementById('rpe-w-dur').value, getWorkoutSec(w) || 1800);
+    const targetSec = parseDurationSec(document.getElementById('rpe-w-dur')?.value, getWorkoutSec(w) || 1800);
     const currentSec = AppState.draftSegments.reduce((acc, seg) => acc + getSegSec(seg), 0);
     const remSec = targetSec - currentSec;
     const nextSec = remSec > 0 ? Math.min(remSec, 600) : 300;
@@ -70,7 +70,7 @@ window.initWorkoutRPEEvents = function () {
   document.getElementById('btn-seg-add-remainder').addEventListener('click', () => {
     const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
     if (!w) return;
-    const targetSec = parseDurationSec(document.getElementById('rpe-w-dur').value, getWorkoutSec(w));
+    const targetSec = parseDurationSec(document.getElementById('rpe-w-dur')?.value, getWorkoutSec(w));
     const currentSec = AppState.draftSegments.reduce((acc, seg) => acc + getSegSec(seg), 0);
     const remSec = targetSec - currentSec;
     if (remSec <= 0) return;
@@ -92,7 +92,7 @@ window.initWorkoutRPEEvents = function () {
     if (!w || AppState.draftSegments.length === 0) return;
     const segSumSec = AppState.draftSegments.reduce((acc, seg) => acc + getSegSec(seg), 0);
     if (segSumSec > 0) {
-      document.getElementById('rpe-w-dur').value = formatSecMSS(segSumSec);
+      const durEl = document.getElementById('rpe-w-dur'); if (durEl) durEl.value = formatSecMSS(segSumSec);
       updateRpeHeaderPace();
       updateSegmentsDurationBalance(w);
       showToast(`Общее время обновлено: ${formatSecMSS(segSumSec)}`);
@@ -181,10 +181,10 @@ window.initWorkoutRPEEvents = function () {
         w.rpeMode = 'overall';
         w.rpe = AppState.selectedRpeValue;
       }
-      const newDate = document.getElementById('rpe-w-date').value;
-      const newTime = document.getElementById('rpe-w-time').value;
-      const newSport = document.getElementById('rpe-w-sport').value.trim();
-      const newDurSec = parseDurationSec(document.getElementById('rpe-w-dur').value, 0);
+      const newDate = document.getElementById('rpe-w-date')?.value;
+      const newTime = document.getElementById('rpe-w-time')?.value;
+      const newSport = (document.getElementById('rpe-w-sport')?.value || '').trim();
+      const newDurSec = parseDurationSec(document.getElementById('rpe-w-dur')?.value, 0);
       if (newDate) w.date = newDate;
       w.startTime = normalizeTimeInput(newTime, extractStartTime(w));
       w.startedAt = buildStartedAt(w.date, w.startTime);
@@ -200,11 +200,12 @@ window.initWorkoutRPEEvents = function () {
         if (Array.isArray(w.segments)) w.segments.forEach((s) => { s.distanceKm = 0; });
       }
       sortWorkoutsChrono(AppState.workouts);
-      const hrAvgInput = parseInt(document.getElementById('rpe-w-hr-avg').value, 10);
-      const hrMaxInput = parseInt(document.getElementById('rpe-w-hr-max').value, 10);
+      const hrAvgInput = parseInt(document.getElementById('rpe-w-hr-avg')?.value, 10);
+      const hrMaxInput = parseInt(document.getElementById('rpe-w-hr-max')?.value, 10);
       w.hrAvg = (!isNaN(hrAvgInput) && hrAvgInput >= 30 && hrAvgInput <= 230) ? hrAvgInput : null;
       w.hrMax = (!isNaN(hrMaxInput) && hrMaxInput >= 30 && hrMaxInput <= 230) ? hrMaxInput : null;
-      w.note = document.getElementById('rpe-note').value.trim();
+      w.note = (document.getElementById('rpe-note')?.value || '').trim();
+      w.updatedAt = Date.now();
       try {
         await saveState();
       } catch (e) {
@@ -259,7 +260,7 @@ window.initWorkoutRPEEvents = function () {
     if (effMode === 'segments' && AppState.draftSegments.length > 0 && modalRpeDur) {
       const segTotalSec = AppState.draftSegments.reduce((acc, s) => acc + getSegSec(s), 0);
       const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
-      const inputSec = parseDurationSec(document.getElementById('rpe-w-dur').value, getWorkoutSec(w));
+      const inputSec = parseDurationSec(document.getElementById('rpe-w-dur')?.value, getWorkoutSec(w));
       if (segTotalSec > 0 && inputSec > 0 && Math.abs(segTotalSec - inputSec) > 2) {
         const diffSec = segTotalSec - inputSec;
         const signStr = diffSec > 0 ? `+${formatSecMSS(diffSec)}` : `-${formatSecMSS(Math.abs(diffSec))}`;
@@ -270,7 +271,7 @@ window.initWorkoutRPEEvents = function () {
         }
         if (confBtn) confBtn.textContent = `Сохранить (${formatSecMSS(segTotalSec)})`;
         window.pendingDurConfirmAction = () => {
-          document.getElementById('rpe-w-dur').value = formatSecMSS(segTotalSec);
+          const durEl2 = document.getElementById('rpe-w-dur'); if (durEl2) durEl2.value = formatSecMSS(segTotalSec);
           Promise.resolve().then(() => proceedFn()).catch(saveErrorToast);
         };
         modalRpeDur.classList.remove('hidden');
@@ -317,10 +318,10 @@ window.initWorkoutRPEEvents = function () {
         w.rpeMode = 'overall';
       }
       w.rpe = null;
-      const newDate = document.getElementById('rpe-w-date').value;
-      const newTime = document.getElementById('rpe-w-time').value;
-      const newSport = document.getElementById('rpe-w-sport').value.trim();
-      const newDurSec = parseDurationSec(document.getElementById('rpe-w-dur').value, 0);
+      const newDate = document.getElementById('rpe-w-date')?.value;
+      const newTime = document.getElementById('rpe-w-time')?.value;
+      const newSport = (document.getElementById('rpe-w-sport')?.value || '').trim();
+      const newDurSec = parseDurationSec(document.getElementById('rpe-w-dur')?.value, 0);
       if (newDate) w.date = newDate;
       w.startTime = normalizeTimeInput(newTime, extractStartTime(w));
       w.startedAt = buildStartedAt(w.date, w.startTime);
@@ -335,11 +336,12 @@ window.initWorkoutRPEEvents = function () {
         w.distanceKm = 0;
       }
       sortWorkoutsChrono(AppState.workouts);
-      const hrAvgInput = parseInt(document.getElementById('rpe-w-hr-avg').value, 10);
-      const hrMaxInput = parseInt(document.getElementById('rpe-w-hr-max').value, 10);
+      const hrAvgInput = parseInt(document.getElementById('rpe-w-hr-avg')?.value, 10);
+      const hrMaxInput = parseInt(document.getElementById('rpe-w-hr-max')?.value, 10);
       w.hrAvg = (!isNaN(hrAvgInput) && hrAvgInput >= 30 && hrAvgInput <= 230) ? hrAvgInput : null;
       w.hrMax = (!isNaN(hrMaxInput) && hrMaxInput >= 30 && hrMaxInput <= 230) ? hrMaxInput : null;
-      w.note = document.getElementById('rpe-note').value.trim();
+      w.note = (document.getElementById('rpe-note')?.value || '').trim();
+      w.updatedAt = Date.now();
       try {
         await saveState();
       } catch (e) {

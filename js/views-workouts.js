@@ -323,6 +323,7 @@ function renderWorkoutsJournal() {
           } else {
             w.rpe = val;
           }
+          w.updatedAt = Date.now();
           saveState();
           renderAll();
           showToast(val ? `Общий RPE ${val} сохранён` : 'Оценка RPE сброшена', val ? 'success' : 'info');
@@ -342,6 +343,7 @@ function renderWorkoutsJournal() {
           const allRated = w.segments.every(s => s.rpe !== null && s.rpe !== undefined && s.rpe !== '');
           w.rpe = allRated ? calcEffectiveRpe(w) : null;
           expandedWorkoutSegId = w.id;
+          w.updatedAt = Date.now();
           saveState();
           renderAll();
           if (allRated) showToast('Все отсечки оценены — sRPE пересчитан', 'success');

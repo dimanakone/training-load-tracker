@@ -111,6 +111,34 @@ async function run() {
     assert.strictEqual(w201.segments[0].name, 'Основная часть');
   });
 
+  // 1c. Локальная версия с более свежим updatedAt не затирается устаревшей облачной копией
+  await test('SyncAdapter.mergeWorkouts: локальная правка с новым updatedAt побеждает входящую копию без RPE', async () => {
+    const ctx = loadStoreContext();
+    ctx.setTestWorkouts([{
+      id: 'icu_301',
+      date: '2026-12-01',
+      startTime: '08:00',
+      sport: 'Бег',
+      durationSec: 2700,
+      durationMin: 45,
+      rpe: 8,
+      rpeMode: 'overall',
+      source: 'Intervals.icu',
+      segments: [{ name: 'Основная часть', durationSec: 2700, rpe: 8 }],
+      updatedAt: 2000
+    }]);
+
+    const adapter = ctx.SyncAdapter || ctx.window.SyncAdapter;
+    adapter.mergeWorkouts([
+      { id: 'icu_301', date: '2026-12-01', startTime: '08:00', sport: 'Бег', durationSec: 2700, durationMin: 45, rpe: null, source: 'Intervals.icu', segments: [], updatedAt: 1000 }
+    ]);
+
+    const w301 = ctx.getTestWorkouts().find(w => w.id === 'icu_301');
+    assert.strictEqual(w301.rpe, 8);
+    assert.strictEqual(w301.rpeMode, 'overall');
+    assert.strictEqual(w301.segments[0].rpe, 8);
+  });
+
   // 2. api/intervals-sync.js: 400 on invalid oldest date & 502 on upstream failure
   await test('api/intervals-sync.js: возвращает 400 на некорректную дату oldest и 502 при сбое upstream', async () => {
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-key';
