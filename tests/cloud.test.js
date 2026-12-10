@@ -8,11 +8,13 @@ const assert = require('assert');
 
 const root = path.resolve(__dirname, '..');
 
-function createCloudTestEnv({ failPush = false, remoteByUser = {} } = {}) {
+function createCloudTestEnv({ failPush = false, upsertFails = false, remoteByUser = {} } = {}) {
   const storage = new Map();
   const idbStorage = new Map();
   const pushedUserData = [];
   const pushedWorkouts = [];
+  const updatedWorkouts = [];
+  const insertedWorkouts = [];
   const deletedWorkouts = [];
   let signedOutCalls = 0;
 
@@ -61,9 +63,23 @@ function createCloudTestEnv({ failPush = false, remoteByUser = {} } = {}) {
           };
         },
         upsert(payload) {
+          if (upsertFails) return Promise.resolve({ error: { message: 'there is no unique or exclusion constraint matching the ON CONFLICT specification', code: '42P10' } });
           if (failPush) return Promise.resolve({ error: { message: 'Network offline' } });
           if (table === 'workouts') pushedWorkouts.push(...(Array.isArray(payload) ? payload : [payload]));
           else pushedUserData.push(payload);
+          return Promise.resolve({ error: null });
+        },
+        update(payload) {
+          if (table === 'workouts') updatedWorkouts.push(payload);
+          const builder = {
+            eq() { return builder; },
+            select() { return Promise.resolve({ data: [{ id: payload.id }], error: null }); },
+            then(resolve, reject) { return Promise.resolve({ data: [{ id: payload.id }], error: null }).then(resolve, reject); }
+          };
+          return builder;
+        },
+        insert(payload) {
+          if (table === 'workouts') insertedWorkouts.push(payload);
           return Promise.resolve({ error: null });
         },
         delete() {
@@ -186,6 +202,8 @@ function createCloudTestEnv({ failPush = false, remoteByUser = {} } = {}) {
     idbStorage,
     pushedUserData,
     pushedWorkouts,
+    updatedWorkouts,
+    insertedWorkouts,
     deletedWorkouts,
     getSignedOutCalls: () => signedOutCalls
   };
@@ -423,6 +441,22 @@ async function run() {
     const ids = (await env.sandbox.DataStore.get('trimp_workouts_v2', [])).map(w => w.id).sort();
     assert.strictEqual(JSON.stringify(ids), JSON.stringify(['l1', 'r1']), 'тренировки с обоих устройств на месте');
     assert.ok(env.pushedWorkouts.some(r => r.id === 'l1'), 'локальная тренировка отправлена в облако');
+  });
+
+  // Test 8: без подходящего уникального ограничения upsert падает — нужен построчный update
+  await test('pushKey при недоступном upsert обновляет строки workouts через update', async () => {
+    const env = createCloudTestEnv({ failPush: false, upsertFails: true, remoteByUser: {} });
+    await env.CloudSync.signIn('userA@test.com', '123456');
+    env.updatedWorkouts.length = 0;
+    env.insertedWorkouts.length = 0;
+
+    const res = await env.sandbox.window.CloudSyncPush.pushKey('trimp_workouts_v2', [
+      { id: 'w1', date: '2026-12-01', sport: 'Бег', rpe: 8, segments: [{ name: 'A', durationSec: 600, rpe: 8 }], updatedAt: 123 }
+    ], 'user-a');
+    assert.strictEqual(res.ok, true);
+    assert.strictEqual(env.updatedWorkouts.length, 1);
+    assert.strictEqual(env.updatedWorkouts[0].data.segments[0].rpe, 8, 'отсечки с телефона ушли в облако целиком');
+    assert.strictEqual(env.insertedWorkouts.length, 0);
   });
 
   console.log(`\nВсе тесты облачной синхронизации пройдены (${passed}/${passed}).`);

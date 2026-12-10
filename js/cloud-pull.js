@@ -5,7 +5,9 @@ async function syncWorkoutsDiff(list) {
   const { activeUser, useWorkoutsTable } = core;
   if (!activeUser || !useWorkoutsTable) return { added: 0, skipped: 0 };
   const uid = activeUser.id;
-  const sb = window.supabase.createClient(core.SUPABASE_URL, core.SUPABASE_ANON_KEY);
+  const sb = window.CloudSyncAuth && typeof window.CloudSyncAuth.getClient === 'function'
+    ? window.CloudSyncAuth.getClient()
+    : window.supabase.createClient(core.SUPABASE_URL, core.SUPABASE_ANON_KEY);
   const prev = core.lastSyncedWorkoutsUserId === uid ? (core.lastSyncedWorkoutsMap.get(uid) || []) : [];
   const prevById = new Map(prev.map(w => [String(w.id), w]));
   const prevIds = new Set(prevById.keys());
@@ -20,8 +22,12 @@ async function syncWorkoutsDiff(list) {
     date: w.date,
     data: w
   }));
-  let res = await sb.from('workouts').upsert(payload, { onConflict: 'id,user_id' });
-  if (res.error) res = await sb.from('workouts').upsert(payload, { onConflict: 'id' });
+  const push = window.CloudSyncPush && typeof window.CloudSyncPush.upsertWorkoutsRows === 'function'
+    ? window.CloudSyncPush.upsertWorkoutsRows
+    : null;
+  const res = push
+    ? await push(sb, payload)
+    : await sb.from('workouts').upsert(payload, { onConflict: 'id,user_id' });
   if (res.error) return { added: 0, skipped: list.length, error: res.error };
   core.lastSyncedWorkoutsMap.set(uid, list);
   core.lastSyncedWorkoutsUserId = uid;
@@ -41,7 +47,9 @@ async function pullAll() {
   if (!activeUser) return { ok: false, error: 'Не авторизован' };
   if (core.pullPromise) return core.pullPromise;
 
-  const sb = window.supabase.createClient(core.SUPABASE_URL, core.SUPABASE_ANON_KEY);
+  const sb = window.CloudSyncAuth && typeof window.CloudSyncAuth.getClient === 'function'
+    ? window.CloudSyncAuth.getClient()
+    : window.supabase.createClient(core.SUPABASE_URL, core.SUPABASE_ANON_KEY);
   const uid = activeUser.id;
 
   core.pullPromise = (async () => {

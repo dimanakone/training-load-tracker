@@ -32,10 +32,38 @@ function schedulePush(key, val) {
   }, 1500);
 }
 
+// Запись строк тренировок в public.workouts без привязки к схеме ограничений:
+// сначала upsert по (id, user_id), затем по одному id, и если в таблице нет
+// подходящего уникального ограничения — построчные update (insert при отсутствии).
+// Без этого правки существующих тренировок (отсечки, RPE с телефона) могли
+// молча не доходить до облака и не появляться на других устройствах.
+async function upsertWorkoutsRows(sb, rows) {
+  let res = await sb.from('workouts').upsert(rows, { onConflict: 'id,user_id' });
+  if (!res.error) return res;
+  res = await sb.from('workouts').upsert(rows, { onConflict: 'id' });
+  if (!res.error) return res;
+  for (const row of rows) {
+    const table = () => sb.from('workouts');
+    const upd = await table().update(row).eq('id', row.id).eq('user_id', row.user_id).select('id');
+    if (upd.error) return upd;
+    if (upd.data && upd.data.length) continue;
+    const ins = await table().insert(row);
+    if (ins.error && ins.error.code === '23505') {
+      const retryUpd = await table().update(row).eq('id', row.id).eq('user_id', row.user_id).select('id');
+      if (retryUpd.error) return retryUpd;
+      continue;
+    }
+    if (ins.error) return ins;
+  }
+  return { error: null, data: rows };
+}
+
 async function pushKey(key, val, userId = window.CloudSyncCore.activeUser && window.CloudSyncCore.activeUser.id) {
   const { activeUser, SUPABASE_URL, SUPABASE_ANON_KEY } = window.CloudSyncCore;
   if (!activeUser || activeUser.id !== userId) return { ok: false, error: 'Не авторизован' };
-  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const sb = window.CloudSyncAuth && typeof window.CloudSyncAuth.getClient === 'function'
+    ? window.CloudSyncAuth.getClient()
+    : window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   const payload = { user_id: userId, data_key: key, data_value: val, updated_at: new Date().toISOString() };
   let res;
   if (key === window.STORAGE_KEY_WORKOUTS) {
@@ -53,8 +81,7 @@ async function pushKey(key, val, userId = window.CloudSyncCore.activeUser && win
       data: w
     }));
     if (rows.length) {
-      res = await sb.from('workouts').upsert(rows, { onConflict: 'id,user_id' });
-      if (res.error) res = await sb.from('workouts').upsert(rows, { onConflict: 'id' });
+      res = await upsertWorkoutsRows(sb, rows);
       if (!res.error) {
         window.CloudSyncCore.lastSyncedWorkoutsMap.set(userId, list.slice());
         window.CloudSyncCore.lastSyncedWorkoutsUserId = userId;
@@ -65,7 +92,10 @@ async function pushKey(key, val, userId = window.CloudSyncCore.activeUser && win
   } else {
     res = await sb.from('user_data').upsert(payload, { onConflict: 'user_id,data_key' });
   }
-  if (res.error) return { ok: false, error: res.error };
+  if (res.error) {
+    console.error('pushKey failed for', key, res.error);
+    return { ok: false, error: res.error };
+  }
   return { ok: true };
 }
 
@@ -143,6 +173,7 @@ async function initOfflineQueue() {
 window.CloudSyncPush = {
   schedulePush,
   pushKey,
+  upsertWorkoutsRows,
   flushPendingPushes,
   pushAll,
   persistQueue,
