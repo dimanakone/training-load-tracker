@@ -13,14 +13,14 @@ window.initWorkoutRPEEvents = function () {
     updateRpeModalUI(w);
   });
 
-  ['rpe-w-dur', 'rpe-w-hr-avg'].forEach((inpId) => {
+  ['rpe-w-dur', 'rpe-hr-avg'].forEach((inpId) => {
     const el = document.getElementById(inpId);
     if (!el) return;
     el.addEventListener('input', () => {
       const w = AppState.workouts.find(x => x.id === AppState.activeRpeWorkoutId);
       if (!w || (Array.isArray(w.hrZones) && w.hrZones.length === 5)) return;
       const dSec = parseDurationSec(document.getElementById('rpe-w-dur')?.value, getWorkoutSec(w));
-      const hrRaw = parseInt(document.getElementById('rpe-w-hr-avg')?.value, 10);
+      const hrRaw = parseInt(document.getElementById('rpe-hr-avg')?.value, 10);
       const hrVal = (!isNaN(hrRaw) && hrRaw >= 30 && hrRaw <= 230) ? hrRaw : null;
       renderWorkoutZonesBar({ ...w, durationSec: dSec, durationMin: Math.max(1, Math.round(dSec / 60)), segments: AppState.draftSegments, hrAvg: hrVal });
     });
@@ -200,8 +200,8 @@ window.initWorkoutRPEEvents = function () {
         if (Array.isArray(w.segments)) w.segments.forEach((s) => { s.distanceKm = 0; });
       }
       sortWorkoutsChrono(AppState.workouts);
-      const hrAvgInput = parseInt(document.getElementById('rpe-w-hr-avg')?.value, 10);
-      const hrMaxInput = parseInt(document.getElementById('rpe-w-hr-max')?.value, 10);
+      const hrAvgInput = parseInt(document.getElementById('rpe-hr-avg')?.value, 10);
+      const hrMaxInput = parseInt(document.getElementById('rpe-hr-max')?.value, 10);
       w.hrAvg = (!isNaN(hrAvgInput) && hrAvgInput >= 30 && hrAvgInput <= 230) ? hrAvgInput : null;
       w.hrMax = (!isNaN(hrMaxInput) && hrMaxInput >= 30 && hrMaxInput <= 230) ? hrMaxInput : null;
       w.note = (document.getElementById('rpe-note')?.value || '').trim();
@@ -336,8 +336,8 @@ window.initWorkoutRPEEvents = function () {
         w.distanceKm = 0;
       }
       sortWorkoutsChrono(AppState.workouts);
-      const hrAvgInput = parseInt(document.getElementById('rpe-w-hr-avg')?.value, 10);
-      const hrMaxInput = parseInt(document.getElementById('rpe-w-hr-max')?.value, 10);
+      const hrAvgInput = parseInt(document.getElementById('rpe-hr-avg')?.value, 10);
+      const hrMaxInput = parseInt(document.getElementById('rpe-hr-max')?.value, 10);
       w.hrAvg = (!isNaN(hrAvgInput) && hrAvgInput >= 30 && hrAvgInput <= 230) ? hrAvgInput : null;
       w.hrMax = (!isNaN(hrMaxInput) && hrMaxInput >= 30 && hrMaxInput <= 230) ? hrMaxInput : null;
       w.note = (document.getElementById('rpe-note')?.value || '').trim();
