@@ -68,7 +68,7 @@ function initHealthEvents() {
       AppState.weightChartMode = btn.getAttribute('data-weight-mode') || 'weight';
       document.querySelectorAll('.weight-chart-mode-btn').forEach(b => {
         const act = b === btn;
-        b.className = `weight-chart-mode-btn px-2.5 py-1 rounded-md ${act ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+        window.applyToggleState(b, act);
       });
       renderWeightPanel();
     });
@@ -79,7 +79,7 @@ function initHealthEvents() {
       AppState.weightVisibleLimit = 20;
       document.querySelectorAll('.weight-days-btn').forEach(b => {
         const act = b === btn;
-        b.className = `weight-days-btn px-2 py-1 rounded-md ${act ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+        window.applyToggleState(b, act);
       });
       renderWeightPanel();
     });

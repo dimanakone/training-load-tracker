@@ -50,7 +50,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const mode = btn.getAttribute('data-load-vol-mode') || 'week';
       document.querySelectorAll('.load-vol-mode-btn').forEach((b) => {
         const act = b === btn;
-        b.className = `load-vol-mode-btn px-3 py-1 rounded-md ${act ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`;
+        window.applyToggleState(b, act);
       });
       document.getElementById('load-vol-pane-week')?.classList.toggle('hidden', mode !== 'week');
       document.getElementById('load-vol-pane-7d')?.classList.toggle('hidden', mode !== '7d');

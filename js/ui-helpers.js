@@ -19,6 +19,18 @@ window.bindChartCollapse = function (btnId, bodyId, lblId, chevId, onExpand) {
   });
 };
 
+// Переключение активного состояния кнопки без затирания её классов целиком:
+// снимаем/ставим только токены active/inactive, остальные классы (размер,
+// отступы, селекторный класс) сохраняются. Полная замена className срезала
+// px/py/rounded и кнопки «съёживались» после первого клика.
+function applyToggleState(btn, act, activeClass, inactiveClass) {
+  const on = (activeClass || 'bg-white text-slate-900 shadow-sm').split(/\s+/).filter(Boolean);
+  const off = (inactiveClass || 'text-slate-600 hover:text-slate-900').split(/\s+/).filter(Boolean);
+  btn.classList.remove(...(act ? off : on));
+  btn.classList.add(...(act ? on : off));
+}
+window.applyToggleState = applyToggleState;
+
 // Управление группой переключателей (кнопки с data-атрибутом, активный стиль)
 // Используется в app.js для: load-vol-mode, zones-days, zones-view, wload-days,
 // cal-metric, wk-mode, wk-count, resp-load, resp-days
@@ -39,10 +51,9 @@ window.bindToggleGroup = function ({
       if (stateKey) window.AppState[stateKey] = parsed;
       document.querySelectorAll(selector).forEach((b) => {
         const act = b === btn;
-        const cls = baseClass || b.getAttribute('data-base-class') || '';
-        b.className = act
-          ? `${cls} ${activeClass}`
-          : `${cls} ${inactiveClass}`;
+        const cls = baseClass || b.getAttribute('data-base-class');
+        if (cls) cls.split(/\s+/).filter(Boolean).forEach((t) => b.classList.add(t));
+        applyToggleState(b, act, activeClass, inactiveClass);
       });
       if (typeof renderFn === 'function') renderFn();
     });
@@ -63,10 +74,9 @@ window.bindTabSwitcher = function ({
       document.querySelectorAll(btnSelector).forEach((b) => {
         const act = b === btn;
         b.setAttribute('aria-selected', act ? 'true' : 'false');
-        const cls = baseClass || b.getAttribute('data-base-class') || '';
-        b.className = act
-          ? `${cls} ${activeClass}`
-          : `${cls} ${inactiveClass}`;
+        const cls = baseClass || b.getAttribute('data-base-class');
+        if (cls) cls.split(/\s+/).filter(Boolean).forEach((t) => b.classList.add(t));
+        applyToggleState(b, act, activeClass, inactiveClass);
       });
       document.querySelectorAll(`[${panelAttr}]`).forEach((p) => {
         p.classList.toggle('hidden', p.getAttribute(panelAttr) !== tab);
