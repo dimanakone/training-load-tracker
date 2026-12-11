@@ -33,7 +33,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   // === FAQ табы ===
   bindTabSwitcher({
     btnSelector: '.faq-tab-btn',
-    panelAttr: 'data-faq-tab',
+    btnAttr: 'data-faq-tab',
+    panelAttr: 'data-faq-panel',
     activeClass: 'bg-white text-slate-900 shadow-sm',
     inactiveClass: 'text-slate-600 hover:text-slate-900'
   });

@@ -63,6 +63,7 @@ window.bindToggleGroup = function ({
 // Переключатель табов с панелями (используется для FAQ)
 window.bindTabSwitcher = function ({
   btnSelector,
+  btnAttr,
   panelAttr,
   activeClass = 'bg-white text-slate-900 shadow-sm',
   baseClass,
@@ -70,7 +71,7 @@ window.bindTabSwitcher = function ({
 }) {
   document.querySelectorAll(btnSelector).forEach((btn) => {
     btn.addEventListener('click', () => {
-      const tab = btn.getAttribute(panelAttr);
+      const tab = btn.getAttribute(btnAttr || panelAttr);
       document.querySelectorAll(btnSelector).forEach((b) => {
         const act = b === btn;
         b.setAttribute('aria-selected', act ? 'true' : 'false');
@@ -79,6 +80,7 @@ window.bindTabSwitcher = function ({
         applyToggleState(b, act, activeClass, inactiveClass);
       });
       document.querySelectorAll(`[${panelAttr}]`).forEach((p) => {
+        if (p.matches(btnSelector)) return;
         p.classList.toggle('hidden', p.getAttribute(panelAttr) !== tab);
       });
     });
