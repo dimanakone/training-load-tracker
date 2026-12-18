@@ -226,7 +226,7 @@ window.parseFIT = function (arrayBuffer, fileName) {
   const validHrs = mergedLaps.map((l) => l.hrAvg).filter((v) => v !== null);
   const hasSpeedContrast = validSpeeds.length >= 2 && (Math.max(...validSpeeds) / Math.min(...validSpeeds) >= 1.22);
   const speedThreshold = hasSpeedContrast ? (Math.max(...validSpeeds) * 0.55 + Math.min(...validSpeeds) * 0.45) : null;
-  const hasHrContrast = !hasSpeedContrast && validHrs.length >= 2 && (Math.max(...validHrs) - Math.min(...validHrs) >= 14);
+  const hasHrContrast = validHrs.length >= 2 && (Math.max(...validHrs) - Math.min(...validHrs) >= 14);
   const hrThreshold = hasHrContrast ? ((Math.max(...validHrs) + Math.min(...validHrs)) / 2) : null;
 
   let intervalCounter = 0;
@@ -245,9 +245,8 @@ window.parseFIT = function (arrayBuffer, fileName) {
         else if (segType === 'cooldown') segName = 'Заминка';
         else segName = `${intInfo.label} ${idx + 1}`;
       } else if (hasSpeedContrast || hasHrContrast) {
-        const isFast = hasSpeedContrast
-          ? (speeds[idx] !== null && speeds[idx] >= speedThreshold)
-          : (lap.hrAvg !== null && lap.hrAvg >= hrThreshold);
+        const isFast = (hasSpeedContrast && speeds[idx] !== null && speeds[idx] >= speedThreshold)
+          || (hasHrContrast && lap.hrAvg !== null && lap.hrAvg >= hrThreshold);
         if (idx === 0 && !isFast && nMerged >= 3) {
           segType = 'warmup';
           segName = 'Разминка';
