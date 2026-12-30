@@ -458,15 +458,14 @@ function initCabinetEvents() {
   };
 
   const modalExportBackup = document.getElementById('modal-export-backup');
-  const exportScopeCheckboxes = document.querySelectorAll('.export-scope-checkbox');
+  const exportScopeSelect = document.getElementById('export-scope-select');
   const exportPeriodWrap = document.getElementById('export-period-wrap');
   const exportDateError = document.getElementById('export-date-error');
   const exportDateFrom = document.getElementById('export-date-from');
   const exportDateTo = document.getElementById('export-date-to');
 
   const refreshExportScopeUI = () => {
-    const scopeCheckbox = document.querySelector(`#modal-export-backup input[name="export-scope"][value="${exportScopeState.kind}"]`);
-    if (scopeCheckbox) scopeCheckbox.checked = true;
+    if (exportScopeSelect) exportScopeSelect.value = exportScopeState.kind;
     exportPeriodWrap.classList.toggle('hidden', exportScopeState.kind !== 'custom');
     exportDateError.classList.add('hidden');
     if (exportDateFrom) exportDateFrom.value = exportScopeState.dateFrom || '';
@@ -488,15 +487,10 @@ function initCabinetEvents() {
     if (modalExportBackup) modalExportBackup.classList.add('hidden');
   });
 
-  Array.from(exportScopeCheckboxes).forEach((checkbox) => {
-    checkbox.addEventListener('change', () => {
-      // Only one checkbox can be active at a time
-      Array.from(exportScopeCheckboxes).forEach((cb) => { cb.checked = false; });
-      checkbox.checked = true;
-      exportScopeState.kind = checkbox.value;
-      exportPeriodWrap.classList.toggle('hidden', checkbox.value !== 'custom');
-      exportDateError.classList.add('hidden');
-    });
+  exportScopeSelect?.addEventListener('change', (e) => {
+    exportScopeState.kind = e.target.value;
+    exportPeriodWrap.classList.toggle('hidden', e.target.value !== 'custom');
+    exportDateError.classList.add('hidden');
   });
 
   // Вычислить границы диапазона [dateFrom, dateTo] (включительно) по выбранному scopes.
