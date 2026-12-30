@@ -288,46 +288,11 @@
 
   <!-- Mobile bottom switcher -->
   <nav class="mobile-seg" aria-label="Навигация на мобильном">
-    <button class="active" data-mob="mob-cycle1" onclick="setMobView(this)">Цикл №1</button>
-    <button data-mob="mob-zones" onclick="setMobView(this)">Зоны</button>
-    <button data-mob="mob-roadmap" onclick="setMobView(this)">Карта</button>
+    <button class="active" data-mob="mob-cycle1">Цикл №1</button>
+    <button data-mob="mob-zones">Зоны</button>
+    <button data-mob="mob-roadmap">Карта</button>
   </nav>
 
-  <script>
-    (function () {
-      const btn = document.getElementById('toggleDaysBtn');
-      const cards = () => Array.from(document.querySelectorAll('#cycle1 details.card'));
-
-      const syncBtn = () => {
-        if (!btn) return;
-        const list = cards();
-        const allOpen = list.length > 0 && list.every(d => d.open);
-        btn.textContent = allOpen ? 'Скрыть все дни' : 'Раскрыть все дни';
-      };
-
-      if (btn) {
-        btn.addEventListener('click', () => {
-          const list = cards();
-          const allOpen = list.length > 0 && list.every(d => d.open);
-          list.forEach(d => {
-            if (!allOpen) d.setAttribute('open', '');
-            else d.removeAttribute('open');
-          });
-          syncBtn();
-        });
-      }
-
-      cards().forEach(d => d.addEventListener('toggle', syncBtn));
-      syncBtn();
-    })();
-
-    function setMobView(btn) {
-      document.querySelectorAll('.mobile-seg button').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      document.body.classList.remove('mob-cycle1', 'mob-zones', 'mob-roadmap');
-      document.body.classList.add(btn.dataset.mob);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  </script>
+  <script src="/plan/app.js" defer></script>
 </body>
 </html>
