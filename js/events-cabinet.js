@@ -452,28 +452,25 @@ function initCabinetEvents() {
   // JSON Backup & Restore listeners
   // Состояние диалога экспорта (хранится между открытиями)
   const exportScopeState = {
-    kind: 'all', // 'all' | 'cycle10' | 'last14' | 'last30' | 'custom'
+    kind: 'all', // 'all' | 'last15' | 'last30' | 'custom'
     dateFrom: '',
-    dateTo: '',
-    cycleNumber: ''
+    dateTo: ''
   };
 
   const modalExportBackup = document.getElementById('modal-export-backup');
-  const exportScopeRadios = document.querySelectorAll('.export-scope-radio');
-  const exportCustomWrap = document.getElementById('export-custom-wrap');
+  const exportScopeCheckboxes = document.querySelectorAll('.export-scope-checkbox');
+  const exportPeriodWrap = document.getElementById('export-period-wrap');
   const exportDateError = document.getElementById('export-date-error');
   const exportDateFrom = document.getElementById('export-date-from');
   const exportDateTo = document.getElementById('export-date-to');
-  const exportCycleNumber = document.getElementById('export-cycle-number');
 
   const refreshExportScopeUI = () => {
-    const scopeRadio = document.querySelector(`#modal-export-backup input[name="export-scope"][value="${exportScopeState.kind}"]`);
-    if (scopeRadio) scopeRadio.checked = true;
-    exportCustomWrap.classList.toggle('hidden', exportScopeState.kind !== 'custom');
+    const scopeCheckbox = document.querySelector(`#modal-export-backup input[name="export-scope"][value="${exportScopeState.kind}"]`);
+    if (scopeCheckbox) scopeCheckbox.checked = true;
+    exportPeriodWrap.classList.toggle('hidden', exportScopeState.kind !== 'custom');
     exportDateError.classList.add('hidden');
     if (exportDateFrom) exportDateFrom.value = exportScopeState.dateFrom || '';
     if (exportDateTo) exportDateTo.value = exportScopeState.dateTo || '';
-    if (exportCycleNumber) exportCycleNumber.value = exportScopeState.cycleNumber || '';
   };
 
   const openExportModal = () => {
@@ -483,7 +480,6 @@ function initCabinetEvents() {
   };
 
   document.getElementById('btn-export-json').addEventListener('click', openExportModal);
-  document.getElementById('btn-export-csv').addEventListener('click', openExportModal);
 
   document.getElementById('btn-close-export-backup')?.addEventListener('click', () => {
     if (modalExportBackup) modalExportBackup.classList.add('hidden');
@@ -492,10 +488,13 @@ function initCabinetEvents() {
     if (modalExportBackup) modalExportBackup.classList.add('hidden');
   });
 
-  Array.from(exportScopeRadios).forEach((radio) => {
-    radio.addEventListener('change', () => {
-      exportScopeState.kind = radio.value;
-      exportCustomWrap.classList.toggle('hidden', radio.value !== 'custom');
+  Array.from(exportScopeCheckboxes).forEach((checkbox) => {
+    checkbox.addEventListener('change', () => {
+      // Only one checkbox can be active at a time
+      Array.from(exportScopeCheckboxes).forEach((cb) => { cb.checked = false; });
+      checkbox.checked = true;
+      exportScopeState.kind = checkbox.value;
+      exportPeriodWrap.classList.toggle('hidden', checkbox.value !== 'custom');
       exportDateError.classList.add('hidden');
     });
   });
@@ -509,11 +508,8 @@ function initCabinetEvents() {
     let dateTo = null;
     if (kind === 'all') {
       return { dateFrom: null, dateTo: null };
-    } else if (kind === 'cycle10') {
-      dateFrom = shiftDateStr(today, -9);
-      dateTo = today;
-    } else if (kind === 'last14') {
-      dateFrom = shiftDateStr(today, -13);
+    } else if (kind === 'last15') {
+      dateFrom = shiftDateStr(today, -14);
       dateTo = today;
     } else if (kind === 'last30') {
       dateFrom = shiftDateStr(today, -29);
@@ -537,18 +533,14 @@ function initCabinetEvents() {
   const buildBackupFilename = (range) => {
     const today = todayDateStr();
     if (!range) return `trimp_backup_${today}.json`;
-    let name = `trimp_backup_${range.dateFrom}_to_${range.dateTo}.json`;
-    const cn = exportScopeState.cycleNumber ? parseInt(exportScopeState.cycleNumber, 10) : null;
-    if (cn && Number.isFinite(cn)) name = `trimp_backup_${range.dateFrom}_to_${range.dateTo}_cycle-${cn}.json`;
-    return name;
+    return `trimp_backup_${range.dateFrom}_to_${range.dateTo}.json`;
   };
 
   const buildBackupPayload = (range) => {
     const meta = {
       scope: range ? 'range' : 'all',
       dateFrom: range ? range.dateFrom : null,
-      dateTo: range ? range.dateTo : null,
-      cycleNumber: exportScopeState.cycleNumber ? parseInt(exportScopeState.cycleNumber, 10) || null : null
+      dateTo: range ? range.dateTo : null
     };
     const inRange = (dateStr) => {
       if (!range) return true;
@@ -593,10 +585,10 @@ function initCabinetEvents() {
     URL.revokeObjectURL(url);
   };
 
-  const performExport = (format) => {
+  const performExport = () => {
     const range = resolveExportRange();
     if (range === null) return;
-    // Сохраняем выбранные даты/цикл в состоянии диалога
+    // Сохраняем выбранные даты в состоянии диалога
     if (exportScopeState.kind === 'custom') {
       exportScopeState.dateFrom = exportDateFrom ? exportDateFrom.value : '';
       exportScopeState.dateTo = exportDateTo ? exportDateTo.value : '';
@@ -604,51 +596,7 @@ function initCabinetEvents() {
       exportScopeState.dateFrom = range.dateFrom || '';
       exportScopeState.dateTo = range.dateTo || '';
     }
-    exportScopeState.cycleNumber = exportCycleNumber ? exportCycleNumber.value.trim() : '';
     if (modalExportBackup) modalExportBackup.classList.add('hidden');
-
-    if (format === 'csv') {
-      const rows = [...buildBackupPayload(range).workouts].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-      if (!rows.length) {
-        showToast('В выбранном диапазоне нет тренировок — нечего экспортировать', 'info');
-        return;
-      }
-      const header = ['Дата', 'Время', 'Вид спорта', 'Длительность (мин)', 'Дистанция (км)', 'Ср. ЧСС', 'Макс. ЧСС', 'RPE', 'sRPE', 'HR TRIMP', 'Источник', 'Заметка'];
-      const cell = (v) => {
-        if (v === null || v === undefined) return '';
-        const s = String(v);
-        return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-      };
-      const lines = [header.map(cell).join(';')];
-      for (const w of rows) {
-        const rpe = typeof calcEffectiveRpe === 'function' ? calcEffectiveRpe(w) : w.rpe;
-        lines.push([
-          formatDateDMY(w.date),
-          w.startTime || '',
-          w.sport || '',
-          Number(w.durationMin) || 0,
-          Number(w.distanceKm) || 0,
-          w.hrAvg || '',
-          w.hrMax || '',
-          rpe === null || rpe === undefined || isNaN(rpe) ? '' : Math.round(rpe * 10) / 10,
-          calcSessionRpe(w) ?? '',
-          calcBanisterTrimp(w) ?? '',
-          w.source || '',
-          w.note || ''
-        ].map(cell).join(';'));
-      }
-      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `trimp_workouts_${todayDateStr()}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      showToast(`Экспортировано тренировок: ${rows.length}`, 'success');
-      return;
-    }
 
     // JSON
     const payload = buildBackupPayload(range);
@@ -656,8 +604,7 @@ function initCabinetEvents() {
     showToast('Резервная копия JSON скачана', 'success');
   };
 
-  document.getElementById('btn-export-backup-json')?.addEventListener('click', () => performExport('json'));
-  document.getElementById('btn-export-backup-csv')?.addEventListener('click', () => performExport('csv'));
+  document.getElementById('btn-export-backup-json')?.addEventListener('click', performExport);
 
   document.getElementById('input-import-json').addEventListener('change', async (e) => {
     const file = e.target.files[0];
