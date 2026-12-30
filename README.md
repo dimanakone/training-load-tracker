@@ -6,7 +6,7 @@
 
 ## Стек
 
-- **Фронтенд:** zero-build PWA (HTML5, Tailwind, Chart.js, Lucide Icons, Service Worker, 17 модульных JS-файлов); библиотеки лежат локально в `vendor/` с зафиксированными версиями
+- **Фронтенд:** zero-build PWA (HTML5, Tailwind, Chart.js, Lucide Icons, Service Worker, 35 модульных JS-файлов); библиотеки лежат локально в `vendor/` с зафиксированными версиями
 - **Облако и авторизация:** Supabase (Auth + PostgreSQL + RLS)
 - **Серверные функции:** Vercel Serverless Functions (`/api/*`) для синхронизации с **Intervals.icu**
 - **Безопасность:** `vercel.json` с CSP/HSTS и security-заголовками, OAuth `state` с TTL, rate limit на сохранение API-ключа
@@ -16,21 +16,29 @@
 
 - `index.html` — разметка вкладок (`Главная`, `Тренировки`, `Здоровье`, `Нагрузка`, `Тренер`, `Личный кабинет`) и модальных окон
 - `css/styles.css` — светлая и тёмная тема, адаптив и печатная форма недельной сводки (PDF)
-- `js/store.js` — `DataStore` (локальное хранение + отложенный пуш в Supabase), `SyncAdapter` и состояние приложения
-- `js/cloud.js` — авторизация Supabase, облачная синхронизация (слияние wellness-логов по датам), доступы тренера (`coach_links`) и автосинхронизация Intervals.icu
+- `js/store.js` — `DataStore` (IndexedDB через idb-keyval), состояние приложения
+- `js/state.js` — общий стейт и селекторы
+- `js/cloud.js` — авторизация Supabase, облачная синхронизация, доступы тренера (`coach_links`)
+- `js/cloud-auth.js`, `js/cloud-coach.js`, `js/cloud-core.js`, `js/cloud-intervals.js`, `js/cloud-pull.js`, `js/cloud-push.js` — модули облачной синхронизации по ответственности
 - `js/utils.js` — форматирование дат (`ДД-ММ-ГГГГ`), времени (`мм:сс`), дистанции, темпа
 - `js/demo-data.js` — демо-данные (выборки тренировок, HRV, Хупера, веса) для пустого состояния
 - `js/metrics.js` — расчёты `sRPE`, `Banister HR TRIMP` и распределения по 5 зонам ЧСС
 - `js/parsers.js` — бинарный `.fit`-парсер (автосклейка автокругов, ручные отсечки, подхват RPE), `.tcx`, `.gpx`, `.csv`
+- `js/parsers-csv.js`, `js/parsers-fit.js`, `js/parsers-gpx.js`, `js/parsers-tcx.js` — раздели по форматам
 - `js/readiness.js` — `computeMetrics` (`ACWR`, `CTL/ATL/TSB`, монотонность) и 4-уровневая модель готовности
 - `js/health-hrv.js` — расчёт `RMSSD` из R-R интервалов, график и таблица HRV/RHR, Web Bluetooth (датчик ЧСС)
 - `js/health-wellness.js` — Индекс Хупера, учёт веса и % жира (тренды и графики)
 - `js/views-core.js` — навигация по вкладкам, Главная, статусы чек-ина и сводка дня
 - `js/views-workouts.js` — журнал тренировок, отсечки и быстрая оценка RPE
 - `js/views-load.js` — KPI нагрузки, календарь 28 дней, зоны ЧСС, графики и PDF-сводка
+- `js/views-load-charts.js` — графики нагрузки
 - `js/views-cabinet.js` — Личный кабинет и панель тренера
 - `js/rpe-modal.js` — модальное окно редактирования тренировки, отсечек и шкалы RPE
-- `js/events-workouts.js`, `js/events-health.js`, `js/events-cabinet.js`, `js/app.js` — модульные обработчики событий, тема, тултипы и регистрация Service Worker
+- `js/error-report.js`, `js/ui-helpers.js` — отчёт об ошибках и UI-хелперы
+- `js/app.js` — инициализация приложения, тема, регистрация Service Worker
+- `js/events-workouts.js`, `js/events-workouts-import.js`, `js/events-workouts-journal.js`, `js/events-workouts-rpe.js` — обработчики событий тренировок
+- `js/events-health.js`, `js/events-cabinet.js` — обработчики событий здоровья и кабинета
+- `plan/` — модуль плана подготовки: `index.html` (главная плана), `cycle-1.html` (цикл 1), `app.js` (логика плана), `styles.css` (стили плана)
 - `api/intervals-auth.js`, `api/intervals-sync.js` — серверные эндпоинты Intervals.icu (API Key / OAuth2, загрузка `.fit` и wellness-данных)
 - `vendor/` — локальные библиотеки (Tailwind, Chart.js, Lucide, Supabase JS)
 - `tests/metrics.test.js`, `tests/cloud.test.js`, `tests/sync-api.test.js`, `tests/parsers.test.js` — unit-тесты расчётов, облачной синхронизации, API и парсеров (`.fit`/`.csv`)
