@@ -294,26 +294,32 @@
   </nav>
 
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
+    (function () {
       const btn = document.getElementById('toggleDaysBtn');
       const cards = () => Array.from(document.querySelectorAll('#cycle1 details.card'));
 
       const syncBtn = () => {
+        if (!btn) return;
         const list = cards();
         const allOpen = list.length > 0 && list.every(d => d.open);
         btn.textContent = allOpen ? 'Скрыть все дни' : 'Раскрыть все дни';
       };
 
-      btn.addEventListener('click', () => {
-        const list = cards();
-        const allOpen = list.length > 0 && list.every(d => d.open);
-        list.forEach(d => { d.open = !allOpen; });
-        syncBtn();
-      });
+      if (btn) {
+        btn.addEventListener('click', () => {
+          const list = cards();
+          const allOpen = list.length > 0 && list.every(d => d.open);
+          list.forEach(d => {
+            if (!allOpen) d.setAttribute('open', '');
+            else d.removeAttribute('open');
+          });
+          syncBtn();
+        });
+      }
 
       cards().forEach(d => d.addEventListener('toggle', syncBtn));
       syncBtn();
-    });
+    })();
 
     function setMobView(btn) {
       document.querySelectorAll('.mobile-seg button').forEach(b => b.classList.remove('active'));
