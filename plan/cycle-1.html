@@ -49,7 +49,7 @@
 
     <div class="desktop-toolbar">
       <h2 class="section-title">30.12.2026 – 08.01.2027</h2>
-      <button id="toggleDaysBtn" class="btn-toggle" onclick="toggleDays()">Скрыть все дни</button>
+      <button id="toggleDaysBtn" class="btn-toggle" type="button">Раскрыть все дни</button>
     </div>
 
     <main id="cycle1">
@@ -283,9 +283,7 @@
       </div>
     </section>
 
-    <footer>
-      Цикл №1 • Открывается оффлайн
-    </footer>
+    
   </div>
 
   <!-- Mobile bottom switcher -->
@@ -296,18 +294,26 @@
   </nav>
 
   <script>
-    let allExpanded = false;
-    function toggleDays() {
-      allExpanded = !allExpanded;
-      document.querySelectorAll('#cycle1 details.card').forEach(d => d.open = allExpanded);
-      document.getElementById('toggleDaysBtn').textContent = allExpanded ? 'Скрыть все дни' : 'Раскрыть все дни';
-    }
-    (function initBtn() {
-      const cards = Array.from(document.querySelectorAll('#cycle1 details.card'));
-      const openCount = cards.filter(d => d.open).length;
-      allExpanded = openCount === cards.length;
-      document.getElementById('toggleDaysBtn').textContent = allExpanded ? 'Скрыть все дни' : 'Раскрыть все дни';
-    })();
+    document.addEventListener('DOMContentLoaded', () => {
+      const btn = document.getElementById('toggleDaysBtn');
+      const cards = () => Array.from(document.querySelectorAll('#cycle1 details.card'));
+
+      const syncBtn = () => {
+        const list = cards();
+        const allOpen = list.length > 0 && list.every(d => d.open);
+        btn.textContent = allOpen ? 'Скрыть все дни' : 'Раскрыть все дни';
+      };
+
+      btn.addEventListener('click', () => {
+        const list = cards();
+        const allOpen = list.length > 0 && list.every(d => d.open);
+        list.forEach(d => { d.open = !allOpen; });
+        syncBtn();
+      });
+
+      cards().forEach(d => d.addEventListener('toggle', syncBtn));
+      syncBtn();
+    });
 
     function setMobView(btn) {
       document.querySelectorAll('.mobile-seg button').forEach(b => b.classList.remove('active'));
