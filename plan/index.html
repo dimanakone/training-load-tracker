@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>План подготовки — Все циклы</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="hub-page">
+  <div class="container">
+    <header>
+      <div class="eyebrow">Тренировочный план • 10-дневные микроциклы</div>
+      <h1>Главная страница плана</h1>
+      <p>Единая точка входа для всех циклов, пульсовых зон и дорожной карты. Готово к размещению в разделе <strong>/plan</strong>.</p>
+    </header>
+
+    <section class="section" aria-label="Пульсовые зоны">
+      <div class="section-head">
+        <h2>Пульсовые зоны</h2>
+        <span class="sub">ЧСС макс ~180 • баланс 80/20 по чистому времени</span>
+      </div>
+      <div class="zones-grid">
+        <div class="zone-item">
+          <div class="zone-name">База</div>
+          <div class="zone-hr">≤133 уд/мин</div>
+          <div class="zone-use">Оптимум 120–132, кроссы и лонг</div>
+        </div>
+        <div class="zone-item sub">
+          <div class="zone-name">Субпорог / СВ</div>
+          <div class="zone-hr">148–155 уд/мин</div>
+          <div class="zone-use">Втягивание и рельеф</div>
+        </div>
+        <div class="zone-item thr">
+          <div class="zone-name">Порог</div>
+          <div class="zone-hr">156–162 уд/мин</div>
+          <div class="zone-use">Потолок 163, ПАНО и пик СВ</div>
+        </div>
+        <div class="zone-item spd">
+          <div class="zone-name">Скорость</div>
+          <div class="zone-hr">164–176+ уд/мин</div>
+          <div class="zone-use">Отрезки и ускорения</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-label="Циклы">
+      <div class="section-head">
+        <h2>Циклы</h2>
+        <span class="sub">Каждый цикл — отдельная страница</span>
+      </div>
+      <div class="cycles-grid">
+        <a class="cycle-card active" href="cycle-1.html">
+          <div>
+            <div class="cycle-top">
+              <span class="cycle-num">Цикл №1</span>
+              <span class="badge active">Активен</span>
+            </div>
+            <div class="cycle-dates">29.12.2026 – 07.01.2027</div>
+            <div class="cycle-desc">10 дней • Порог 4×8 / 3×10 мин, скорость, СВ рельеф/снег 4×3 мин, силовые А/Б, профилактика стопы и антиротация.</div>
+          </div>
+          <span class="cycle-cta">Открыть Цикл №1 →</span>
+        </a>
+
+        <div class="cycle-card upcoming">
+          <div>
+            <div class="cycle-top">
+              <span class="cycle-num">Цикл №2</span>
+              <span class="badge plan">В плане</span>
+            </div>
+            <div class="cycle-dates">08.01.2027 – 17.01.2027</div>
+            <div class="cycle-desc">Будет добавлен отдельной страницей (<code>cycle-2.html</code>) после анализа Цикла №1.</div>
+          </div>
+          <span class="cycle-cta">Скоро</span>
+        </div>
+
+        <div class="cycle-card upcoming">
+          <div>
+            <div class="cycle-top">
+              <span class="cycle-num">Цикл №3</span>
+              <span class="badge plan">В плане</span>
+            </div>
+            <div class="cycle-dates">18.01.2027 – 27.01.2027</div>
+            <div class="cycle-desc">Переход ко второму этапу («Сила и объём»), отдельная страница <code>cycle-3.html</code>.</div>
+          </div>
+          <span class="cycle-cta">Скоро</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-label="Дорожная карта">
+      <div class="section-head">
+        <h2>Дорожная карта</h2>
+        <span class="sub">Общий горизонт подготовки</span>
+      </div>
+      <div class="roadmap-list">
+        <div class="roadmap-card"><strong>Этап 1: База</strong>29.12–17.01 • 105–125 км</div>
+        <div class="roadmap-card"><strong>Этап 2: Сила и объём</strong>18.01–16.02 • 135–165 км</div>
+        <div class="roadmap-card"><strong>Этап 3: Пик объёма</strong>17.02–18.03 • 160–190 км, зал -30–40%</div>
+        <div class="roadmap-card"><strong>Этапы 4–5: Подводка и старты</strong>19.03–нач. июня • подводка и стартовый блок</div>
+      </div>
+    </section>
+
+    <footer>
+      План подготовки • Общий styles.css • Готово к переносу в /plan
+    </footer>
+  </div>
+</body>
+</html>

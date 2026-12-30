@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Цикл №1 — тренировочный план</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="mob-cycle1">
+  <div class="container">
+    <div class="top-nav">
+      <a class="back-link" href="index.html">← Все циклы / Главная</a>
+      <span class="cycle-status">Активен • 29.12.2026 – 07.01.2027</span>
+    </div>
+    <header>
+      <div class="eyebrow">Тренировочный план</div>
+      <h1>Цикл №1</h1>
+    </header>
+
+    <!-- Zones strip (no "4 зоны" text) -->
+    <section id="zones" class="zones-strip" aria-label="Пульсовые зоны">
+      <div class="zones-head">
+        <h2>Пульсовые зоны</h2>
+        <span class="sub">ЧСС макс ~180 • только пульс</span>
+      </div>
+      <div class="zones-grid">
+        <div class="zone-item">
+          <div class="zone-name">База</div>
+          <div class="zone-hr">≤133 уд/мин</div>
+          <div class="zone-use">Оптимум 120–132, кроссы и лонг</div>
+        </div>
+        <div class="zone-item sub">
+          <div class="zone-name">Субпорог / СВ</div>
+          <div class="zone-hr">148–155 уд/мин</div>
+          <div class="zone-use">Втягивание и рельеф</div>
+        </div>
+        <div class="zone-item thr">
+          <div class="zone-name">Порог</div>
+          <div class="zone-hr">156–162 уд/мин</div>
+          <div class="zone-use">Потолок 163, ПАНО и пик СВ</div>
+        </div>
+        <div class="zone-item spd">
+          <div class="zone-name">Скорость</div>
+          <div class="zone-hr">164–176+ уд/мин</div>
+          <div class="zone-use">Отрезки и спринты</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="desktop-toolbar">
+      <h2 class="section-title">29.12.2026 – 07.01.2027</h2>
+      <button id="toggleDaysBtn" class="btn-toggle" onclick="toggleDays()">Скрыть все дни</button>
+    </div>
+
+    <main id="cycle1">
+      <details class="card" open>
+        <summary>
+          <div class="day-left">
+            <span class="day-badge">День 1</span>
+            <div>
+              <div class="day-title">Лёгкий кросс + короткие ускорения</div>
+              <div class="day-date">Вторник, 29 декабря 2026</div>
+            </div>
+          </div>
+          <div class="day-right"><span class="pill time">55–65 мин</span><span class="chevron">▼</span></div>
+        </summary>
+        <div class="card-body">
+          <div class="session">
+            <h4>Основная тренировка <span>ЧСС ≤133</span></h4>
+            <p>Спокойный ровный кросс (оптимум 120–132). В конце — <strong>6×20 сек</strong> ускорений (короткие резче, ближе к концу — более длинные и плавные ускорения) через 45–60 сек трусцы.</p>
+            <div class="alt-box"><strong>Профилактика (5–7 мин):</strong> микро-доза на стопу и ахилл (изометрия на носке, медленные подъёмы, работа пальцами/голеностопом).</div>
+          </div>
+        </div>
+      </details>
+
+      <details class="card">
+        <summary>
+          <div class="day-left">
+            <span class="day-badge hard">День 2</span>
+            <div>
+              <div class="day-title">Работа 1 (Порог) + Силовая А</div>
+              <div class="day-date">Среда, 30 декабря 2026</div>
+            </div>
+          </div>
+          <div class="day-right"><span class="pill time">65–75 мин</span><span class="pill str">+ Силовая А</span><span class="chevron">▼</span></div>
+        </summary>
+        <div class="card-body">
+          <div class="session">
+            <h4>Утро — Порог <span>ЧСС 156–162</span></h4>
+            <p>Разминка 15 мин → <strong>4×8 мин</strong> или <strong>3×10 мин</strong> около ПАНО (строго ≤163, отдых 2–3 мин трусцой) → заминка 10–15 мин.</p>
+            <div class="alt-box"><strong>По самочувствию:</strong> если ноги тяжёлые — <strong>3×8 мин</strong> или перевод в субпорог <strong>148–155</strong>.</div>
+            <div class="indoor-box"><strong>Манеж / дорожка:</strong> манеж или дорожка (уклон 1%).</div>
+          </div>
+          <div class="session evening">
+            <h4>Вечер — Силовая А (Низ / таз) <span>35–45 мин</span></h4>
+            <p>Жим ногами (3×8–10), разгибание ног (3×8–10), отведение бедра / мост (3×10–12), носки стоя (3×12).</p>
+            <div class="alt-box"><strong>Без зала:</strong> болгарские сплит-приседы, зашагивания на тумбу, мост на одной ноге, носки на ступеньке.</div>
+          </div>
+        </div>
+      </details>
+
+      <details class="card">
+        <summary>
+          <div class="day-left">
+            <span class="day-badge rest">День 3</span>
+            <div>
+              <div class="day-title">Восстановительный бег</div>
+              <div class="day-date">Четверг, 31 декабря 2026</div>
+            </div>
+          </div>
+          <div class="day-right"><span class="pill time">40–50 мин</span><span class="chevron">▼</span></div>
+        </summary>
+        <div class="card-body">
+          <div class="session">
+            <h4>Восстановление <span>ЧСС ≤131–133</span></h4>
+            <p>Мягкий грунт/ровный рельеф, спокойно. По самочувствию в конце можно добавить <strong>3–4×15 сек</strong> коротких мягких ускорений; если пульс или ноги просели — сократить до 30 мин трусцы.</p>
+            <div class="alt-box"><strong>Профилактика (5–7 мин):</strong> лёгкая работа на стопу и голеностоп.</div>
+          </div>
+        </div>
+      </details>
+
+      <details class="card">
+        <summary>
+          <div class="day-left">
+            <span class="day-badge">День 4</span>
+            <div>
+              <div class="day-title">Лёгкий бег с рельефом + Фоновый кор</div>
+              <div class="day-date">Пятница, 1 января 2027</div>
+            </div>
+          </div>
+          <div class="day-right"><span class="pill time">60–75 мин</span><span class="pill core">+ Кор</span><span class="chevron">▼</span></div>
+        </summary>
+        <div class="card-body">
+          <div class="session">
+            <h4>Утро — Кросс + тягуны <span>ЧСС ≤133</span></h4>
+            <p><strong>5–6 подъёмов по 20–30 сек</strong> без ухода выше ПАНО, вниз — трусца.</p>
+          </div>
+          <div class="session core-sess">
+            <h4>Антиротационный блок №1 + профилактика <span>8–10 мин</span></h4>
+            <p>Короткий блок: паллоф-пресс, боковая планка (30–40 сек), «мёртвый жук» (10) + баланс на одной ноге.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="card">
+        <summary>
+          <div class="day-left">
+            <span class="day-badge hard">День 5</span>
+            <div>
+              <div class="day-title">Работа 2 (Скорость / переменный темп)</div>
+              <div class="day-date">Суббота, 2 января 2027</div>
+            </div>
+          </div>
+          <div class="day-right"><span class="pill time">55–65 мин</span><span class="chevron">▼</span></div>
+        </summary>
+        <div class="card-body">
+          <div class="session">
+            <h4>Скорость <span>ЧСС 164–176+</span></h4>
+            <p><strong>8–10×(30 сек быстро / 90 сек трусца)</strong> или фартлек с поворотами. Вечером зал не ставим.</p>
+            <div class="alt-box"><strong>По самочувствию:</strong> если не свежо — минус 1–2 отрезка (<strong>6–8 повторений</strong>).</div>
+            <div class="indoor-box"><strong>Манеж / дорожка:</strong> манеж (150–200 м) или дорожка <strong>8×1 мин</strong> (0.5–1%).</div>
+          </div>
+        </div>
+      </details>
+
+      <details class="card">
+        <summary>
+          <div class="day-left">
+            <span class="day-badge">День 6</span>
+            <div>
+              <div class="day-title">Лёгкий кросс</div>
+              <div class="day-date">Воскресенье, 3 января 2027</div>
+            </div>
+          </div>
+          <div class="day-right"><span class="pill time">50–60 мин</span><span class="chevron">▼</span></div>
+        </summary>
+        <div class="card-body">
+          <div class="session">
+            <h4>Аэробный буфер <span>ЧСС ≤133</span></h4>
+            <p>Спокойный кросс (оптимум 120–132) между скоростной и связкой «СВ + Силовая Б». В конце — <strong>5–6×25–30 сек</strong> более длинных плавных ускорений через трусцу.</p>
+            <div class="alt-box"><strong>Контраст «силовая → бег» (опционально):</strong> в разминке пару коротких шаговых/прыжковых упражнений без перегруза.</div>
+          </div>
+        </div>
+      </details>
+
+      <details class="card">
+        <summary>
+          <div class="day-left">
+            <span class="day-badge hard">День 7</span>
+            <div>
+              <div class="day-title">Работа 3 (СВ рельеф) + Силовая Б</div>
+              <div class="day-date">Понедельник, 4 января 2027</div>
+            </div>
+          </div>
+          <div class="day-right"><span class="pill time">65–75 мин</span><span class="pill str">+ Силовая Б</span><span class="chevron">▼</span></div>
+        </summary>
+        <div class="card-body">
+          <div class="session">
+            <h4>Утро — СВ рельеф <span>ЧСС 152–163</span></h4>
+            <p><strong>4×3 мин</strong> или <strong>3×4 мин</strong> в подъём / по кочкам или по снегу (отдых 3–4 мин трусцой).</p>
+            <div class="alt-box"><strong>По самочувствию:</strong> если техника или стопа проседают — базовый вариант <strong>3×3 мин</strong>.</div>
+            <div class="indoor-box"><strong>Манеж / дорожка:</strong> дорожка <strong>4×3 мин (5–7%)</strong> или трибуны/ступеньки в манеже.</div>
+          </div>
+          <div class="session evening">
+            <h4>Вечер — Силовая Б <span>35–45 мин</span></h4>
+            <p>Сгибание ног (3×8–10), экстензия таза (3×10–12), тяга блока (3×10–12), носки сидя (3×12–15).</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="card">
+        <summary>
+          <div class="day-left">
+            <span class="day-badge">День 8</span>
+            <div>
+              <div class="day-title">Лёгкий кросс + Фоновый кор</div>
+              <div class="day-date">Вторник, 5 января 2027</div>
+            </div>
+          </div>
+          <div class="day-right"><span class="pill time">45–55 мин</span><span class="pill core">+ Кор</span><span class="chevron">▼</span></div>
+        </summary>
+        <div class="card-body">
+          <div class="session">
+            <h4>Утро — Кросс <span>ЧСС ≤131–133</span></h4>
+            <p>Спокойные 45–55 мин перед длительной.</p>
+          </div>
+          <div class="session core-sess">
+            <h4>Антиротационный блок №2 + стопа/ахилл <span>8–10 мин</span></h4>
+            <p>Планка с касанием плеч, ракушка, «лодочка», мобильность голеностопа/ТБС + медленные подъёмы на носок и изометрия.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="card">
+        <summary>
+          <div class="day-left">
+            <span class="day-badge long">День 9</span>
+            <div>
+              <div class="day-title">Длительная тренировка</div>
+              <div class="day-date">Среда, 6 января 2027</div>
+            </div>
+          </div>
+          <div class="day-right"><span class="pill time">110–125 мин</span><span class="chevron">▼</span></div>
+        </summary>
+        <div class="card-body">
+          <div class="session">
+            <h4>Аэробный лонг <span>ЧСС ≤133</span></h4>
+            <p><strong>Базовый вариант:</strong> 90–100 мин строго спокойно (≤133, оптимум 120–132) + 15–20 мин плавно до 134–145.</p>
+            <div class="alt-box"><strong>Если самочувствие отличное:</strong> первые 80–90 мин на ≤133, финал <strong>20–30 мин</strong> в плавном верхнем аэробном / субпороговом коридоре (без ухода в ПАНО).</div>
+            <div class="indoor-box"><strong>Дорожка (при необходимости):</strong> те же 90–115 мин (при жёстком лимите по времени/погоде — компромисс 75–90 мин с пометкой сокращения), плавающий уклон 0.5–2%.</div>
+          </div>
+        </div>
+      </details>
+
+      <details class="card">
+        <summary>
+          <div class="day-left">
+            <span class="day-badge rest">День 10</span>
+            <div>
+              <div class="day-title">Отдых или лёгкий кросс 30 мин</div>
+              <div class="day-date">Четверг, 7 января 2027</div>
+            </div>
+          </div>
+          <div class="day-right"><span class="pill time">0–30 мин</span><span class="chevron">▼</span></div>
+        </summary>
+        <div class="card-body">
+          <div class="session">
+            <h4>Разгрузка цикла</h4>
+            <p>Полный отдых или 25–30 мин трусцой, анализ HRV, пульса и стоп.</p>
+          </div>
+        </div>
+      </details>
+    </main>
+
+    <!-- Roadmap moved to bottom -->
+    <section id="roadmap" class="roadmap-section">
+      <h2>Дорожная карта</h2>
+      <div class="roadmap-list">
+        <div class="roadmap-card"><strong>Этап 1: База</strong>29.12–17.01 • 105–125 км</div>
+        <div class="roadmap-card"><strong>Этап 2: Сила и объём</strong>18.01–16.02 • 135–165 км</div>
+        <div class="roadmap-card"><strong>Этап 3: Пик объёма</strong>17.02–18.03 • 160–190 км, зал -30–40%</div>
+        <div class="roadmap-card"><strong>Этапы 4–5: Подводка и старты</strong>19.03–нач. июня • подводка и стартовый блок</div>
+      </div>
+    </section>
+
+    <footer>
+      Цикл №1 • Открывается оффлайн
+    </footer>
+  </div>
+
+  <!-- Mobile bottom switcher -->
+  <nav class="mobile-seg" aria-label="Навигация на мобильном">
+    <button class="active" data-mob="mob-cycle1" onclick="setMobView(this)">Цикл №1</button>
+    <button data-mob="mob-zones" onclick="setMobView(this)">Зоны</button>
+    <button data-mob="mob-roadmap" onclick="setMobView(this)">Карта</button>
+  </nav>
+
+  <script>
+    let allExpanded = false;
+    function toggleDays() {
+      allExpanded = !allExpanded;
+      document.querySelectorAll('#cycle1 details.card').forEach(d => d.open = allExpanded);
+      document.getElementById('toggleDaysBtn').textContent = allExpanded ? 'Скрыть все дни' : 'Раскрыть все дни';
+    }
+    (function initBtn() {
+      const cards = Array.from(document.querySelectorAll('#cycle1 details.card'));
+      const openCount = cards.filter(d => d.open).length;
+      allExpanded = openCount === cards.length;
+      document.getElementById('toggleDaysBtn').textContent = allExpanded ? 'Скрыть все дни' : 'Раскрыть все дни';
+    })();
+
+    function setMobView(btn) {
+      document.querySelectorAll('.mobile-seg button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.body.classList.remove('mob-cycle1', 'mob-zones', 'mob-roadmap');
+      document.body.classList.add(btn.dataset.mob);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  </script>
+</body>
+</html>
