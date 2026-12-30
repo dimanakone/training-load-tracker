@@ -240,6 +240,20 @@ function isoDaysAgo(days) {
   return toLocalDateStr(d);
 }
 
+// Текущая локальная дата в формате YYYY-MM-DD (без сдвига временной зоны)
+function todayDateStr() {
+  return toLocalDateStr(new Date());
+}
+
+// Сдвинуть строку даты YYYY-MM-DD на `days` дней (локальная дата, без сдвига временной зоны)
+function shiftDateStr(dateStr, days) {
+  const m = String(dateStr || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const d = new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+  d.setDate(d.getDate() + days);
+  return toLocalDateStr(d);
+}
+
 function getTags(node, localName) {
   return Array.from(node.getElementsByTagNameNS('*', localName));
 }
